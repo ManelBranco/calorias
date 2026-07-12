@@ -6,8 +6,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 // Substitui pelos valores do teu projeto Supabase (Settings > API)
-const SUPABASE_URL = "https://agmoetqqqucrtmzuuluv.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_rlxHz8txXHldW8ut5EFezQ__bfrFE9h";
+const SUPABASE_URL = "link";
+const SUPABASE_ANON_KEY = "link";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
