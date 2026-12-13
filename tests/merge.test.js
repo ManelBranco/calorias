@@ -37,7 +37,7 @@ test("mergeCollection: chave personalizada e entradas não mutadas", () => {
 });
 
 test("reconcileDefaultLists: Compras local duplicada junta-se à remota", () => {
-  const { lists, items } = reconcileDefaultLists({
+  const input = {
     localLists: [{ id: "L1", name: "Compras", slug: "compras", position: 0 }],
     localItems: [
       { id: "i1", listId: "L1", text: "pão", done: false, position: 0 },
@@ -45,19 +45,26 @@ test("reconcileDefaultLists: Compras local duplicada junta-se à remota", () => 
     ],
     remoteLists: [{ id: "R1", name: "Compras", slug: "compras", position: 0 }],
     remoteDefaultsCreated: true,
-  });
+  };
+  const snapshot = structuredClone(input);
+  const { lists, items, remap, dropped } = reconcileDefaultLists(input);
+  assert.deepEqual(input, snapshot);
+  assert.deepEqual(remap, { L1: "R1" });
+  assert.deepEqual(dropped, []);
   assert.deepEqual(lists.map(l => l.id), ["R1"]);
   assert.deepEqual(items.map(i => i.listId), ["R1", "R1"]);
 });
 
 test("reconcileDefaultLists: lista vazia apagada noutro lado é removida", () => {
-  const { lists } = reconcileDefaultLists({
+  const { lists, remap, dropped } = reconcileDefaultLists({
     localLists: [{ id: "L2", name: "Não esquecer", slug: "nao_esquecer", position: 1 }],
     localItems: [],
     remoteLists: [],
     remoteDefaultsCreated: true,
   });
   assert.deepEqual(lists, []);
+  assert.deepEqual(remap, {});
+  assert.deepEqual(dropped, ["L2"]);
 });
 
 test("reconcileDefaultLists: a mesma com itens é mantida", () => {

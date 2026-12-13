@@ -19,11 +19,20 @@ export function mergeCollection({ remote, local, ownerIsNull, pendingIds, key = 
   };
 }
 
-// Listas por omissão criadas em dispositivos diferentes: evita duplicados.
+/**
+ * Listas por omissão criadas em dispositivos diferentes: evita duplicados.
+ * DEVE correr antes do mergeCollection das listas e dos list_items; senão a
+ * lista local duplicada seria enviada e bateria na restrição única do slug.
+ * O chamador tem de reescrever/limpar as mutações na fila (outbox):
+ * - remap { [idLocal]: idRemoto }: reescrever listId (e ids de lista) pendentes;
+ * - dropped [idLocal]: listas removidas sem equivalente remoto (sem remapeadas);
+ *   apagar da fila as mutações dessas listas.
+ * Devolve { lists, items, remap, dropped } sem mutar as entradas.
+ */
 export function reconcileDefaultLists({ localLists, localItems, remoteLists, remoteDefaultsCreated }) {
   const remoteIds = new Set(remoteLists.map(l => l.id));
   const remap = new Map(); // id local -> id remoto
-  const dropped = new Set();
+  const dropped = new Set(); // removidas sem equivalente remoto
   const twins = new Map(); // id local -> lista remota equivalente
 
   for (const l of localLists) {
@@ -32,13 +41,14 @@ export function reconcileDefaultLists({ localLists, localItems, remoteLists, rem
     if (twin) {
       remap.set(l.id, twin.id);
       twins.set(l.id, twin);
-      dropped.add(l.id);
     } else if (remoteDefaultsCreated && !localItems.some(i => i.listId === l.id)) {
       dropped.add(l.id); // apagada noutro dispositivo
     }
   }
 
   return {
+    remap: Object.fromEntries(remap),
+    dropped: [...dropped],
     // A lista local duplicada é substituída pela remota (o mergeCollection que
     // se segue junta-as por id sem duplicar).
     lists: localLists.flatMap(l => {
