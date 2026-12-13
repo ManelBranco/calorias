@@ -8,6 +8,8 @@ import { getSession, signOut } from "./auth.js";
 import { init as initAuthUI, showAuthScreen, hideAuthScreen } from "./authUI.js";
 import { ensureDefaultLists, flushPendingSettings, setHasTimetable } from "./agenda/agendaState.js";
 import { init as initSettingsUI } from "./agenda/settingsUI.js";
+import { init as initCalendarUI, showCalendar } from "./agenda/calendarUI.js";
+import { init as initEntryModal } from "./agenda/entryModal.js";
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations } from "./supabase/dataService.js";
 
@@ -46,6 +48,8 @@ function bindShell() {
   document.querySelectorAll("[data-view]").forEach(btn => btn.addEventListener("click", () => {
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === btn.dataset.view));
     document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n === btn));
+    // Depois de a vista ficar visível (o calendário precisa de dimensões).
+    if (btn.dataset.view === "agendaView") showCalendar();
   }));
 
   document.querySelector("#goToDiaryButton").addEventListener("click", () => {
@@ -101,6 +105,8 @@ function startApp() {
   initDiaryUI();
   initWeightUI();
   initSettingsUI();
+  initEntryModal();
+  initCalendarUI();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {

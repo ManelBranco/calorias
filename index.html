@@ -7,6 +7,8 @@
     <title>Calorias & Orçamento</title>
     <link rel="stylesheet" href="styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.22/index.global.min.js" integrity="sha384-a9qx08ufzJ+0qbHzdqA+GYiSayQQB5BK2YGS/HQT9cxhQm+GhiXFj1ByVXa93ZRR" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.22/locales/pt.global.min.js" integrity="sha384-wUSDYBou8cZhDX/eHwyYyCNUZMQiJ0rdxUr6dhNrpcZM+qFw9ADr/zVASMtcm3Zo" crossorigin="anonymous"></script>
   </head>
   <body>
     <div class="auth-screen" id="authScreen" hidden>
@@ -279,11 +281,25 @@
 
           <button class="floating-action-button" id="quickAddButton" type="button">+ Adicionar</button>
         </section>
+
+        <section class="view" id="agendaView" aria-labelledby="agendaTitle">
+          <div class="agenda-heading">
+            <div>
+              <p class="eyebrow">Agenda</p>
+              <h2 id="agendaTitle">Calendário</h2>
+            </div>
+            <button class="primary-button" id="addEntryButton" type="button">+ Nova</button>
+          </div>
+          <article class="card calendar-card">
+            <div id="agendaCalendar"></div>
+          </article>
+        </section>
       </main>
 
       <nav class="bottom-nav" aria-label="Navegação principal">
         <button class="nav-item active" type="button" data-view="profileView"><span aria-hidden="true">👤</span>Perfil TDEE</button>
         <button class="nav-item" type="button" data-view="diaryView"><span aria-hidden="true">🍽️</span>Diário</button>
+        <button class="nav-item" type="button" data-view="agendaView"><span aria-hidden="true">📅</span>Agenda</button>
       </nav>
     </div>
 
@@ -404,6 +420,67 @@
           <label>Refeição<select id="itemMealSelect"></select></label>
           <button class="primary-button full-width" type="submit">Guardar alimento</button>
         </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="entryModal" aria-hidden="true">
+      <section class="modal entry-modal" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Agenda</p>
+            <h2 id="entryModalTitle">Nova entrada</h2>
+          </div>
+          <button class="icon-button" id="closeEntryModalButton" type="button" aria-label="Fechar">✕</button>
+        </div>
+
+        <form id="entryForm" class="entry-form" autocomplete="off" novalidate>
+          <div class="segmented-control" id="entryKindToggle" role="radiogroup" aria-label="Tipo de entrada">
+            <button class="segment active" type="button" data-kind="task" role="radio" aria-checked="true">Tarefa</button>
+            <button class="segment" type="button" data-kind="event" role="radio" aria-checked="false">Evento</button>
+          </div>
+          <label>Título
+            <input id="entryTitleInput" type="text" maxlength="200" placeholder="Ex.: Entregar relatório" />
+          </label>
+          <label>Data
+            <input id="entryDateInput" type="date" />
+          </label>
+          <div class="form-grid entry-times">
+            <label><span>Início <span class="entry-optional" id="entryStartHint">(opcional)</span></span>
+              <input id="entryStartInput" type="time" />
+            </label>
+            <label><span>Fim <span class="entry-optional" id="entryEndHint">(opcional)</span></span>
+              <input id="entryEndInput" type="time" />
+            </label>
+          </div>
+          <label>Notas
+            <textarea id="entryNotesInput" rows="3"></textarea>
+          </label>
+          <label class="entry-done-row" id="entryDoneRow">
+            <input id="entryDoneInput" type="checkbox" /> Feita
+          </label>
+          <p id="entryError" class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="text-button entry-delete" id="deleteEntryButton" type="button" hidden>Apagar</button>
+            <button class="primary-button" id="saveEntryButton" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="classInfoModal" aria-hidden="true">
+      <section class="modal class-info" role="dialog" aria-modal="true" aria-labelledby="classInfoTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow" id="classInfoType">Aula</p>
+            <h2 id="classInfoTitle"></h2>
+          </div>
+          <button class="icon-button" id="closeClassInfoButton" type="button" aria-label="Fechar">✕</button>
+        </div>
+        <dl class="class-info-list">
+          <dt>Sala</dt><dd id="classInfoRoom"></dd>
+          <dt>Quando</dt><dd id="classInfoWhen"></dd>
+        </dl>
+        <p class="settings-note">Do horário da escola — só leitura.</p>
       </section>
     </div>
 

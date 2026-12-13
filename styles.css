@@ -1507,3 +1507,100 @@ html, body { overflow-x: hidden; }
 .agenda-settings .settings-error:empty { display: none; }
 .agenda-settings .settings-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .agenda-settings [aria-invalid="true"] { outline: 2px solid var(--danger); }
+
+/* --- Agenda: calendário --- */
+.bottom-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.agenda-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.calendar-card { padding: 16px; overflow: hidden; }
+
+#agendaCalendar {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--surface);
+  --fc-neutral-bg-color: var(--surface-soft);
+  --fc-neutral-text-color: var(--muted);
+  --fc-today-bg-color: color-mix(in srgb, var(--primary) 9%, transparent);
+  --fc-now-indicator-color: var(--danger);
+  --fc-button-bg-color: var(--surface-soft);
+  --fc-button-border-color: var(--border);
+  --fc-button-text-color: var(--text);
+  --fc-button-hover-bg-color: var(--border);
+  --fc-button-hover-border-color: var(--border);
+  --fc-button-active-bg-color: var(--primary);
+  --fc-button-active-border-color: var(--primary);
+  --fc-event-bg-color: var(--primary);
+  --fc-event-border-color: var(--primary);
+  --fc-event-text-color: #fff;
+  color: var(--text);
+}
+#agendaCalendar .fc-button { font-weight: 800; text-transform: none; box-shadow: none; }
+#agendaCalendar .fc-button-active { color: #fff; }
+#agendaCalendar .fc-toolbar-title { font-size: 1.15rem; }
+#agendaCalendar .fc-header-toolbar { flex-wrap: wrap; gap: 8px; }
+#agendaCalendar .fc-col-header-cell-cushion,
+#agendaCalendar .fc-daygrid-day-number { color: var(--text); text-decoration: none; }
+#agendaCalendar .fc-event { cursor: pointer; }
+
+/* Aulas e avaliações do horário (só leitura) */
+#agendaCalendar .tt-aula { --fc-event-bg-color: #3557c5; --fc-event-border-color: #3557c5; }
+#agendaCalendar .tt-exame { --fc-event-bg-color: var(--danger); --fc-event-border-color: var(--danger); }
+#agendaCalendar .tt-avaliacao { --fc-event-bg-color: #b35c00; --fc-event-border-color: #b35c00; }
+#agendaCalendar .tt-outro { --fc-event-bg-color: #607089; --fc-event-border-color: #607089; }
+#agendaCalendar .tt-por_inscrever {
+  --fc-event-bg-color: color-mix(in srgb, var(--surface) 85%, transparent);
+  --fc-event-border-color: var(--muted);
+  --fc-event-text-color: var(--text);
+  border-style: dashed;
+  border-width: 2px;
+}
+
+/* Tarefas e eventos do utilizador */
+#agendaCalendar .entry-task { --fc-event-bg-color: var(--green); --fc-event-border-color: var(--green); }
+#agendaCalendar .entry-event { --fc-event-bg-color: #7b3fb8; --fc-event-border-color: #7b3fb8; }
+#agendaCalendar .entry-done { opacity: 0.65; }
+#agendaCalendar .entry-done .fc-event-title { text-decoration: line-through; }
+
+/* Formulário da entrada e painel da aula */
+.entry-form { display: grid; gap: 14px; margin-top: 8px; }
+.entry-form .segmented-control { margin: 0; }
+.entry-form textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  padding: 10px 14px;
+  resize: vertical;
+}
+.entry-form .entry-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.entry-optional { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+.entry-done-row { display: flex; align-items: center; gap: 10px; }
+.entry-done-row input { width: 22px; min-height: 22px; height: 22px; }
+.entry-done-row[hidden], .entry-optional[hidden] { display: none; }
+.entry-error { margin: 0; color: var(--danger); font-size: 0.9rem; font-weight: 700; }
+.entry-error:empty { display: none; }
+.entry-form [aria-invalid="true"] { outline: 2px solid var(--danger); }
+.entry-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.entry-actions .primary-button { margin-left: auto; }
+.entry-delete { color: var(--danger); }
+
+.class-info { width: min(420px, 100%); }
+.class-info-list { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 16px 0; }
+.class-info-list dt { color: var(--muted); font-weight: 800; }
+.class-info-list dd { margin: 0; font-weight: 700; }
+.class-info .settings-note { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+@media (max-width: 540px) {
+  .calendar-card { padding: 8px; }
+  #agendaCalendar .fc-toolbar-title { font-size: 1rem; }
+  #agendaCalendar .fc-header-toolbar { justify-content: center; }
+  .nav-item { font-size: 0.85rem; gap: 4px; }
+}
