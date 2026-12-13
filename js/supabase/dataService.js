@@ -5,7 +5,7 @@
 
 import { supabase } from "./supabaseClient.js";
 import { readJSON, writeJSON } from "../storage.js";
-import { profileToRow } from "./mappers.js";
+import { profileToRow, entryToRow, listToRow, listItemToRow, settingsToRow } from "./mappers.js";
 
 const OUTBOX_KEY = "calorias-orcamento-outbox-v1";
 
@@ -39,6 +39,26 @@ export function getPendingKeys(userId, table, keyField) {
   return new Set(
     readOutbox().filter(m => m.userId === userId && m.table === table).map(m => m.payload[keyField])
   );
+}
+
+// Depois do reconcileDefaultLists (login): as listas locais duplicadas foram
+// trocadas pelas remotas (remap { idLocal: idRemoto }) ou removidas (dropped).
+// As mutações dessas listas saem da fila e os itens passam a apontar para a
+// lista remota, para nunca enviar uma segunda "Compras" nem um list_id órfão.
+export function remapOutboxLists(userId, remap, dropped) {
+  const remapped = remap || {};
+  const droppedIds = new Set(dropped || []);
+  const queue = readOutbox();
+  const next = queue.flatMap(m => {
+    if (m.userId !== userId) return [m];
+    if (m.table === "lists" && (m.payload.id in remapped || droppedIds.has(m.payload.id))) return [];
+    if (m.table === "list_items") {
+      if (droppedIds.has(m.payload.list_id)) return [];
+      if (m.payload.list_id in remapped) return [{ ...m, payload: { ...m.payload, list_id: remapped[m.payload.list_id] } }];
+    }
+    return [m];
+  });
+  writeOutbox(next);
 }
 
 // Coluna(s) de conflito de cada tabela. Indexado por tabela (e não guardado
@@ -135,15 +155,60 @@ export function syncProfileUpsert(profile, userId) {
   enqueueMutation(userId, "profiles", "upsert", profileToRow(profile, userId));
 }
 
+// Agenda. Só agenda_entries e user_settings têm a coluna updated_at
+// (lists e list_items só têm created_at); enviá-la a essas tabelas seria
+// rejeitado e a mutação descartada.
+export function syncEntryUpsert(entry, userId) {
+  enqueueMutation(userId, "agenda_entries", "upsert", { ...entryToRow(entry, userId), updated_at: new Date().toISOString() });
+}
+
+export function syncEntryDelete(id, userId) {
+  enqueueMutation(userId, "agenda_entries", "delete", { id });
+}
+
+export function syncListUpsert(list, userId) {
+  enqueueMutation(userId, "lists", "upsert", listToRow(list, userId));
+}
+
+// Os itens da lista são apagados em cascata no servidor.
+export function syncListDelete(id, userId) {
+  enqueueMutation(userId, "lists", "delete", { id });
+}
+
+export function syncListItemUpsert(item, userId) {
+  enqueueMutation(userId, "list_items", "upsert", listItemToRow(item, userId));
+}
+
+export function syncListItemDelete(id, userId) {
+  enqueueMutation(userId, "list_items", "delete", { id });
+}
+
+export function syncSettingsUpsert(settings, userId) {
+  enqueueMutation(userId, "user_settings", "upsert", { ...settingsToRow(settings, userId), updated_at: new Date().toISOString() });
+}
+
 // ---------- Leitura inicial (usada uma vez no arranque, online) ----------
 
 export async function fetchRemoteState(userId) {
-  const [items, profile, weightHistory] = await Promise.all([
+  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings] = await Promise.all([
     supabase.from("items").select("*").eq("user_id", userId),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("weight_history").select("*").eq("user_id", userId),
+    supabase.from("agenda_entries").select("*").eq("user_id", userId),
+    supabase.from("lists").select("*").eq("user_id", userId),
+    supabase.from("list_items").select("*").eq("user_id", userId),
+    supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
   ]);
-  const error = items.error || profile.error || weightHistory.error;
+  const error = items.error || profile.error || weightHistory.error
+    || agendaEntries.error || lists.error || listItems.error || settings.error;
   if (error) throw error;
-  return { items: items.data, profile: profile.data, weightHistory: weightHistory.data };
+  return {
+    items: items.data,
+    profile: profile.data,
+    weightHistory: weightHistory.data,
+    agendaEntries: agendaEntries.data,
+    lists: lists.data,
+    listItems: listItems.data,
+    settings: settings.data,
+  };
 }

@@ -27,3 +27,72 @@ export function rowToProfile(row) {
     macroPlan: row.macro_plan,
   };
 }
+
+// ---------- Agenda ----------
+// O Postgres devolve "time" como "HH:MM:SS"; localmente guardamos "HH:MM".
+function toHHMM(value) {
+  return typeof value === "string" && /^\d{2}:\d{2}/.test(value) ? value.slice(0, 5) : null;
+}
+
+export function entryToRow(entry, userId) {
+  return {
+    id: entry.id,
+    user_id: userId,
+    kind: entry.kind,
+    title: entry.title,
+    entry_date: entry.date,
+    start_time: entry.startTime ?? null,
+    end_time: entry.endTime ?? null,
+    done: !!entry.done,
+    notes: entry.notes ? entry.notes : null,
+  };
+}
+
+export function rowToEntry(row) {
+  return {
+    id: row.id,
+    kind: row.kind,
+    title: row.title,
+    date: typeof row.entry_date === "string" ? row.entry_date.slice(0, 10) : row.entry_date,
+    startTime: toHHMM(row.start_time),
+    endTime: toHHMM(row.end_time),
+    done: !!row.done,
+    notes: row.notes ?? "",
+  };
+}
+
+export function listToRow(list, userId) {
+  return { id: list.id, user_id: userId, name: list.name, slug: list.slug ?? null, position: list.position };
+}
+
+export function rowToList(row) {
+  return { id: row.id, name: row.name, slug: row.slug ?? null, position: Number(row.position) || 0 };
+}
+
+export function listItemToRow(item, userId) {
+  return { id: item.id, user_id: userId, list_id: item.listId, text: item.text, done: !!item.done, position: item.position };
+}
+
+export function rowToListItem(row) {
+  return { id: row.id, listId: row.list_id, text: row.text, done: !!row.done, position: Number(row.position) || 0 };
+}
+
+// hasTimetable é só do cliente (vem da RPC has_timetable), nunca vai para a tabela.
+export function settingsToRow(settings, userId) {
+  return {
+    user_id: userId,
+    sleep_minutes: settings.sleepMinutes,
+    prep_minutes: settings.prepMinutes,
+    free_day_bedtime: settings.freeDayBedtime ?? null,
+    default_lists_created: !!settings.defaultListsCreated,
+  };
+}
+
+export function rowToSettings(row) {
+  return {
+    sleepMinutes: Number(row.sleep_minutes),
+    prepMinutes: Number(row.prep_minutes),
+    freeDayBedtime: toHHMM(row.free_day_bedtime),
+    defaultListsCreated: !!row.default_lists_created,
+  };
+}

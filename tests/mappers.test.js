@@ -24,3 +24,58 @@ test("rowToProfile converte macro_plan e números", () => {
   assert.equal(profile.age, 30);
   assert.equal(profile.weight, 78);
 });
+
+const {
+  entryToRow, rowToEntry, listToRow, rowToList,
+  listItemToRow, rowToListItem, settingsToRow, rowToSettings,
+} = await import("../js/supabase/mappers.js");
+
+test("entryToRow/rowToEntry: ida e volta e nomes das colunas", () => {
+  const entry = { id: "e1", kind: "event", title: "Teste", date: "2026-12-14", startTime: "14:00", endTime: "15:30", done: false, notes: "sala 2" };
+  const row = entryToRow(entry, "u1");
+  assert.deepEqual(row, {
+    id: "e1", user_id: "u1", kind: "event", title: "Teste", entry_date: "2026-12-14",
+    start_time: "14:00", end_time: "15:30", done: false, notes: "sala 2",
+  });
+  assert.deepEqual(rowToEntry(row), entry);
+});
+
+test("rowToEntry corta os segundos do time do Postgres e mantém null", () => {
+  const entry = rowToEntry({
+    id: "e2", user_id: "u1", kind: "task", title: "Pão", entry_date: "2026-12-14",
+    start_time: "14:00:00", end_time: null, done: true, notes: null, updated_at: "2026-12-13T10:00:00Z",
+  });
+  assert.equal(entry.startTime, "14:00");
+  assert.equal(entry.endTime, null);
+  assert.equal(entry.notes, "");
+  assert.equal("user_id" in entry, false);
+});
+
+test("listToRow/rowToList: ida e volta", () => {
+  const list = { id: "l1", name: "Compras", slug: "compras", position: 0 };
+  const row = listToRow(list, "u1");
+  assert.deepEqual(row, { id: "l1", user_id: "u1", name: "Compras", slug: "compras", position: 0 });
+  assert.deepEqual(rowToList(row), list);
+  assert.equal(rowToList({ ...row, slug: null }).slug, null);
+});
+
+test("listItemToRow/rowToListItem: ida e volta com list_id", () => {
+  const item = { id: "i1", listId: "l1", text: "Leite", done: false, position: 2 };
+  const row = listItemToRow(item, "u1");
+  assert.deepEqual(row, { id: "i1", user_id: "u1", list_id: "l1", text: "Leite", done: false, position: 2 });
+  assert.deepEqual(rowToListItem(row), item);
+});
+
+test("settingsToRow não leva hasTimetable; rowToSettings corta segundos", () => {
+  const settings = { sleepMinutes: 450, prepMinutes: 45, freeDayBedtime: "23:30", defaultListsCreated: true, hasTimetable: true };
+  const row = settingsToRow(settings, "u1");
+  assert.deepEqual(row, {
+    user_id: "u1", sleep_minutes: 450, prep_minutes: 45, free_day_bedtime: "23:30", default_lists_created: true,
+  });
+  assert.equal("hasTimetable" in row, false);
+  assert.equal("has_timetable" in row, false);
+  const back = rowToSettings({ ...row, free_day_bedtime: "23:30:00", updated_at: "x" });
+  assert.equal(back.freeDayBedtime, "23:30");
+  assert.deepEqual(back, { sleepMinutes: 450, prepMinutes: 45, freeDayBedtime: "23:30", defaultListsCreated: true });
+  assert.equal(rowToSettings({ ...row, free_day_bedtime: null }).freeDayBedtime, null);
+});

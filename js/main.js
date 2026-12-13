@@ -6,6 +6,7 @@ import { init as initWeightUI } from "./weightUI.js";
 import { initToast, showToast, todayLocal } from "./utils.js";
 import { getSession, signOut } from "./auth.js";
 import { init as initAuthUI, showAuthScreen, hideAuthScreen } from "./authUI.js";
+import { ensureDefaultLists } from "./agenda/agendaState.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations } from "./supabase/dataService.js";
 
 function renderTheme() {
@@ -61,6 +62,8 @@ async function connectToSupabase(userId) {
   try {
     const remote = await fetchRemoteState(userId);
     mergeRemoteState(remote, userId);
+    // Depois do merge: só cria as listas por omissão se nenhum dispositivo as criou.
+    ensureDefaultLists();
     await flushOutbox(userId);
   } catch (err) {
     console.warn("Não foi possível sincronizar com o Supabase agora:", err);
@@ -100,6 +103,9 @@ function startApp() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   loadState();
+  // Modo sem conta (ou antes do login): as listas por omissão existem logo.
+  // No login, reconcileDefaultLists junta-as às remotas sem duplicar.
+  ensureDefaultLists();
   startApp();
 
   let session = null;

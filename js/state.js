@@ -8,6 +8,7 @@ import {
   getPendingKeys,
 } from "./supabase/dataService.js";
 import { rowToProfile } from "./supabase/mappers.js";
+import { mergeRemoteAgenda } from "./agenda/agendaState.js";
 
 export const ACTIVITY_LEVELS = {
   sedentary: { label: "Sedentário", description: "Pouco ou nenhum exercício", multiplier: 1.2 },
@@ -43,6 +44,20 @@ export const PROFILE_LIMITS = {
   height: { min: 80, max: 250 },
 };
 
+// Agenda: valores por omissão e limites das definições do sono.
+export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: null, defaultListsCreated: false, hasTimetable: false };
+export const SETTINGS_LIMITS = { sleepMinutes: { min: 240, max: 720, step: 15 }, prepMinutes: { min: 0, max: 240, step: 1 } };
+
+function emptyAgenda() {
+  return {
+    entries: [],
+    lists: [],
+    listItems: [],
+    settings: { ...DEFAULT_SETTINGS },
+    timetable: { events: [], fetchedAt: null },
+  };
+}
+
 const DEFAULT_PROFILE = { gender: "male", age: 30, weight: 78, height: 178, activity: "moderate", goal: "maintain", macroPlan: "moderate" };
 const STORAGE_KEY = "calorias-orcamento-state-v2";
 
@@ -57,6 +72,7 @@ function emptyState(theme) {
     theme,
     // Conta Supabase a que estes dados locais pertencem (null = nunca sincronizados).
     ownerId: null,
+    agenda: emptyAgenda(),
   };
 }
 
@@ -80,7 +96,7 @@ export function setUserId(userId) {
 export function getUserId() {
   return currentUserId;
 }
-function syncUserId() {
+export function syncUserId() {
   return currentUserId ?? state.ownerId;
 }
 
@@ -93,6 +109,11 @@ function commit(nextState) {
   state = nextState;
   persistDebounced();
   notify();
+}
+
+// Para os módulos da Agenda: recebe o estado atual e devolve o próximo.
+export function mutate(producer) {
+  commit(producer(state));
 }
 
 export const createId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -154,6 +175,95 @@ export function normalizeItem(item) {
   };
 }
 
+// ---------- Validação da Agenda (entradas inválidas são descartadas) ----------
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const asTime = value => (typeof value === "string" && TIME_RE.test(value.slice(0, 5)) ? value.slice(0, 5) : null);
+const cleanText = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+const asId = value => (typeof value === "string" && value ? value : null);
+
+// Devolve a entrada válida ou null. Eventos exigem início e fim (fim > início);
+// tarefas podem não ter hora, mas um fim sem início não é aceite.
+export function normalizeEntry(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const kind = raw.kind === "event" ? "event" : raw.kind === "task" ? "task" : null;
+  const title = cleanText(raw.title, 200);
+  const date = typeof raw.date === "string" ? raw.date.slice(0, 10) : "";
+  if (!kind || !title || !DATE_RE.test(date)) return null;
+  const startTime = asTime(raw.startTime);
+  const endTime = startTime ? asTime(raw.endTime) : null;
+  if (kind === "event" && !(startTime && endTime && endTime > startTime)) return null;
+  if (endTime && endTime <= startTime) return null;
+  return {
+    id: asId(raw.id) || createId(),
+    kind, title, date, startTime, endTime,
+    done: !!raw.done,
+    notes: typeof raw.notes === "string" ? raw.notes : "",
+  };
+}
+
+export function normalizeList(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const name = cleanText(raw.name, 60);
+  if (!name) return null;
+  return {
+    id: asId(raw.id) || createId(),
+    name,
+    slug: typeof raw.slug === "string" && raw.slug ? raw.slug : null,
+    position: Number.isInteger(Number(raw.position)) ? Number(raw.position) : 0,
+  };
+}
+
+export function normalizeListItem(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const text = cleanText(raw.text, 200);
+  const listId = asId(raw.listId);
+  if (!text || !listId) return null;
+  return {
+    id: asId(raw.id) || createId(),
+    listId, text,
+    done: !!raw.done,
+    position: Number.isInteger(Number(raw.position)) ? Number(raw.position) : 0,
+  };
+}
+
+function clampStep(value, { min, max, step }, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(num / step) * step));
+}
+
+export function normalizeSettings(raw) {
+  const s = raw && typeof raw === "object" ? raw : {};
+  return {
+    sleepMinutes: clampStep(s.sleepMinutes, SETTINGS_LIMITS.sleepMinutes, DEFAULT_SETTINGS.sleepMinutes),
+    prepMinutes: clampStep(s.prepMinutes, SETTINGS_LIMITS.prepMinutes, DEFAULT_SETTINGS.prepMinutes),
+    freeDayBedtime: asTime(s.freeDayBedtime),
+    defaultListsCreated: !!s.defaultListsCreated,
+    hasTimetable: !!s.hasTimetable,
+  };
+}
+
+const validArray = (raw, normalize) => (Array.isArray(raw) ? raw.map(normalize).filter(Boolean) : []);
+
+function validateAgenda(raw) {
+  const a = raw && typeof raw === "object" ? raw : {};
+  const lists = validArray(a.lists, normalizeList);
+  const listIds = new Set(lists.map(l => l.id));
+  const timetable = a.timetable && typeof a.timetable === "object" ? a.timetable : {};
+  return {
+    entries: validArray(a.entries, normalizeEntry),
+    lists,
+    // Itens de uma lista que já não existe são descartados.
+    listItems: validArray(a.listItems, normalizeListItem).filter(i => listIds.has(i.listId)),
+    settings: normalizeSettings(a.settings),
+    timetable: {
+      events: Array.isArray(timetable.events) ? timetable.events.filter(e => e && typeof e === "object") : [],
+      fetchedAt: typeof timetable.fetchedAt === "string" ? timetable.fetchedAt : null,
+    },
+  };
+}
+
 export function loadState() {
   const fallbackTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   const saved = readJSON(STORAGE_KEY);
@@ -171,6 +281,7 @@ export function loadState() {
     currentDate: todayLocal(),
     theme: saved.theme === "dark" || saved.theme === "light" ? saved.theme : fallbackTheme,
     ownerId: typeof saved.ownerId === "string" ? saved.ownerId : null,
+    agenda: validateAgenda(saved.agenda),
   };
 }
 
@@ -307,8 +418,9 @@ export function mergeRemoteState(remote, userId) {
   );
 
   let items, weightHistory, profile;
+  const ownerIsNull = state.ownerId === null;
 
-  if (state.ownerId === null) {
+  if (ownerIsNull) {
     const remoteIds = new Set(remoteItems.map(i => i.id));
     const localOnlyItems = state.items.filter(i => !remoteIds.has(i.id));
     const remoteDates = new Set(remoteWeights.map(w => w.date));
@@ -338,4 +450,5 @@ export function mergeRemoteState(remote, userId) {
   }
 
   commit({ ...state, items, weightHistory: sortByDate(weightHistory), profile, ownerId: userId });
+  mergeRemoteAgenda(remote, userId, ownerIsNull);
 }
