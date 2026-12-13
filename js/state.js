@@ -7,6 +7,7 @@ import {
   syncProfileUpsert,
   getPendingKeys,
 } from "./supabase/dataService.js";
+import { rowToProfile } from "./supabase/mappers.js";
 
 export const ACTIVITY_LEVELS = {
   sedentary: { label: "Sedentário", description: "Pouco ou nenhum exercício", multiplier: 1.2 },
@@ -315,7 +316,7 @@ export function mergeRemoteState(remote, userId) {
 
     items = [...remoteItems, ...localOnlyItems];
     weightHistory = [...remoteWeights, ...localOnlyWeights];
-    profile = remote.profile ? validateProfile(remote.profile) : state.profile;
+    profile = remote.profile ? validateProfile(rowToProfile(remote.profile)) : state.profile;
 
     localOnlyItems.forEach(i => syncItemUpsert(i, userId));
     localOnlyWeights.forEach(w => syncWeightUpsert(w, userId));
@@ -333,7 +334,7 @@ export function mergeRemoteState(remote, userId) {
       ...remoteWeights.filter(w => !pendingDates.has(w.date)),
       ...state.weightHistory.filter(w => pendingDates.has(w.date)),
     ];
-    profile = profilePending || !remote.profile ? state.profile : validateProfile(remote.profile);
+    profile = profilePending || !remote.profile ? state.profile : validateProfile(rowToProfile(remote.profile));
   }
 
   commit({ ...state, items, weightHistory: sortByDate(weightHistory), profile, ownerId: userId });

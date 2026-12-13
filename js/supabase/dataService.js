@@ -5,6 +5,7 @@
 
 import { supabase } from "./supabaseClient.js";
 import { readJSON, writeJSON } from "../storage.js";
+import { profileToRow } from "./mappers.js";
 
 const OUTBOX_KEY = "calorias-orcamento-outbox-v1";
 
@@ -40,10 +41,22 @@ export function getPendingKeys(userId, table, keyField) {
   );
 }
 
+// Coluna(s) de conflito de cada tabela. Indexado por tabela (e não guardado
+// na mutação) para também servir mutações antigas que já estão na fila.
+export const UPSERT_CONFLICT = {
+  items: "id",
+  profiles: "id",
+  weight_history: "user_id,log_date",
+  user_settings: "user_id",
+  agenda_entries: "id",
+  lists: "id",
+  list_items: "id",
+};
+
 async function applyMutation(mutation) {
   const { table, operation, payload } = mutation;
   if (operation === "upsert") {
-    const { error } = await supabase.from(table).upsert(payload);
+    const { error } = await supabase.from(table).upsert(payload, { onConflict: UPSERT_CONFLICT[table] });
     if (error) throw error;
   } else if (operation === "delete") {
     const { error } = await supabase.from(table).delete().eq("id", payload.id);
@@ -119,7 +132,7 @@ export function syncWeightUpsert(entry, userId) {
 }
 
 export function syncProfileUpsert(profile, userId) {
-  enqueueMutation(userId, "profiles", "upsert", { id: userId, ...profile });
+  enqueueMutation(userId, "profiles", "upsert", profileToRow(profile, userId));
 }
 
 // ---------- Leitura inicial (usada uma vez no arranque, online) ----------
