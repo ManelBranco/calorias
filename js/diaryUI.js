@@ -1,8 +1,8 @@
-import { state, onChange, removeItem, clearItems, MEALS, setCurrentDate } from "./state.js"; // <-- setCurrentDate adicionado
+import { state, onChange, removeItem, removeItemsForDate, restoreItems, MEALS, setCurrentDate } from "./state.js";
 import { calculateProfile } from "./tdee.js";
 import { calculateMacroTargets, MACRO_COLORS } from "./macro.js";
 import { updateMacroDonut } from "./charts.js";
-import { numberFormatter, currencyFormatter, formatCalories, formatGrams, showToast } from "./utils.js";
+import { numberFormatter, currencyFormatter, formatCalories, formatGrams, showToast, todayLocal, parseLocalDate, addDays } from "./utils.js";
 import { openModal } from "./modalUI.js";
 
 function buildFoodItemNode(item) {
@@ -12,7 +12,6 @@ function buildFoodItemNode(item) {
 
   const info = document.createElement("div");
   const nameEl = document.createElement("strong");
-  // Se for favorito, adicionamos uma estrela visual
   const isFav = state.favorites && state.favorites.some(f => f.name === item.name);
   nameEl.textContent = isFav ? `⭐ ${item.name}` : item.name;
   
@@ -26,13 +25,13 @@ function buildFoodItemNode(item) {
   const deleteButton = document.createElement("button");
   deleteButton.className = "delete-button";
   deleteButton.dataset.delete = item.id;
+  deleteButton.setAttribute("aria-label", `Remover ${item.name}`);
   deleteButton.textContent = "×";
 
   wrapper.append(info, deleteButton);
   return wrapper;
 }
 
-// Alterado para receber apenas os items do dia (dailyItems)
 function renderMealGrid(dailyItems) {
   const mealGrid = document.querySelector("#mealGrid");
   mealGrid.innerHTML = "";
@@ -108,15 +107,8 @@ function renderMacroGrid(totals, targets) {
 }
 
 function updateDateDisplay() {
-  const todayDate = new Date();
-  const currentDate = new Date(state.currentDate);
-  
-  // Zera as horas para comparar apenas os dias
-  todayDate.setHours(0, 0, 0, 0);
-  currentDate.setHours(0, 0, 0, 0);
-  
-  const diffTime = currentDate.getTime() - todayDate.getTime();
-  const diffDays = Math.round(diffTime / (1000 * 3600 * 24));
+  const currentDate = parseLocalDate(state.currentDate);
+  const diffDays = Math.round((currentDate - parseLocalDate(todayLocal())) / (1000 * 3600 * 24));
 
   let title = "";
   if (diffDays === 0) title = "Hoje";
@@ -128,11 +120,7 @@ function updateDateDisplay() {
 }
 
 function render() {
-  // A MÁQUINA DO TEMPO: Filtramos apenas os alimentos da data selecionada
-  const dailyItems = state.items.filter(i => {
-    const itemDate = String(i.date || new Date().toISOString()).split("T")[0];
-    return itemDate === state.currentDate;
-  });
+  const dailyItems = state.items.filter(i => i.date === state.currentDate);
 
   updateDateDisplay();
 
@@ -147,7 +135,7 @@ function render() {
     }),
     { calories: 0, protein: 0, fat: 0, carbs: 0, spent: 0 },
   );
-  
+
   const remaining = profile.dailyGoal - totals.calories;
   const progress = profile.dailyGoal > 0 ? Math.min((totals.calories / profile.dailyGoal) * 100, 100) : 0;
 
@@ -164,15 +152,11 @@ function render() {
   const targets = calculateMacroTargets(profile.dailyGoal, state.profile.macroPlan);
   renderMacroGrid(totals, targets);
   updateMacroDonut(totals.protein, totals.fat, totals.carbs);
-  
-  // Passamos a lista filtrada para as refeições
   renderMealGrid(dailyItems);
 }
 
 function changeDate(offsetDays) {
-  const current = new Date(state.currentDate);
-  current.setDate(current.getDate() + offsetDays);
-  setCurrentDate(current.toISOString().split("T")[0]);
+  setCurrentDate(addDays(state.currentDate, offsetDays));
 }
 
 function bindEvents() {
@@ -180,14 +164,12 @@ function bindEvents() {
   document.querySelector("#nextDayBtn").addEventListener("click", () => changeDate(1));
 
   document.querySelector("#clearDiaryButton").addEventListener("click", () => {
-    if (window.confirm("Limpar os alimentos deste dia?")) {
-      // Em vez de limpar tudo, removemos só os do dia atual
-      state.items.forEach(i => {
-        const itemDate = String(i.date).split("T")[0];
-        if (itemDate === state.currentDate) removeItem(i.id);
-      });
-      showToast("Diário limpo para este dia.");
+    const removed = removeItemsForDate(state.currentDate);
+    if (removed.length === 0) {
+      showToast("Não há alimentos neste dia.");
+      return;
     }
+    showToast(`${removed.length} alimento(s) removido(s).`, { actionLabel: "Anular", onAction: () => restoreItems(removed) });
   });
 
   document.querySelector("#quickAddButton").addEventListener("click", () => openModal("snacks"));
@@ -201,8 +183,8 @@ function bindEvents() {
 
     const deleteBtn = e.target.closest("[data-delete]");
     if (deleteBtn) {
-      removeItem(deleteBtn.dataset.delete);
-      showToast("Removido.");
+      const removed = removeItem(deleteBtn.dataset.delete);
+      if (removed) showToast("Removido.", { actionLabel: "Anular", onAction: () => restoreItems([removed]) });
       return;
     }
 

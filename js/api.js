@@ -50,6 +50,28 @@ function isValidNutriments(nutriments) {
   return nutriments && typeof nutriments === "object";
 }
 
+// Valores por 100 g/ml a partir dos "nutriments" da Open Food Facts.
+// Alguns produtos só têm energia em kJ: converte para kcal (1 kcal = 4,184 kJ).
+export function nutrimentsPer100g(nutriments) {
+  const nut = isValidNutriments(nutriments) ? nutriments : {};
+  const kcal = Number(nut["energy-kcal_100g"]);
+  const kj = Number(nut["energy-kj_100g"] ?? nut["energy_100g"]);
+  return {
+    calories: Math.round(kcal > 0 ? kcal : kj > 0 ? kj / 4.184 : 0),
+    protein: Number(nut.proteins_100g) || 0,
+    fat: Number(nut.fat_100g) || 0,
+    carbs: Number(nut.carbohydrates_100g) || 0,
+  };
+}
+
+// Quantidade da embalagem (g/ml) a partir de product_quantity ou do texto "quantity" (ex.: "500 g").
+export function packageQuantityOf(product) {
+  const fromNumber = Number(product?.product_quantity);
+  if (fromNumber > 0) return fromNumber;
+  const fromText = parseFloat(String(product?.quantity ?? "").replace(",", "."));
+  return fromText > 0 ? fromText : null;
+}
+
 export async function searchFoodCombined(query) {
   if (!query || query.trim().length < 2) return [];
   const cleanQuery = query.toLowerCase().trim();
@@ -68,20 +90,13 @@ export async function searchFoodCombined(query) {
     if (data && Array.isArray(data.products)) {
       apiMatches = data.products
         .filter(p => p && typeof p.product_name === "string" && isValidNutriments(p.nutriments))
-        .map(p => {
-          const nut = p.nutriments;
-          return {
-            name: p.product_name_pt || p.product_name || "Produto OFF",
-            calories: Math.round(Number(nut["energy-kcal_100g"]) || (Number(nut["energy_100g"]) / 4.184) || 0),
-            protein: Number(nut.proteins_100g || 0),
-            fat: Number(nut.fat_100g || 0),
-            carbs: Number(nut.carbohydrates_100g || 0),
-            source: p.brands ? `OFF - ${p.brands}` : "Open Food Facts",
-            isLocal: false,
-            // Guardamos o valor numérico ou tentamos extrair o parseFloat da string como fallback
-            packageQuantity: p.product_quantity ? Number(p.product_quantity) : (parseFloat(p.quantity) || null)
-          };
-        });
+        .map(p => ({
+          name: p.product_name || "Produto OFF",
+          ...nutrimentsPer100g(p.nutriments),
+          source: p.brands ? `OFF - ${p.brands}` : "Open Food Facts",
+          isLocal: false,
+          packageQuantity: packageQuantityOf(p),
+        }));
     }
   } catch (err) {
     console.warn(handleApiError(err), err);

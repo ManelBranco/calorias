@@ -1,16 +1,36 @@
-import { loadState, state, onChange, setTheme, setUserId, mergeRemoteState } from "./state.js";
+import { loadState, state, onChange, setTheme, setUserId, getUserId, mergeRemoteState, resetLocalData, setCurrentDate, persistNow } from "./state.js";
 import { init as initModalUI } from "./modalUI.js";
 import { init as initProfileUI } from "./profileUI.js";
 import { init as initDiaryUI } from "./diaryUI.js";
 import { init as initWeightUI } from "./weightUI.js";
-import { initToast, showToast } from "./utils.js";
+import { initToast, showToast, todayLocal } from "./utils.js";
 import { getSession, signOut } from "./auth.js";
 import { init as initAuthUI, showAuthScreen, hideAuthScreen } from "./authUI.js";
-import { fetchRemoteState, flushOutbox } from "./supabase/dataService.js";
+import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations } from "./supabase/dataService.js";
 
 function renderTheme() {
   document.documentElement.dataset.theme = state.theme;
   document.querySelector("#themeIcon").textContent = state.theme === "dark" ? "☀️" : "🌙";
+}
+
+async function handleSignOut() {
+  const userId = getUserId();
+  await flushOutbox(userId);
+  if (hasPendingMutations(userId)) {
+    const leave = window.confirm(
+      "Há alterações que ainda não chegaram à cloud (estás sem ligação?). Se saíres agora, perdem-se. Sair mesmo assim?"
+    );
+    if (!leave) return;
+  }
+  try {
+    await signOut();
+  } catch (err) {
+    console.warn("Falha ao terminar sessão no Supabase:", err);
+  }
+  // Os dados desta conta não podem ficar no browser para a próxima pessoa.
+  resetLocalData();
+  clearOutbox();
+  window.location.reload();
 }
 
 function bindShell() {
@@ -27,28 +47,34 @@ function bindShell() {
     document.querySelector("[data-view='diaryView']").click();
   });
 
-  document.querySelector("#signOutButton").addEventListener("click", async () => {
-    await signOut();
-    // Forma mais simples e segura de garantir que nada de uma sessão fica
-    // misturado com a próxima: recarrega a app limpa, a pedir login outra vez.
-    window.location.reload();
-  });
+  document.querySelector("#signOutButton").addEventListener("click", handleSignOut);
 }
 
 // Liga-se ao Supabase em segundo plano: vai buscar o que já está na cloud,
-// junta com o que existe localmente e esvazia a fila de mutações pendentes.
+// junta com o que existe localmente e envia a fila de alterações pendentes.
 // A app nunca espera por isto — já está utilizável com os dados locais.
 async function connectToSupabase(userId) {
+  // Dados locais de outra conta (ex.: alguém usou este browser antes) são descartados.
+  if (state.ownerId && state.ownerId !== userId) resetLocalData();
   setUserId(userId);
   document.querySelector("#signOutButton").hidden = false;
   try {
     const remote = await fetchRemoteState(userId);
-    mergeRemoteState(remote);
-    await flushOutbox();
+    mergeRemoteState(remote, userId);
+    await flushOutbox(userId);
   } catch (err) {
     console.warn("Não foi possível sincronizar com o Supabase agora:", err);
     showToast("Sem ligação à cloud — a usar dados locais.");
   }
+}
+
+// Se a app ficar aberta depois da meia-noite e estava em "hoje", passa para o novo dia.
+let lastKnownToday = todayLocal();
+function handleDayChange() {
+  const today = todayLocal();
+  if (today === lastKnownToday) return;
+  if (state.currentDate === lastKnownToday) setCurrentDate(today);
+  lastKnownToday = today;
 }
 
 function startApp() {
@@ -61,12 +87,15 @@ function startApp() {
   initDiaryUI();
   initWeightUI();
 
-  // Sincroniza só ao fechar/sair da app (conforme decidido) — best effort.
+  // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" && state) flushOutbox();
+    if (document.visibilityState === "hidden") {
+      persistNow();
+      flushOutbox(getUserId());
+    } else {
+      handleDayChange();
+    }
   });
-
-  console.log("Sistema Modular Iniciado: TCA Integrada + Chart.js Ativos.");
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

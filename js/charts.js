@@ -1,4 +1,5 @@
 import { debounce } from "./storage.js";
+import { todayLocal, addDays } from "./utils.js";
 
 let macroChartInstance = null;
 let weightChartInstance = null;
@@ -109,30 +110,13 @@ const updateSpendingChartInternal = debounce((items) => {
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
 
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const cutoffDate = new Date(now);
-  cutoffDate.setDate(now.getDate() - currentSpendingRange + 1);
-
+  // Últimos N dias (datas locais) a zeros, depois soma o gasto de cada dia.
+  const today = todayLocal();
   const totalsByDay = {};
-
-  // Preenche os últimos N dias a zeros
-  for (let i = 0; i < currentSpendingRange; i++) {
-    let d = new Date(now);
-    d.setDate(now.getDate() - i);
-    totalsByDay[d.toISOString().slice(0, 10)] = 0;
-  }
+  for (let i = 0; i < currentSpendingRange; i++) totalsByDay[addDays(today, -i)] = 0;
 
   (items || []).forEach(item => {
-    if (!item.date) return;
-    const itemDateStr = String(item.date).slice(0, 10);
-    const itemDate = new Date(itemDateStr);
-    
-    if (itemDate >= cutoffDate) {
-      if (totalsByDay[itemDateStr] !== undefined) {
-        totalsByDay[itemDateStr] += Number(item.price || 0);
-      }
-    }
+    if (totalsByDay[item.date] !== undefined) totalsByDay[item.date] += Number(item.price || 0);
   });
 
   const sortedDays = Object.keys(totalsByDay).sort();

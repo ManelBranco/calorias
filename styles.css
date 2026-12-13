@@ -1196,7 +1196,7 @@ select:focus {
     border-radius: 18px;
   }
 }
-/* --- NOVOS ESTILOS PARA PESQUISA E GRÁFICOS --- */
+/* --- Pesquisa e gráficos --- */
 .chart-box {
   background: var(--surface);
   padding: 16px;
@@ -1363,3 +1363,137 @@ html, body { overflow-x: hidden; }
 }
 
 [hidden] { display: none !important; }
+/* --- Estilos que antes estavam inline no HTML/JS --- */
+/* Os seletores começam por #appShell/#diaryView/#itemModal para terem a mesma
+   prioridade que os estilos inline tinham sobre as regras anteriores. */
+
+#addWeightLogButton { padding: 4px 12px; }
+
+#weightProgressChart { max-height: 180px; width: 100%; }
+#spendingChart,
+#weeklyAverageChart { max-height: 220px; width: 100%; }
+
+#appShell .spending-card,
+#appShell .weekly-average-card,
+#appShell .macro-section { grid-column: 1 / -1; }
+#appShell .spending-card .card-header { flex-wrap: wrap; }
+#spendingTimeRange { margin-top: 0; }
+
+#appShell .shopping-card { margin-top: 24px; }
+#appShell .shopping-card h3 { margin: 0; }
+#shoppingListContainer { margin-top: 16px; }
+
+.shopping-table-wrap { overflow-x: auto; }
+.shopping-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.shopping-table thead tr { border-bottom: 1px solid var(--border); }
+.shopping-table thead th { padding: 8px; color: var(--muted); }
+.shopping-table tbody tr { border-bottom: 1px solid var(--surface-soft); }
+.shopping-table td { padding: 10px 8px; }
+.shopping-table tfoot th { padding: 16px 8px 8px 8px; text-align: right; }
+.shopping-table tfoot th:last-child { text-align: left; color: var(--primary); font-size: 1.1rem; }
+
+#diaryView .diary-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+#diaryView .diary-heading .eyebrow { margin: 0; }
+#diaryView .diary-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+#diaryView .date-navigator {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-soft);
+  padding: 6px 12px;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--border);
+  box-sizing: border-box;
+  min-height: 48px;
+}
+#prevDayBtn,
+#nextDayBtn { width: 36px; height: 36px; flex-shrink: 0; cursor: pointer; }
+#diaryTitle {
+  margin: 0;
+  font-size: 1.15rem;
+  text-align: center;
+  flex: 1;
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#clearDiaryButton {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+}
+#diaryView .macro-donut-card {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+#macroDonutChart { width: 220px; height: 220px; }
+#diaryView .diary-macro-card { margin: 0; height: 100%; }
+
+#itemModal .search-panel {
+  margin-top: 10px;
+  border-bottom: 1px dashed var(--border);
+  padding-bottom: 15px;
+}
+#itemModal .search-panel label { font-weight: 800; }
+
+#historyPanel {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+#historyPanel .history-pill {
+  cursor: pointer;
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+#itemModal .item-name-row { display: flex; gap: 12px; align-items: flex-end; }
+#itemModal .item-name-row label { flex: 1; }
+#favoriteToggleBtn { width: 48px; height: 48px; font-size: 1.4rem; background: var(--surface); }
+#favoriteToggleBtn.is-favorite { background: rgba(255, 143, 0, 0.15); }
+
+/* Botão "Anular" dentro do toast */
+.toast-action {
+  margin-left: 8px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Campo do perfil com valor impossível enquanto se escreve */
+#ageInput[aria-invalid="true"],
+#weightInput[aria-invalid="true"],
+#heightInput[aria-invalid="true"] { outline: 2px solid var(--danger); }

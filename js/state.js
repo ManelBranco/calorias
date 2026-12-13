@@ -1,9 +1,11 @@
 import { debounce, readJSON, writeJSON } from "./storage.js";
+import { todayLocal } from "./utils.js";
 import {
   syncItemUpsert,
   syncItemDelete,
   syncWeightUpsert,
   syncProfileUpsert,
+  getPendingKeys,
 } from "./supabase/dataService.js";
 
 export const ACTIVITY_LEVELS = {
@@ -33,18 +35,31 @@ export const MEALS = {
   snacks: "Snacks",
 };
 
+// Valores aceites para o perfil; fora disto o campo é ignorado.
+export const PROFILE_LIMITS = {
+  age: { min: 10, max: 120 },
+  weight: { min: 20, max: 400 },
+  height: { min: 80, max: 250 },
+};
+
 const DEFAULT_PROFILE = { gender: "male", age: 30, weight: 78, height: 178, activity: "moderate", goal: "maintain", macroPlan: "moderate" };
 const STORAGE_KEY = "calorias-orcamento-state-v2";
 
-export let state = {
-  profile: { ...DEFAULT_PROFILE },
-  items: [],
-  weightHistory: [],
-  favorites: [], // NOVO: Guarda os alimentos favoritos 
-  history: [],   // NOVO: Guarda o histórico dos últimos alimentos adicionados 
-  currentDate: new Date().toISOString().split("T")[0], // NOVO: Máquina do Tempo 
-  theme: "light",
-};
+function emptyState(theme) {
+  return {
+    profile: { ...DEFAULT_PROFILE },
+    items: [],
+    weightHistory: [],
+    favorites: [],
+    history: [], // últimos alimentos adicionados (atalhos no modal)
+    currentDate: todayLocal(),
+    theme,
+    // Conta Supabase a que estes dados locais pertencem (null = nunca sincronizados).
+    ownerId: null,
+  };
+}
+
+export let state = emptyState("light");
 
 const listeners = [];
 export function onChange(listener) {
@@ -54,9 +69,9 @@ function notify() {
   listeners.forEach(listener => listener(state));
 }
 
-// Quando autenticado, currentUserId guarda o id Supabase e cada mutação
-// é também colocada na fila de sincronização (ver supabase/dataService.js).
-// Em modo "sem conta", fica null e a app comporta-se como antes (só localStorage).
+// Quando há sessão, currentUserId guarda o id Supabase. Mesmo sem sessão,
+// se os dados locais já pertencem a uma conta (ownerId), as alterações vão
+// para a fila dessa conta e são enviadas quando ela voltar a entrar.
 let currentUserId = null;
 export function setUserId(userId) {
   currentUserId = userId;
@@ -64,8 +79,15 @@ export function setUserId(userId) {
 export function getUserId() {
   return currentUserId;
 }
+function syncUserId() {
+  return currentUserId ?? state.ownerId;
+}
 
 const persistDebounced = debounce(() => writeJSON(STORAGE_KEY, state), 300);
+// Grava já, sem esperar pelo debounce (ao fechar a app ou antes de recarregar).
+export function persistNow() {
+  writeJSON(STORAGE_KEY, state);
+}
 function commit(nextState) {
   state = nextState;
   persistDebounced();
@@ -80,16 +102,22 @@ export function toSafeNumber(value, fallback = 0) {
   return Number.isFinite(num) ? num : fallback;
 }
 
+export function isValidProfileValue(key, value) {
+  const limits = PROFILE_LIMITS[key];
+  return !limits || (Number.isFinite(value) && value >= limits.min && value <= limits.max);
+}
+
 function validateProfile(raw) {
   const p = raw && typeof raw === "object" ? raw : {};
-  const age = toSafeNumber(p.age, DEFAULT_PROFILE.age);
-  const weight = toSafeNumber(p.weight, DEFAULT_PROFILE.weight);
-  const height = toSafeNumber(p.height, DEFAULT_PROFILE.height);
+  const numberField = key => {
+    const value = toSafeNumber(p[key], DEFAULT_PROFILE[key]);
+    return isValidProfileValue(key, value) ? value : DEFAULT_PROFILE[key];
+  };
   return {
     gender: p.gender === "female" ? "female" : "male",
-    age: age > 0 ? age : DEFAULT_PROFILE.age,
-    weight: weight > 0 ? weight : DEFAULT_PROFILE.weight,
-    height: height > 0 ? height : DEFAULT_PROFILE.height,
+    age: numberField("age"),
+    weight: numberField("weight"),
+    height: numberField("height"),
     activity: ACTIVITY_LEVELS[p.activity] ? p.activity : DEFAULT_PROFILE.activity,
     goal: GOALS[p.goal] ? p.goal : DEFAULT_PROFILE.goal,
     macroPlan: MACRO_PLANS[p.macroPlan] ? p.macroPlan : DEFAULT_PROFILE.macroPlan,
@@ -100,8 +128,10 @@ function validateWeightHistory(raw) {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter(entry => entry && typeof entry.date === "string" && Number.isFinite(Number(entry.weight)))
-    .map(entry => ({ date: entry.date, weight: Number(entry.weight) }));
+    .map(entry => ({ date: entry.date.slice(0, 10), weight: Number(entry.weight) }));
 }
+
+const sortByDate = list => [...list].sort((a, b) => a.date.localeCompare(b.date));
 
 export function normalizeItem(item) {
   const source = item && typeof item === "object" ? item : {};
@@ -114,10 +144,11 @@ export function normalizeItem(item) {
     carbs: toSafeNumber(source.carbs),
     price: toSafeNumber(source.price),
     quantity: toSafeNumber(source.quantity),
-    packageQuantity: toSafeNumber(source.packageQuantity), // NOVO
-    packagePrice: toSafeNumber(source.packagePrice), // NOVO
+    packageQuantity: toSafeNumber(source.packageQuantity),
+    packagePrice: toSafeNumber(source.packagePrice),
     barcode: typeof source.barcode === "string" ? source.barcode : "",
-    date: typeof source.date === "string" ? source.date : new Date().toISOString(),
+    // Sempre "YYYY-MM-DD" (data local do consumo).
+    date: typeof source.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(source.date) ? source.date.slice(0, 10) : todayLocal(),
     meal: source.meal && MEALS[source.meal] ? source.meal : "snacks",
   };
 }
@@ -125,39 +156,37 @@ export function normalizeItem(item) {
 export function loadState() {
   const fallbackTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   const saved = readJSON(STORAGE_KEY);
-  if (saved && typeof saved === "object") {
-    state = {
-      profile: validateProfile(saved.profile),
-      items: Array.isArray(saved.items) ? saved.items.map(normalizeItem) : [],
-      weightHistory: validateWeightHistory(saved.weightHistory),
-      favorites: Array.isArray(saved.favorites) ? saved.favorites : [],
-      history: Array.isArray(saved.history) ? saved.history : [],
-      currentDate: saved.currentDate || new Date().toISOString().split("T")[0],
-      theme: saved.theme === "dark" || saved.theme === "light" ? saved.theme : fallbackTheme,
-    };
-  } else {
-    state = { 
-      profile: { ...DEFAULT_PROFILE }, 
-      items: [], 
-      weightHistory: [], 
-      favorites: [], 
-      history: [], 
-      currentDate: new Date().toISOString().split("T")[0], 
-      theme: fallbackTheme 
-    };
+  if (!saved || typeof saved !== "object") {
+    state = emptyState(fallbackTheme);
+    return;
   }
+  state = {
+    profile: validateProfile(saved.profile),
+    items: Array.isArray(saved.items) ? saved.items.map(normalizeItem) : [],
+    weightHistory: validateWeightHistory(saved.weightHistory),
+    favorites: Array.isArray(saved.favorites) ? saved.favorites : [],
+    history: Array.isArray(saved.history) ? saved.history : [],
+    // Ao abrir a app começa sempre em "hoje", nunca no último dia visto.
+    currentDate: todayLocal(),
+    theme: saved.theme === "dark" || saved.theme === "light" ? saved.theme : fallbackTheme,
+    ownerId: typeof saved.ownerId === "string" ? saved.ownerId : null,
+  };
 }
 
-// Função auxiliar para gerir o Histórico Inteligente
-function addToHistory(itemData) {
-  // Guardamos apenas o "molde" do alimento para não acumular IDs únicos
-  const template = { 
-    name: itemData.name, calories: itemData.calories, protein: itemData.protein, 
-    fat: itemData.fat, carbs: itemData.carbs, price: itemData.price, 
-    packageQuantity: itemData.packageQuantity, packagePrice: itemData.packagePrice, 
-    barcode: itemData.barcode 
+// Apaga os dados locais (usado no logout e ao trocar de conta). Mantém o tema.
+export function resetLocalData() {
+  commit(emptyState(state.theme));
+  persistNow();
+}
+
+// Guarda apenas o "molde" do alimento (sem id/data) no topo do histórico, máx. 30.
+function addToHistory(item) {
+  const template = {
+    name: item.name, calories: item.calories, protein: item.protein,
+    fat: item.fat, carbs: item.carbs, price: item.price, quantity: item.quantity,
+    packageQuantity: item.packageQuantity, packagePrice: item.packagePrice,
+    barcode: item.barcode,
   };
-  // Removemos se já existir para o colocar no topo e mantemos apenas os últimos 30
   const filtered = state.history.filter(h => h.name !== template.name);
   return [template, ...filtered].slice(0, 30);
 }
@@ -167,11 +196,15 @@ const syncProfileDebounced = debounce((profile, userId) => syncProfileUpsert(pro
 export function setProfileField(key, value) {
   const nextProfile = { ...state.profile, [key]: value };
   commit({ ...state, profile: nextProfile });
-  if (currentUserId) syncProfileDebounced(nextProfile, currentUserId);
+  const userId = syncUserId();
+  if (userId) syncProfileDebounced(nextProfile, userId);
 }
 
 export function resetProfile() {
-  commit({ ...state, profile: { ...DEFAULT_PROFILE } });
+  const profile = { ...DEFAULT_PROFILE };
+  commit({ ...state, profile });
+  const userId = syncUserId();
+  if (userId) syncProfileDebounced(profile, userId);
 }
 
 export function setTheme(theme) {
@@ -179,35 +212,53 @@ export function setTheme(theme) {
 }
 
 export function addItem(itemData) {
-  const newItem = normalizeItem(itemData);
-  // A MÁQUINA DO TEMPO EM AÇÃO: Força o item a ter a data que o utilizador escolheu
-  newItem.date = state.currentDate; 
-  
-  const nextHistory = addToHistory(newItem);
-  commit({ ...state, items: [...state.items, newItem], history: nextHistory });
-  if (currentUserId) syncItemUpsert(newItem, currentUserId);
+  // O alimento vai sempre para o dia que está aberto no diário.
+  const newItem = normalizeItem({ ...itemData, date: state.currentDate });
+  commit({ ...state, items: [...state.items, newItem], history: addToHistory(newItem) });
+  const userId = syncUserId();
+  if (userId) syncItemUpsert(newItem, userId);
 }
 
 export function updateItem(id, itemData) {
   const updated = normalizeItem({ ...itemData, id });
   commit({ ...state, items: state.items.map(i => (i.id === id ? updated : i)) });
-  if (currentUserId) syncItemUpsert(updated, currentUserId);
+  const userId = syncUserId();
+  if (userId) syncItemUpsert(updated, userId);
 }
 
 export function removeItem(id) {
+  const removed = state.items.find(i => i.id === id);
   commit({ ...state, items: state.items.filter(i => i.id !== id) });
-  if (currentUserId) syncItemDelete(id);
+  const userId = syncUserId();
+  if (userId && removed) syncItemDelete(id, userId);
+  return removed;
 }
 
-export function clearItems() {
-  commit({ ...state, items: [] });
+// Remove todos os alimentos de um dia de uma só vez. Devolve-os para permitir "Anular".
+export function removeItemsForDate(date) {
+  const removed = state.items.filter(i => i.date === date);
+  if (removed.length === 0) return removed;
+  commit({ ...state, items: state.items.filter(i => i.date !== date) });
+  const userId = syncUserId();
+  if (userId) removed.forEach(i => syncItemDelete(i.id, userId));
+  return removed;
+}
+
+// Volta a pôr itens removidos (com o mesmo id e data).
+export function restoreItems(items) {
+  const existing = new Set(state.items.map(i => i.id));
+  const toRestore = items.filter(i => !existing.has(i.id)).map(normalizeItem);
+  if (toRestore.length === 0) return;
+  commit({ ...state, items: [...state.items, ...toRestore] });
+  const userId = syncUserId();
+  if (userId) toRestore.forEach(i => syncItemUpsert(i, userId));
 }
 
 export function addWeightEntry(entry) {
   const filtered = state.weightHistory.filter(e => e.date !== entry.date);
-  const next = [...filtered, entry].sort((a, b) => new Date(a.date) - new Date(b.date));
-  commit({ ...state, weightHistory: next });
-  if (currentUserId) syncWeightUpsert(entry, currentUserId);
+  commit({ ...state, weightHistory: sortByDate([...filtered, entry]) });
+  const userId = syncUserId();
+  if (userId) syncWeightUpsert(entry, userId);
 }
 
 export function setCurrentDate(dateString) {
@@ -216,14 +267,9 @@ export function setCurrentDate(dateString) {
 
 export function toggleFavorite(foodTemplate) {
   const isFavorite = state.favorites.some(f => f.name === foodTemplate.name);
-  let nextFavorites;
-  
-  if (isFavorite) {
-    nextFavorites = state.favorites.filter(f => f.name !== foodTemplate.name);
-  } else {
-    nextFavorites = [...state.favorites, foodTemplate];
-  }
-  
+  const nextFavorites = isFavorite
+    ? state.favorites.filter(f => f.name !== foodTemplate.name)
+    : [...state.favorites, foodTemplate];
   commit({ ...state, favorites: nextFavorites });
 }
 
@@ -240,33 +286,55 @@ function mapRemoteItem(row) {
     packageQuantity: row.package_quantity,
     packagePrice: row.package_price,
     barcode: row.barcode,
-    date: `${row.consumed_date}T12:00:00`,
+    date: row.consumed_date,
     meal: row.meal,
   });
 }
 
 // Chamada uma vez, logo a seguir ao login, com o resultado de fetchRemoteState().
-// Estratégia: o servidor é a fonte de verdade para o que já lá está, mas
-// preservamos quaisquer itens criados offline que ainda não tenham chegado lá
-// (continuam na fila de sincronização e serão enviados a seguir).
-export function mergeRemoteState(remote) {
+// - Dados locais que nunca foram sincronizados (ownerId null, ex.: modo sem
+//   conta): tudo o que não existe na cloud é enviado para lá.
+// - Dados locais desta conta: o servidor manda, exceto nos registos com
+//   alterações ainda na fila (a versão local é a mais recente). Um item que
+//   desapareceu da cloud sem estar na fila foi apagado noutro dispositivo.
+// Dados de outra conta são apagados antes (ver main.js), por isso aqui
+// ownerId é sempre null ou userId.
+export function mergeRemoteState(remote, userId) {
   const remoteItems = Array.isArray(remote.items) ? remote.items.map(mapRemoteItem) : [];
-  const remoteIds = new Set(remoteItems.map(i => i.id));
-  const pendingLocalItems = state.items.filter(i => !remoteIds.has(i.id));
-
   const remoteWeights = validateWeightHistory(
     (remote.weightHistory || []).map(w => ({ date: w.log_date, weight: w.weight }))
   );
-  const localOnlyWeights = state.weightHistory.filter(
-    local => !remoteWeights.some(r => r.date === local.date)
-  );
 
-  const mergedProfile = remote.profile ? validateProfile(remote.profile) : state.profile;
+  let items, weightHistory, profile;
 
-  commit({
-    ...state,
-    items: [...remoteItems, ...pendingLocalItems],
-    weightHistory: [...remoteWeights, ...localOnlyWeights].sort((a, b) => new Date(a.date) - new Date(b.date)),
-    profile: mergedProfile,
-  });
+  if (state.ownerId === null) {
+    const remoteIds = new Set(remoteItems.map(i => i.id));
+    const localOnlyItems = state.items.filter(i => !remoteIds.has(i.id));
+    const remoteDates = new Set(remoteWeights.map(w => w.date));
+    const localOnlyWeights = state.weightHistory.filter(w => !remoteDates.has(w.date));
+
+    items = [...remoteItems, ...localOnlyItems];
+    weightHistory = [...remoteWeights, ...localOnlyWeights];
+    profile = remote.profile ? validateProfile(remote.profile) : state.profile;
+
+    localOnlyItems.forEach(i => syncItemUpsert(i, userId));
+    localOnlyWeights.forEach(w => syncWeightUpsert(w, userId));
+    if (!remote.profile) syncProfileUpsert(profile, userId);
+  } else {
+    const pendingItemIds = getPendingKeys(userId, "items", "id");
+    const pendingDates = getPendingKeys(userId, "weight_history", "log_date");
+    const profilePending = getPendingKeys(userId, "profiles", "id").size > 0;
+
+    items = [
+      ...remoteItems.filter(i => !pendingItemIds.has(i.id)),
+      ...state.items.filter(i => pendingItemIds.has(i.id)),
+    ];
+    weightHistory = [
+      ...remoteWeights.filter(w => !pendingDates.has(w.date)),
+      ...state.weightHistory.filter(w => pendingDates.has(w.date)),
+    ];
+    profile = profilePending || !remote.profile ? state.profile : validateProfile(remote.profile);
+  }
+
+  commit({ ...state, items, weightHistory: sortByDate(weightHistory), profile, ownerId: userId });
 }
