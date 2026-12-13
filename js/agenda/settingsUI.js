@@ -48,11 +48,11 @@ function renderSettings() {
     : "";
 }
 
-function toastForResult(result) {
+function toastForResult(result, prefix = "") {
   const { fetchedAt } = state.agenda.timetable;
   if (result === "updated") return showToast("Horário atualizado.");
   if (result === "no_timetable") return showToast("Ainda não ligaste o horário.");
-  const base = "Não foi possível atualizar o horário.";
+  const base = `${prefix}Não foi possível atualizar o horário.`;
   showToast(fetchedAt ? `${base} A mostrar o de ${formatStamp(fetchedAt)}.` : `${base} Ainda não há horário guardado.`);
 }
 
@@ -80,9 +80,12 @@ async function handleSaveUrl(event) {
   const submit = $("#saveTimetableButton");
   submit.disabled = true;
   try {
-    await saveTimetableUrl(input.value);
+    const result = await saveTimetableUrl(input.value);
     replacing = false;
-    showToast("Horário ligado.");
+    if (result === "updated") showToast("Horário ligado.");
+    else if (result === "no_timetable") showToast("Link guardado, mas o horário ainda não foi encontrado.");
+    else if (result === "cached") showToast("Link guardado.");
+    else toastForResult(result, "Link guardado. ");
   } catch {
     $("#timetableError").textContent = "Não foi possível guardar o link. Confirma-o e tenta de novo.";
   } finally {

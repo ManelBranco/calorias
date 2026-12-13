@@ -8,7 +8,7 @@ import { getSession, signOut } from "./auth.js";
 import { init as initAuthUI, showAuthScreen, hideAuthScreen } from "./authUI.js";
 import { ensureDefaultLists, flushPendingSettings, setHasTimetable } from "./agenda/agendaState.js";
 import { init as initSettingsUI } from "./agenda/settingsUI.js";
-import { refreshTimetable, checkHasTimetable } from "./agenda/timetable.js";
+import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations } from "./supabase/dataService.js";
 
 function renderTheme() {
@@ -32,6 +32,7 @@ async function handleSignOut() {
     console.warn("Falha ao terminar sessão no Supabase:", err);
   }
   // Os dados desta conta não podem ficar no browser para a próxima pessoa.
+  invalidateTimetableRequests();
   resetLocalData();
   clearOutbox();
   window.location.reload();
@@ -59,7 +60,10 @@ function bindShell() {
 // A app nunca espera por isto — já está utilizável com os dados locais.
 async function connectToSupabase(userId) {
   // Dados locais de outra conta (ex.: alguém usou este browser antes) são descartados.
-  if (state.ownerId && state.ownerId !== userId) resetLocalData();
+  if (state.ownerId && state.ownerId !== userId) {
+    invalidateTimetableRequests();
+    resetLocalData();
+  }
   setUserId(userId);
   document.querySelector("#signOutButton").hidden = false;
   try {

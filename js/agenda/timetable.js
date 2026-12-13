@@ -19,25 +19,46 @@ function errorStatus(error) {
   return error?.context?.status ?? 0;
 }
 
-// "updated" | "cached" (cache recente, nada feito) | "no_timetable" | "offline" | "error"
-export async function refreshTimetable({ force = false } = {}) {
-  if (!syncUserId()) return "cached";
-  const { fetchedAt } = state.agenda.timetable;
-  if (!force && fetchedAt && Date.now() - new Date(fetchedAt).getTime() < FRESH_MS) return "cached";
+// Cada pedido guarda o número de geração e a conta de quando começou; só escreve
+// a cache se nenhum deles mudou (pedido mais recente, remoção do link, mudança
+// de conta ou sessão terminada). Pedidos sem força partilham o que está a decorrer.
+let generation = 0;
+let inflight = null;
+
+export function invalidateTimetableRequests() {
+  generation++;
+  inflight = null;
+}
+
+async function fetchTimetable(userId, myGeneration) {
   try {
     const { data, error } = await supabase.functions.invoke("horario");
+    if (myGeneration !== generation || syncUserId() !== userId) return "cached";
     if (error) {
-      const status = errorStatus(error);
-      if (status === 404) return "no_timetable";
-      if (status === 0 && navigator.onLine === false) return "offline";
+      if (errorStatus(error) === 404) return "no_timetable";
       return navigator.onLine === false ? "offline" : "error";
     }
     if (!data || !Array.isArray(data.events)) return "error";
     setTimetableCache({ events: data.events, fetchedAt: data.fetchedAt });
     return "updated";
   } catch {
+    if (myGeneration !== generation || syncUserId() !== userId) return "cached";
     return navigator.onLine === false ? "offline" : "error";
   }
+}
+
+// "updated" | "cached" (cache recente, nada feito ou pedido ultrapassado) | "no_timetable" | "offline" | "error"
+export function refreshTimetable({ force = false } = {}) {
+  const userId = syncUserId();
+  if (!userId) return Promise.resolve("cached");
+  const { fetchedAt } = state.agenda.timetable;
+  if (!force && fetchedAt && Date.now() - new Date(fetchedAt).getTime() < FRESH_MS) return Promise.resolve("cached");
+  if (!force && inflight) return inflight;
+  const request = fetchTimetable(userId, ++generation).finally(() => {
+    if (inflight === request) inflight = null;
+  });
+  inflight = request;
+  return request;
 }
 
 // true/false, ou null se não foi possível saber (sem rede, sem sessão).
@@ -50,18 +71,20 @@ export async function checkHasTimetable() {
   }
 }
 
+// Devolve o resultado da atualização forçada ("updated", "error", ...).
 export async function saveTimetableUrl(url) {
   const clean = String(url ?? "").trim();
   if (!isValidTimetableUrl(clean)) throw new Error("invalid_url");
   const { error } = await supabase.rpc("set_timetable_url", { p_url: clean });
   if (error) throw new Error("save_failed");
   setHasTimetable(true);
-  await refreshTimetable({ force: true });
+  return refreshTimetable({ force: true });
 }
 
 export async function removeTimetableUrl() {
   const { error } = await supabase.rpc("set_timetable_url", { p_url: null });
   if (error) throw new Error("remove_failed");
+  invalidateTimetableRequests();
   setHasTimetable(false);
   setTimetableCache({ events: [], fetchedAt: null });
 }
