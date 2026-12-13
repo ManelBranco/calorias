@@ -103,9 +103,11 @@ function startApp() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   loadState();
-  // Modo sem conta (ou antes do login): as listas por omissão existem logo.
-  // No login, reconcileDefaultLists junta-as às remotas sem duplicar.
-  ensureDefaultLists();
+  // Só no modo sem conta (dados nunca sincronizados): as listas por omissão
+  // existem logo e, no login, reconcileDefaultLists junta-as às remotas.
+  // Com conta, espera pelo merge: criar aqui poria na fila definições por
+  // omissão que esmagariam as da cloud (ver connectToSupabase).
+  if (!state.ownerId) ensureDefaultLists();
   startApp();
 
   let session = null;
