@@ -52,6 +52,9 @@
 
         <div class="header-actions">
           <span class="status-chip">PT-PT</span>
+          <button class="icon-button" id="agendaSettingsButton" type="button" aria-label="Definições da Agenda">
+            <span aria-hidden="true">⚙️</span>
+          </button>
           <button class="icon-button" id="themeToggle" type="button" aria-label="Alternar tema">
             <span id="themeIcon" aria-hidden="true">🌙</span>
           </button>
@@ -282,6 +285,55 @@
         <button class="nav-item active" type="button" data-view="profileView"><span aria-hidden="true">👤</span>Perfil TDEE</button>
         <button class="nav-item" type="button" data-view="diaryView"><span aria-hidden="true">🍽️</span>Diário</button>
       </nav>
+    </div>
+
+    <div class="modal-backdrop" id="agendaSettingsModal" aria-hidden="true">
+      <section class="modal agenda-settings" role="dialog" aria-modal="true" aria-labelledby="agendaSettingsTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Agenda</p>
+            <h2 id="agendaSettingsTitle">Definições da Agenda</h2>
+          </div>
+          <button class="icon-button" id="closeAgendaSettingsButton" type="button" aria-label="Fechar">✕</button>
+        </div>
+
+        <div class="settings-block">
+          <strong>Horário da escola</strong>
+          <p id="timetableNeedsLogin" class="settings-note">Entra na tua conta para importar o horário</p>
+          <div id="timetableLinked" hidden>
+            <p class="settings-ok">Horário ligado ✓</p>
+            <div class="settings-actions">
+              <button class="secondary-button" id="replaceTimetableButton" type="button">Substituir</button>
+              <button class="text-button" id="removeTimetableButton" type="button">Remover</button>
+            </div>
+          </div>
+          <form id="timetableForm" autocomplete="off" hidden>
+            <label>Link do calendário (InforEstudante)
+              <input id="timetableUrlInput" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cola aqui o link" />
+            </label>
+            <p id="timetableError" class="settings-error" role="alert"></p>
+            <button class="secondary-button" id="saveTimetableButton" type="submit">Guardar link</button>
+          </form>
+          <div class="settings-actions">
+            <button class="secondary-button" id="refreshTimetableButton" type="button" hidden>Atualizar horário</button>
+          </div>
+          <p id="timetableUpdated" class="settings-note"></p>
+        </div>
+
+        <div class="settings-block">
+          <strong>Sono</strong>
+          <label>Horas de sono
+            <select id="sleepMinutesSelect"></select>
+          </label>
+          <label>Tempo para despachar (minutos)
+            <input id="prepMinutesInput" type="number" min="0" max="240" step="1" inputmode="numeric" />
+          </label>
+          <label>Hora de deitar nos dias sem aulas
+            <input id="freeBedtimeInput" type="time" />
+          </label>
+          <p class="settings-note">Deixa a hora de deitar vazia para não a definir.</p>
+        </div>
+      </section>
     </div>
 
     <div class="modal-backdrop" id="itemModal" aria-hidden="true">

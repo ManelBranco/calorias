@@ -3,7 +3,6 @@
 // sono e cópia local do horário. Como no diário, cada alteração aplica-se
 // primeiro localmente e vai para a fila da conta (se houver).
 
-import { debounce } from "../storage.js";
 import {
   state, mutate, syncUserId, createId,
   normalizeEntry, normalizeList, normalizeListItem, normalizeSettings,
@@ -179,13 +178,33 @@ export function restoreListItems(items) {
 
 // ---------- Definições e horário ----------
 
-const syncSettingsDebounced = debounce((settings, userId) => syncSettingsUpsert(settings, userId), 600);
+// Envio das definições com atraso: quando dispara, lê as definições e a conta
+// atuais (não as do momento em que foi pedido) e flushPendingSettings() envia
+// já o que estiver pendente (usado antes de terminar sessão).
+let settingsTimer = null;
+
+export function flushPendingSettings() {
+  if (settingsTimer === null) return;
+  clearTimeout(settingsTimer);
+  settingsTimer = null;
+  withUser(userId => syncSettingsUpsert(agenda().settings, userId));
+}
+
+function syncSettingsDebounced() {
+  clearTimeout(settingsTimer);
+  settingsTimer = setTimeout(flushPendingSettings, 600);
+}
 
 export function updateSettings(patch) {
   const settings = normalizeSettings({ ...agenda().settings, ...patch });
   setAgenda({ settings });
-  withUser(userId => syncSettingsDebounced(settings, userId));
+  withUser(() => syncSettingsDebounced());
   return settings;
+}
+
+// hasTimetable é só do cliente: não passa por updateSettings (não vai para a fila).
+export function setHasTimetable(value) {
+  setAgenda({ settings: { ...agenda().settings, hasTimetable: !!value } });
 }
 
 // Cópia local do horário (só no browser; nunca vai para a fila).

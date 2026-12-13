@@ -1497,3 +1497,13 @@ html, body { overflow-x: hidden; }
 #ageInput[aria-invalid="true"],
 #weightInput[aria-invalid="true"],
 #heightInput[aria-invalid="true"] { outline: 2px solid var(--danger); }
+
+/* Definições da Agenda */
+.agenda-settings .settings-block { display: grid; gap: 10px; margin-top: 18px; }
+.agenda-settings .settings-block label { display: grid; gap: 6px; font-weight: 700; }
+.agenda-settings .settings-note { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.agenda-settings .settings-ok { margin: 0; font-weight: 800; }
+.agenda-settings .settings-error { margin: 0; color: var(--danger); font-size: 0.9rem; }
+.agenda-settings .settings-error:empty { display: none; }
+.agenda-settings .settings-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.agenda-settings [aria-invalid="true"] { outline: 2px solid var(--danger); }

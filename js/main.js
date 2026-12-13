@@ -6,7 +6,9 @@ import { init as initWeightUI } from "./weightUI.js";
 import { initToast, showToast, todayLocal } from "./utils.js";
 import { getSession, signOut } from "./auth.js";
 import { init as initAuthUI, showAuthScreen, hideAuthScreen } from "./authUI.js";
-import { ensureDefaultLists } from "./agenda/agendaState.js";
+import { ensureDefaultLists, flushPendingSettings, setHasTimetable } from "./agenda/agendaState.js";
+import { init as initSettingsUI } from "./agenda/settingsUI.js";
+import { refreshTimetable, checkHasTimetable } from "./agenda/timetable.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations } from "./supabase/dataService.js";
 
 function renderTheme() {
@@ -16,6 +18,7 @@ function renderTheme() {
 
 async function handleSignOut() {
   const userId = getUserId();
+  flushPendingSettings();
   await flushOutbox(userId);
   if (hasPendingMutations(userId)) {
     const leave = window.confirm(
@@ -65,6 +68,10 @@ async function connectToSupabase(userId) {
     // Depois do merge: só cria as listas por omissão se nenhum dispositivo as criou.
     ensureDefaultLists();
     await flushOutbox(userId);
+    // Só do cliente: se há horário ligado (nunca o link) e depois atualiza a cópia.
+    const has = await checkHasTimetable();
+    if (has !== null) setHasTimetable(has);
+    refreshTimetable();
   } catch (err) {
     console.warn("Não foi possível sincronizar com o Supabase agora:", err);
     showToast("Sem ligação à cloud — a usar dados locais.");
@@ -89,11 +96,13 @@ function startApp() {
   initProfileUI();
   initDiaryUI();
   initWeightUI();
+  initSettingsUI();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       persistNow();
+      flushPendingSettings();
       flushOutbox(getUserId());
     } else {
       handleDayChange();
