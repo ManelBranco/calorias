@@ -8,7 +8,7 @@ import { state, syncUserId } from "../state.js";
 import { setTimetableCache, setHasTimetable } from "./agendaState.js";
 
 export const TIMETABLE_PREFIX = "https://inforestudante.ipleiria.pt/";
-const FRESH_MS = 60 * 60 * 1000;
+export const FRESH_MS = 60 * 60 * 1000;
 
 export function isValidTimetableUrl(url) {
   return typeof url === "string" && url.trim().startsWith(TIMETABLE_PREFIX) && url.trim().length > TIMETABLE_PREFIX.length;
@@ -28,6 +28,18 @@ let inflight = null;
 export function invalidateTimetableRequests() {
   generation++;
   inflight = null;
+  lastResult = null;
+}
+
+// Último resultado de um pedido que chegou ao fim ("updated", "no_timetable",
+// "offline" ou "error"), para a Agenda avisar que mostra uma cópia antiga.
+let lastResult = null;
+const resultListeners = [];
+export function getLastTimetableResult() {
+  return lastResult;
+}
+export function onTimetableResult(listener) {
+  resultListeners.push(listener);
 }
 
 async function fetchTimetable(userId, myGeneration) {
@@ -35,7 +47,12 @@ async function fetchTimetable(userId, myGeneration) {
     const { data, error } = await supabase.functions.invoke("horario");
     if (myGeneration !== generation || syncUserId() !== userId) return "cached";
     if (error) {
-      if (errorStatus(error) === 404) return "no_timetable";
+      if (errorStatus(error) === 404) {
+        // Sem link guardado no servidor: a cópia local deixa de valer.
+        setHasTimetable(false);
+        setTimetableCache({ events: [], fetchedAt: null });
+        return "no_timetable";
+      }
       return navigator.onLine === false ? "offline" : "error";
     }
     if (!data || !Array.isArray(data.events)) return "error";
@@ -54,7 +71,13 @@ export function refreshTimetable({ force = false } = {}) {
   const { fetchedAt } = state.agenda.timetable;
   if (!force && fetchedAt && Date.now() - new Date(fetchedAt).getTime() < FRESH_MS) return Promise.resolve("cached");
   if (!force && inflight) return inflight;
-  const request = fetchTimetable(userId, ++generation).finally(() => {
+  const request = fetchTimetable(userId, ++generation).then(result => {
+    if (result !== "cached") {
+      lastResult = result;
+      resultListeners.forEach(listener => listener(result));
+    }
+    return result;
+  }).finally(() => {
     if (inflight === request) inflight = null;
   });
   inflight = request;

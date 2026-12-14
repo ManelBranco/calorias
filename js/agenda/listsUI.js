@@ -290,6 +290,8 @@ function fallbackKeys(activeKey) {
 }
 
 function render() {
+  shownLists = state.agenda.lists;
+  shownItems = state.agenda.listItems;
   if (!root) return;
   // Preserva foco e texto (o render reconstrói tudo).
   const active = document.activeElement;
@@ -323,9 +325,19 @@ function render() {
   }
 }
 
+// Só redesenha quando as listas ou os itens mudam (não a cada tecla no Perfil,
+// troca de tema ou alteração no Diário).
+let shownLists = null;
+let shownItems = null;
+function renderIfChanged() {
+  const { lists, listItems } = state.agenda;
+  if (lists === shownLists && listItems === shownItems) return;
+  render();
+}
+
 export function init() {
   root = document.querySelector("#agendaLists");
   if (!root) return;
-  onChange(render);
+  onChange(renderIfChanged);
   render();
 }

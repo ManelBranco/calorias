@@ -70,3 +70,20 @@ test("sem aulas e sem hora de deitar", () => {
   assert.equal(p.wake, null);
   assert.equal(p.bedtimePassed, false);
 });
+
+test("mudança para a hora de verão: aula às 08:00 locais no dia a seguir", () => {
+  // 28 mar 2027 às 01:00 UTC Lisboa passa para UTC+1; a 29 mar, 08:00 locais = 07:00Z.
+  const p = computeSleepPlan({ now: new Date(2027, 2, 28, 20, 0), events: [aula("2027-03-29T07:00:00Z")], settings: S });
+  assert.equal(p.targetDate, "2027-03-29");
+  assert.equal(p.wake, "07:00");
+  assert.equal(p.bedtime, "23:00");
+  assert.equal(p.bedtimePassed, false);
+});
+
+test("noite da mudança de hora: aula a 28 mar às 08:00 locais (UTC+1)", () => {
+  // A noite tem menos 1 h: acordar às 07:00 (UTC+1) menos 8 h reais = 22:00 de 27 mar (UTC+0).
+  const p = computeSleepPlan({ now: new Date(2027, 2, 27, 20, 0), events: [aula("2027-03-28T07:00:00Z")], settings: S });
+  assert.equal(p.targetDate, "2027-03-28");
+  assert.equal(p.wake, "07:00");
+  assert.equal(p.bedtime, "22:00");
+});

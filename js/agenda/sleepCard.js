@@ -42,41 +42,74 @@ function hhmm(iso) {
   return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 }
 
-function message(text, withButton) {
-  const p = el("p", "sleep-text", text);
-  root.replaceChildren(p);
-  if (withButton) {
-    const b = el("button", "secondary-button", "Definir");
-    b.type = "button";
-    b.addEventListener("click", openDialog);
-    root.append(b);
+// O cartão é descrito por um modelo (só texto); o DOM só é substituído quando
+// o modelo muda, para não redesenhar a cada alteração do estado nem fazer o
+// aria-live repetir o mesmo anúncio.
+let shownKey = null;
+
+function planHead(plan) {
+  const bed = plan.bedtime + (plan.bedtimePassed ? " (já passou)" : "");
+  return {
+    strong: `${dayLabel(plan.targetDate)} (${shortDate(plan.targetDate)})`,
+    rest: `: deita-te às ${bed} · acorda às ${plan.wake}`,
+  };
+}
+
+function buildModel() {
+  const { settings, timetable } = state.agenda;
+  const plan = computeSleepPlan({ now: new Date(), events: timetable.events, settings });
+  const noTimetable = timetable.events.length === 0;
+
+  // Com sessão mas sem horário ligado: explica que é preciso ligá-lo; o plano
+  // dos dias sem aulas (se houver hora definida) fica como linha secundária.
+  if (getUserId() && !settings.hasTimetable && noTimetable) {
+    const model = { text: "Liga o horário da escola nas definições", button: true };
+    if (plan.status === "ok") {
+      const head = planHead(plan);
+      model.secondary = `Dia sem aulas — ${head.strong}${head.rest}`;
+    }
+    return model;
   }
+
+  if (plan.status === "needs_free_day_bedtime") {
+    // Sem conta nem horário não há nada a calcular: convida a entrar.
+    if (!getUserId() && noTimetable) {
+      return { text: "Entra na tua conta para importar o horário e ver a que horas te deitar.", button: false };
+    }
+    return { text: "Define a hora de deitar nos dias sem aulas", button: true };
+  }
+
+  return {
+    head: planHead(plan),
+    first: plan.firstEvent ? `1.ª aula: ${plan.firstEvent.title} às ${hhmm(plan.firstEvent.start)}` : null,
+  };
+}
+
+function definirButton() {
+  const b = el("button", "secondary-button", "Definir");
+  b.type = "button";
+  b.addEventListener("click", openDialog);
+  return b;
 }
 
 export function render() {
   if (!root) return;
-  const { settings, timetable } = state.agenda;
-  const plan = computeSleepPlan({ now: new Date(), events: timetable.events, settings });
+  const model = buildModel();
+  const key = JSON.stringify(model);
+  if (key === shownKey) return;
+  shownKey = key;
 
-  if (plan.status === "needs_free_day_bedtime") {
-    // Sem conta nem horário não há nada a calcular: convida a entrar.
-    if (!getUserId() && timetable.events.length === 0) {
-      return message("Entra na tua conta para importar o horário e ver a que horas te deitar.", false);
-    }
-    return message("Define a hora de deitar nos dias sem aulas", true);
+  if (model.text) {
+    const nodes = [el("p", "sleep-text", model.text)];
+    if (model.secondary) nodes.push(el("p", "sleep-first", model.secondary));
+    if (model.button) nodes.push(definirButton());
+    return root.replaceChildren(...nodes);
   }
 
-  const bed = plan.bedtime + (plan.bedtimePassed ? " (já passou)" : "");
   const head = el("p", "sleep-text");
-  head.append(
-    "😴 ",
-    el("strong", "", `${dayLabel(plan.targetDate)} (${shortDate(plan.targetDate)})`),
-    `: deita-te às ${bed} · acorda às ${plan.wake}`,
-  );
+  head.append("😴 ", el("strong", "", model.head.strong), model.head.rest);
   root.replaceChildren(head);
-  if (plan.firstEvent) {
-    root.append(el("p", "sleep-first", `1.ª aula: ${plan.firstEvent.title} às ${hhmm(plan.firstEvent.start)}`));
-  }
+  if (model.first) root.append(el("p", "sleep-first", model.first));
 }
 
 // Recalcula de 5 em 5 min enquanto a Agenda está visível.

@@ -8,6 +8,7 @@ import { state, onChange } from "../state.js";
 import { updateEntry } from "./agendaState.js";
 import { openEntryModal, isTopmostDialog, anyDialogOpen, trapFocus } from "./entryModal.js";
 import { showToast, toLocalDateString, todayLocal } from "../utils.js";
+import { FRESH_MS, getLastTimetableResult, onTimetableResult } from "./timetable.js";
 
 const $ = selector => document.querySelector(selector);
 const SMALL_SCREEN = window.matchMedia("(max-width: 599px)");
@@ -24,6 +25,10 @@ const TYPE_LABELS = {
 let calendar = null;
 let lastSmall = SMALL_SCREEN.matches;
 let classInfoLastFocused = null;
+// Fontes com que o calendário foi desenhado: só volta a pedir os eventos se
+// as tarefas/eventos ou o horário mudarem (não a cada tecla no Perfil).
+let shownEntries = null;
+let shownTimetable = null;
 
 const pad = n => String(n).padStart(2, "0");
 const toHHMM = date => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -189,6 +194,35 @@ function handleScreenChange() {
   if (type === "timeGridWeek" || type === "timeGridThreeDay") calendar.changeView(weekViewName());
 }
 
+const agendaVisible = () => !!$("#agendaView")?.classList.contains("active");
+
+// Com a Agenda escondida o pedido fica para quando voltar a ser mostrada.
+function refreshEvents() {
+  const { entries, timetable } = state.agenda;
+  if (!calendar || (entries === shownEntries && timetable === shownTimetable)) return;
+  if (!agendaVisible()) return;
+  shownEntries = entries;
+  shownTimetable = timetable;
+  calendar.refetchEvents();
+}
+
+// "Horário de dd/mm hh:mm" quando a cópia local tem mais de 1 hora ou o
+// último pedido automático/forçado falhou. Escondido sem horário guardado.
+export function renderTimetableNote() {
+  const note = $("#timetableNote");
+  if (!note) return;
+  const { events, fetchedAt } = state.agenda.timetable;
+  const stamp = fetchedAt ? new Date(fetchedAt) : null;
+  const valid = stamp && !Number.isNaN(stamp.getTime());
+  const failed = ["error", "offline"].includes(getLastTimetableResult());
+  const show = events.length > 0 && valid && (failed || Date.now() - stamp.getTime() > FRESH_MS);
+  const text = show
+    ? `Horário de ${pad(stamp.getDate())}/${pad(stamp.getMonth() + 1)} ${toHHMM(stamp)}`
+    : "";
+  if (note.textContent !== text) note.textContent = text;
+  note.hidden = !show;
+}
+
 // Chamado quando o separador Agenda fica visível: cria o calendário na
 // primeira vez (o FullCalendar precisa de dimensões) e depois só o reajusta.
 export function showCalendar() {
@@ -196,10 +230,17 @@ export function showCalendar() {
     showToast("Não foi possível carregar o calendário. Verifica a ligação.");
     return;
   }
-  if (!calendar) return createCalendar();
+  renderTimetableNote();
+  if (!calendar) {
+    createCalendar();
+    shownEntries = state.agenda.entries;
+    shownTimetable = state.agenda.timetable;
+    return;
+  }
   // O ecrã pode ter mudado de tamanho enquanto o separador estava escondido.
   handleScreenChange();
   calendar.updateSize();
+  refreshEvents();
 }
 
 export function init() {
@@ -210,5 +251,10 @@ export function init() {
   });
   // Também o windowResize do FullCalendar; lastSmall evita trocar duas vezes.
   SMALL_SCREEN.addEventListener("change", handleScreenChange);
-  onChange(() => calendar?.refetchEvents());
+  onChange(() => {
+    refreshEvents();
+    renderTimetableNote();
+  });
+  onTimetableResult(renderTimetableNote);
+  renderTimetableNote();
 }
