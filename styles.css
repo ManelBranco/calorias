@@ -1649,3 +1649,8 @@ html, body { overflow-x: hidden; }
 .list-error:empty { display: none; }
 .list-empty { margin: 0; color: var(--muted); }
 .list-new { display: grid; gap: 6px; }
+
+/* --- Agenda: cartão do sono --- */
+.sleep-card { padding: 14px 16px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.sleep-card .sleep-text { margin: 0; font-weight: 600; }
+.sleep-card .sleep-first { margin: 0; color: var(--muted); font-size: 0.92rem; }

@@ -11,6 +11,7 @@ import { init as initSettingsUI } from "./agenda/settingsUI.js";
 import { init as initCalendarUI, showCalendar } from "./agenda/calendarUI.js";
 import { init as initEntryModal } from "./agenda/entryModal.js";
 import { init as initListsUI } from "./agenda/listsUI.js";
+import { init as initSleepCard, setVisible as setSleepCardVisible } from "./agenda/sleepCard.js";
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations } from "./supabase/dataService.js";
 
@@ -51,6 +52,7 @@ function bindShell() {
     document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n === btn));
     // Depois de a vista ficar visível (o calendário precisa de dimensões).
     if (btn.dataset.view === "agendaView") showCalendar();
+    setSleepCardVisible(btn.dataset.view === "agendaView");
   }));
 
   document.querySelector("#goToDiaryButton").addEventListener("click", () => {
@@ -109,6 +111,7 @@ function startApp() {
   initEntryModal();
   initListsUI();
   initCalendarUI();
+  initSleepCard();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {
