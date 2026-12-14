@@ -13,7 +13,7 @@ import { init as initEntryModal } from "./agenda/entryModal.js";
 import { init as initListsUI } from "./agenda/listsUI.js";
 import { init as initSleepCard, setVisible as setSleepCardVisible } from "./agenda/sleepCard.js";
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
-import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations } from "./supabase/dataService.js";
+import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations, setSyncSession, isSyncSessionArmed } from "./supabase/dataService.js";
 
 function renderTheme() {
   document.documentElement.dataset.theme = state.theme;
@@ -30,6 +30,8 @@ async function handleSignOut() {
     );
     if (!leave) return;
   }
+  // Só depois do envio final deixa de haver sessão armada.
+  setSyncSession(null);
   try {
     await signOut();
   } catch (err) {
@@ -69,7 +71,21 @@ function bindShell() {
 // Liga-se ao Supabase em segundo plano: vai buscar o que já está na cloud,
 // junta com o que existe localmente e envia a fila de alterações pendentes.
 // A app nunca espera por isto — já está utilizável com os dados locais.
+let connecting = false;
+let failureToastShown = false; // um aviso por sequência de falhas
 async function connectToSupabase(userId) {
+  if (connecting) return;
+  connecting = true;
+  try {
+    await runConnect(userId);
+  } finally {
+    connecting = false;
+  }
+}
+
+async function runConnect(userId) {
+  // Sem envio até o merge acabar (também ao trocar de conta).
+  setSyncSession(null);
   // Dados locais de outra conta (ex.: alguém usou este browser antes) são descartados.
   if (state.ownerId && state.ownerId !== userId) {
     invalidateTimetableRequests();
@@ -82,6 +98,9 @@ async function connectToSupabase(userId) {
     mergeRemoteState(remote, userId);
     // Depois do merge: só cria as listas por omissão se nenhum dispositivo as criou.
     ensureDefaultLists();
+    // Merge feito: a partir daqui o envio (temporizador, visibilidade, online) é seguro.
+    setSyncSession(userId);
+    failureToastShown = false;
     await flushOutbox(userId);
     // Só do cliente: se há horário ligado (nunca o link) e depois atualiza a cópia.
     const has = await checkHasTimetable();
@@ -89,7 +108,10 @@ async function connectToSupabase(userId) {
     if (has !== false) refreshTimetable();
   } catch (err) {
     console.warn("Não foi possível sincronizar com o Supabase agora:", err);
-    showToast("Sem ligação à cloud — a usar dados locais.");
+    if (!failureToastShown) {
+      failureToastShown = true;
+      showToast("Sem ligação à cloud — a usar dados locais.");
+    }
   }
 }
 
@@ -102,6 +124,14 @@ function handleDayChange() {
   if (today === lastKnownToday) return;
   if (state.currentDate === lastKnownToday) setCurrentDate(today);
   lastKnownToday = today;
+}
+
+// Há utilizador com sessão mas o merge do login ainda não aconteceu: tenta de novo.
+function retryConnectIfNeeded() {
+  const userId = getUserId();
+  if (!userId || isSyncSessionArmed(userId)) return false;
+  if (navigator.onLine) connectToSupabase(userId);
+  return true;
 }
 
 function startApp() {
@@ -127,6 +157,7 @@ function startApp() {
       flushOutbox(getUserId());
       setSleepCardVisible(false);
     } else {
+      retryConnectIfNeeded();
       handleDayChange();
       // O cartão do sono pode estar desatualizado (o intervalo para em segundo plano).
       if (agendaActive()) {
@@ -137,7 +168,10 @@ function startApp() {
   });
 
   // Ao voltar a ter rede, envia o que ficou na fila.
-  window.addEventListener("online", () => flushOutbox(getUserId()));
+  // Se o login ainda não juntou os dados (falhou offline), repete isso em vez de enviar.
+  window.addEventListener("online", () => {
+    if (!retryConnectIfNeeded()) flushOutbox(getUserId());
+  });
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

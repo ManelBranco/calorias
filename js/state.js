@@ -91,9 +91,10 @@ function notify() {
 // se os dados locais já pertencem a uma conta (ownerId), as alterações vão
 // para a fila dessa conta e são enviadas quando ela voltar a entrar.
 let currentUserId = null;
+// Não arma o envio automático: isso só acontece depois de o merge do login
+// terminar (ver connectToSupabase), senão um envio podia ir antes do merge.
 export function setUserId(userId) {
   currentUserId = userId;
-  setSyncSession(userId);
 }
 export function getUserId() {
   return currentUserId;
@@ -289,6 +290,8 @@ export function loadState() {
 
 // Apaga os dados locais (usado no logout e ao trocar de conta). Mantém o tema.
 export function resetLocalData() {
+  // Nenhuma sessão de envio pode ficar armada para a conta anterior.
+  setSyncSession(null);
   commit(emptyState(state.theme));
   persistNow();
 }

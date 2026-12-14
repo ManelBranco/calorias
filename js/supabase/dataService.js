@@ -24,12 +24,20 @@ export function clearOutbox() {
   writeOutbox([]);
 }
 
-// Conta com sessão ativa (definida pelo state.setUserId). Só as mutações
-// desta conta são enviadas automaticamente: sem sessão, um envio seria
-// rejeitado pelo RLS e a mutação descartada.
+// Conta com envio armado. É armada pelo main.connectToSupabase só depois de o
+// merge do login terminar: enviar antes podia perder itens novos ou duplicar
+// listas. Só as mutações desta conta são enviadas (sem sessão, um envio seria
+// rejeitado pelo RLS e a mutação descartada).
 let sessionUserId = null;
 export function setSyncSession(userId) {
   sessionUserId = userId || null;
+  if (!sessionUserId) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+}
+export function isSyncSessionArmed(userId) {
+  return !!userId && userId === sessionUserId;
 }
 
 // Envio automático ~2 s depois da última alteração (várias seguidas vão juntas).
@@ -124,7 +132,8 @@ let running = null;
 let rerun = null;
 let rerunUserId = null;
 export function flushOutbox(userId) {
-  if (!userId || !navigator.onLine) return Promise.resolve();
+  // Porta única: só envia com a sessão armada para esta conta (ver setSyncSession).
+  if (!userId || userId !== sessionUserId || !navigator.onLine) return Promise.resolve();
   if (!running) {
     running = sendQueue(userId).finally(() => { running = null; });
     return running;
