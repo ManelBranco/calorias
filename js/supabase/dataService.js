@@ -6,8 +6,10 @@
 import { supabase } from "./supabaseClient.js";
 import { readJSON, writeJSON } from "../storage.js";
 import { profileToRow, entryToRow, listToRow, listItemToRow, settingsToRow } from "./mappers.js";
+import { remapQueue } from "../sync/outbox.js";
 
 const OUTBOX_KEY = "calorias-orcamento-outbox-v1";
+const FLUSH_DELAY_MS = 2000;
 
 function readOutbox() {
   const queue = readJSON(OUTBOX_KEY);
@@ -22,12 +24,31 @@ export function clearOutbox() {
   writeOutbox([]);
 }
 
+// Conta com sessão ativa (definida pelo state.setUserId). Só as mutações
+// desta conta são enviadas automaticamente: sem sessão, um envio seria
+// rejeitado pelo RLS e a mutação descartada.
+let sessionUserId = null;
+export function setSyncSession(userId) {
+  sessionUserId = userId || null;
+}
+
+// Envio automático ~2 s depois da última alteração (várias seguidas vão juntas).
+let flushTimer = null;
+function scheduleFlush(userId) {
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    flushOutbox(userId);
+  }, FLUSH_DELAY_MS);
+}
+
 // Cada mutação guarda o userId a que pertence, para nunca ser enviada
 // em nome de outra conta que entre depois no mesmo browser.
 function enqueueMutation(userId, table, operation, payload) {
   const queue = readOutbox();
   queue.push({ id: crypto.randomUUID(), userId, table, operation, payload, queuedAt: Date.now() });
   writeOutbox(queue);
+  if (userId && userId === sessionUserId) scheduleFlush(userId);
 }
 
 export function hasPendingMutations(userId) {
@@ -41,24 +62,9 @@ export function getPendingKeys(userId, table, keyField) {
   );
 }
 
-// Depois do reconcileDefaultLists (login): as listas locais duplicadas foram
-// trocadas pelas remotas (remap { idLocal: idRemoto }) ou removidas (dropped).
-// As mutações dessas listas saem da fila e os itens passam a apontar para a
-// lista remota, para nunca enviar uma segunda "Compras" nem um list_id órfão.
+// Depois do reconcileDefaultLists (login): regra em sync/outbox.js.
 export function remapOutboxLists(userId, remap, dropped) {
-  const remapped = remap || {};
-  const droppedIds = new Set(dropped || []);
-  const queue = readOutbox();
-  const next = queue.flatMap(m => {
-    if (m.userId !== userId) return [m];
-    if (m.table === "lists" && (m.payload.id in remapped || droppedIds.has(m.payload.id))) return [];
-    if (m.table === "list_items") {
-      if (droppedIds.has(m.payload.list_id)) return [];
-      if (m.payload.list_id in remapped) return [{ ...m, payload: { ...m.payload, list_id: remapped[m.payload.list_id] } }];
-    }
-    return [m];
-  });
-  writeOutbox(next);
+  writeOutbox(remapQueue(readOutbox(), userId, remap, dropped));
 }
 
 // Coluna(s) de conflito de cada tabela. Indexado por tabela (e não guardado
@@ -93,29 +99,44 @@ function isTransientError(error) {
   return code === "" || code.startsWith("PGRST3");
 }
 
-let isFlushing = false;
-export async function flushOutbox(userId) {
-  if (!userId || isFlushing || !navigator.onLine) return;
-  isFlushing = true;
-  try {
-    // Mutações de outras contas nunca podem ser enviadas com esta sessão.
-    const queue = readOutbox().filter(m => m.userId === userId);
-    let sent = 0;
-    for (const mutation of queue) {
-      try {
-        await applyMutation(mutation);
-      } catch (err) {
-        if (isTransientError(err)) break; // Para aqui e mantém a ordem para a próxima tentativa.
-        console.warn("Mutação rejeitada pelo Supabase e descartada:", mutation, err);
-      }
-      sent++;
+async function sendQueue(userId) {
+  // Mutações de outras contas nunca podem ser enviadas com esta sessão.
+  const queue = readOutbox().filter(m => m.userId === userId);
+  let sent = 0;
+  for (const mutation of queue) {
+    try {
+      await applyMutation(mutation);
+    } catch (err) {
+      if (isTransientError(err)) break; // Para aqui e mantém a ordem para a próxima tentativa.
+      console.warn("Mutação rejeitada pelo Supabase e descartada:", mutation, err);
     }
-    // Relê a fila: podem ter entrado mutações novas enquanto enviávamos.
-    const done = new Set(queue.slice(0, sent).map(m => m.id));
-    writeOutbox(readOutbox().filter(m => m.userId === userId && !done.has(m.id)));
-  } finally {
-    isFlushing = false;
+    sent++;
   }
+  // Relê a fila: podem ter entrado mutações novas enquanto enviávamos.
+  const done = new Set(queue.slice(0, sent).map(m => m.id));
+  writeOutbox(readOutbox().filter(m => m.userId === userId && !done.has(m.id)));
+}
+
+// Um envio de cada vez. Um pedido que chega durante um envio fica marcado e
+// corre logo a seguir (as mutações novas não ficam à espera do próximo evento);
+// quem o pediu (ex.: terminar sessão) espera também por esse segundo envio.
+let running = null;
+let rerun = null;
+let rerunUserId = null;
+export function flushOutbox(userId) {
+  if (!userId || !navigator.onLine) return Promise.resolve();
+  if (!running) {
+    running = sendQueue(userId).finally(() => { running = null; });
+    return running;
+  }
+  rerunUserId = userId;
+  if (!rerun) {
+    rerun = running.catch(() => {}).then(() => {
+      rerun = null;
+      return flushOutbox(rerunUserId);
+    });
+  }
+  return rerun;
 }
 
 // ---------- Operações de alto nível usadas pelo state.js ----------

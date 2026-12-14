@@ -8,7 +8,7 @@ import { getSession, signOut } from "./auth.js";
 import { init as initAuthUI, showAuthScreen, hideAuthScreen } from "./authUI.js";
 import { ensureDefaultLists, flushPendingSettings, setHasTimetable } from "./agenda/agendaState.js";
 import { init as initSettingsUI } from "./agenda/settingsUI.js";
-import { init as initCalendarUI, showCalendar } from "./agenda/calendarUI.js";
+import { init as initCalendarUI, showCalendar, renderTimetableNote } from "./agenda/calendarUI.js";
 import { init as initEntryModal } from "./agenda/entryModal.js";
 import { init as initListsUI } from "./agenda/listsUI.js";
 import { init as initSleepCard, setVisible as setSleepCardVisible } from "./agenda/sleepCard.js";
@@ -51,7 +51,11 @@ function bindShell() {
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === btn.dataset.view));
     document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n === btn));
     // Depois de a vista ficar visível (o calendário precisa de dimensões).
-    if (btn.dataset.view === "agendaView") showCalendar();
+    if (btn.dataset.view === "agendaView") {
+      showCalendar();
+      // Só pede à função se houver link e a cópia local tiver mais de 1 hora.
+      if (state.agenda.settings.hasTimetable) refreshTimetable();
+    }
     setSleepCardVisible(btn.dataset.view === "agendaView");
   }));
 
@@ -82,12 +86,14 @@ async function connectToSupabase(userId) {
     // Só do cliente: se há horário ligado (nunca o link) e depois atualiza a cópia.
     const has = await checkHasTimetable();
     if (has !== null) setHasTimetable(has);
-    refreshTimetable();
+    if (has !== false) refreshTimetable();
   } catch (err) {
     console.warn("Não foi possível sincronizar com o Supabase agora:", err);
     showToast("Sem ligação à cloud — a usar dados locais.");
   }
 }
+
+const agendaActive = () => document.querySelector("#agendaView").classList.contains("active");
 
 // Se a app ficar aberta depois da meia-noite e estava em "hoje", passa para o novo dia.
 let lastKnownToday = todayLocal();
@@ -119,10 +125,19 @@ function startApp() {
       persistNow();
       flushPendingSettings();
       flushOutbox(getUserId());
+      setSleepCardVisible(false);
     } else {
       handleDayChange();
+      // O cartão do sono pode estar desatualizado (o intervalo para em segundo plano).
+      if (agendaActive()) {
+        setSleepCardVisible(true);
+        renderTimetableNote();
+      }
     }
   });
+
+  // Ao voltar a ter rede, envia o que ficou na fila.
+  window.addEventListener("online", () => flushOutbox(getUserId()));
 }
 
 document.addEventListener("DOMContentLoaded", async () => {

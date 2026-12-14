@@ -6,6 +6,7 @@ import {
   syncWeightUpsert,
   syncProfileUpsert,
   getPendingKeys,
+  setSyncSession,
 } from "./supabase/dataService.js";
 import { rowToProfile } from "./supabase/mappers.js";
 import { mergeRemoteAgenda } from "./agenda/agendaState.js";
@@ -92,6 +93,7 @@ function notify() {
 let currentUserId = null;
 export function setUserId(userId) {
   currentUserId = userId;
+  setSyncSession(userId);
 }
 export function getUserId() {
   return currentUserId;
@@ -449,6 +451,8 @@ export function mergeRemoteState(remote, userId) {
     profile = profilePending || !remote.profile ? state.profile : validateProfile(rowToProfile(remote.profile));
   }
 
-  commit({ ...state, items, weightHistory: sortByDate(weightHistory), profile, ownerId: userId });
-  mergeRemoteAgenda(remote, userId, ownerIsNull);
+  // A Agenda é calculada antes do commit: se falhar, nada muda (nem o ownerId).
+  // A ordem da fila mantém-se: alimentos acima, depois entradas, listas, itens, definições.
+  const agenda = mergeRemoteAgenda(remote, userId, ownerIsNull);
+  commit({ ...state, items, weightHistory: sortByDate(weightHistory), profile, agenda: { ...state.agenda, ...agenda }, ownerId: userId });
 }

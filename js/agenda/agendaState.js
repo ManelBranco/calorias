@@ -240,6 +240,8 @@ const mapRows = (rows, toLocal, normalize) =>
   (Array.isArray(rows) ? rows : []).map(r => normalize(toLocal(r))).filter(Boolean);
 
 // Chamada por mergeRemoteState com o mesmo ownerIsNull. Regras em sync/merge.js.
+// Põe na fila o que falta enviar e devolve a parte da Agenda a gravar; quem
+// chama grava-a junto com o ownerId num único commit.
 export function mergeRemoteAgenda(remote, userId, ownerIsNull) {
   const local = agenda();
   const remoteEntries = mapRows(remote.agendaEntries, rowToEntry, normalizeEntry);
@@ -281,5 +283,5 @@ export function mergeRemoteAgenda(remote, userId, ownerIsNull) {
     syncSettingsUpsert(settings, userId);
   }
 
-  setAgenda({ entries: entries.merged, lists: lists.merged, listItems: mergedItems, settings });
+  return { entries: entries.merged, lists: lists.merged, listItems: mergedItems, settings };
 }
