@@ -48,16 +48,47 @@ function validText(raw, max, key, emptyMsg) {
 function errorLine(key) {
   const p = el("p", "list-error", errors.get(key) || "");
   p.setAttribute("role", "alert");
+  p.dataset.err = key;
   return p;
 }
+
+// Chave estável de foco: sobrevive à reconstrução do DOM.
+function keyed(node, key) {
+  node.dataset.key = key;
+  return node;
+}
+
+// Ao escrever, o erro desse campo desaparece.
+function clearErrorOnInput(input, key) {
+  input.addEventListener("input", () => {
+    if (!errors.has(key)) return;
+    errors.delete(key);
+    input.removeAttribute("aria-invalid");
+    const line = root.querySelector(`[data-err="${CSS.escape(key)}"]`);
+    if (line) line.textContent = "";
+  });
+}
+
+// Corre uma mutação; se o estado a recusar, mostra mensagem amigável e devolve undefined.
+function tryMutate(key, fn) {
+  try {
+    return fn();
+  } catch {
+    errors.set(key, "Não foi possível guardar. Verifica o texto e tenta de novo.");
+    return undefined;
+  }
+}
+
+let pendingFocus = null;
 
 // ---------- Ações ----------
 
 function handleAddItem(list, input) {
   const text = validText(input.value, ITEM_MAX, list.id, "Escreve o que queres adicionar.");
-  if (text === null) { render(); focusAdd(list.id); return; }
-  addListItem(list.id, text); // dispara onChange -> render
-  const again = root.querySelector(`input[data-add="${CSS.escape(list.id)}"]`);
+  pendingFocus = `add:${list.id}`;
+  if (text === null) { render(); return; }
+  if (!tryMutate(list.id, () => addListItem(list.id, text))) { render(); return; } // onChange já renderizou em caso de sucesso
+  const again = root.querySelector(`input[data-key="${CSS.escape(`add:${list.id}`)}"]`);
   if (again) { again.value = ""; again.focus(); }
 }
 
@@ -81,30 +112,27 @@ function handleDeleteList(list) {
 
 function handleRename(list, input) {
   const name = validText(input.value, NAME_MAX, "rename", "Escreve o nome da lista.");
-  if (name === null) { render(); focusById("rename-input"); return; }
+  pendingFocus = "rename-input";
+  if (name === null) { render(); return; }
+  if (tryMutate("rename", () => renameList(list.id, name)) === undefined) { render(); return; }
   renamingId = null;
-  renameList(list.id, name);
+  pendingFocus = `rename-btn:${list.id}`;
+  render();
 }
 
 function handleCreate(input) {
   const name = validText(input.value, NAME_MAX, "new", "Escreve o nome da lista.");
-  if (name === null) { render(); focusById("new-list-input"); return; }
+  pendingFocus = "new-list-input";
+  if (name === null) { render(); return; }
+  const created = tryMutate("new", () => addList(name));
+  if (!created) { render(); return; }
   creating = false;
-  openListId = addList(name).id;
+  openListId = created.id;
+  pendingFocus = `add:${created.id}`;
   render();
 }
 
 // ---------- Render ----------
-
-function focusById(id) {
-  const node = root.querySelector(`[data-focus="${id}"]`);
-  if (node) { node.focus(); node.select?.(); }
-}
-
-function focusAdd(listId) {
-  const node = root.querySelector(`input[data-add="${CSS.escape(listId)}"]`);
-  if (node) node.focus();
-}
 
 function buildItem(item) {
   const li = el("li", item.done ? "list-item done" : "list-item");
@@ -112,9 +140,10 @@ function buildItem(item) {
   const box = document.createElement("input");
   box.type = "checkbox";
   box.checked = item.done;
+  keyed(box, `check:${item.id}`);
   box.addEventListener("change", () => toggleListItem(item.id));
   label.append(box, el("span", "list-item-text", item.text));
-  const del = button("✕", "icon-button list-item-delete", () => removeListItem(item.id), `Apagar "${item.text}"`);
+  const del = keyed(button("✕", "icon-button list-item-delete", () => removeListItem(item.id), `Apagar "${item.text}"`), `del:${item.id}`);
   li.append(label, del);
   return li;
 }
@@ -127,7 +156,8 @@ function buildAddForm(list) {
   input.placeholder = "Adicionar…";
   input.maxLength = ITEM_MAX + 40; // folga: o excesso é recusado com mensagem, não cortado em silêncio
   input.setAttribute("aria-label", `Adicionar a ${list.name}`);
-  input.dataset.add = list.id;
+  keyed(input, `add:${list.id}`);
+  clearErrorOnInput(input, list.id);
   if (errors.has(list.id)) input.setAttribute("aria-invalid", "true");
   const add = el("button", "secondary-button", "Adicionar");
   add.type = "submit";
@@ -143,11 +173,15 @@ function buildNameEditor(list) {
   input.type = "text";
   input.value = list.name;
   input.setAttribute("aria-label", "Nome da lista");
-  input.dataset.focus = "rename-input";
+  input.maxLength = NAME_MAX + 20;
+  keyed(input, "rename-input");
+  clearErrorOnInput(input, "rename");
   if (errors.has("rename")) input.setAttribute("aria-invalid", "true");
   const save = el("button", "secondary-button", "Guardar");
   save.type = "submit";
-  form.append(input, save, button("Cancelar", "text-button", () => { renamingId = null; errors.delete("rename"); render(); }));
+  form.append(input, save, keyed(button("Cancelar", "text-button", () => {
+    renamingId = null; errors.delete("rename"); pendingFocus = `rename-btn:${list.id}`; render();
+  }), "rename-cancel"));
   form.addEventListener("submit", e => { e.preventDefault(); handleRename(list, input); });
   return form;
 }
@@ -167,9 +201,13 @@ function buildList(list) {
     el("span", "list-count", todo === 1 ? "1 por fazer" : `${todo} por fazer`),
     el("span", "list-chevron", isOpen ? "▾" : "▸"),
   );
+  keyed(toggle, `toggle:${list.id}`);
   toggle.addEventListener("click", () => {
     openListId = isOpen ? null : list.id;
     renamingId = null;
+    errors.delete(list.id);
+    errors.delete("rename");
+    pendingFocus = `toggle:${list.id}`;
     render();
   });
   head.append(toggle);
@@ -183,8 +221,8 @@ function buildList(list) {
   } else {
     const tools = el("div", "list-tools");
     tools.append(
-      button("Renomear", "text-button", () => { renamingId = list.id; errors.delete("rename"); render(); focusById("rename-input"); }),
-      button("Apagar lista", "text-button danger-text", () => handleDeleteList(list)),
+      keyed(button("Renomear", "text-button", () => { renamingId = list.id; errors.delete("rename"); pendingFocus = "rename-input"; render(); }), `rename-btn:${list.id}`),
+      keyed(button("Apagar lista", "text-button danger-text", () => handleDeleteList(list)), `delete-list:${list.id}`),
     );
     body.append(tools);
   }
@@ -199,7 +237,7 @@ function buildList(list) {
 
   body.append(buildAddForm(list), errorLine(list.id));
   if (items.some(i => i.done)) {
-    body.append(button("Limpar marcados", "text-button", () => handleClearDone(list)));
+    body.append(keyed(button("Limpar marcados", "text-button", () => handleClearDone(list)), `clear:${list.id}`));
   }
   card.append(body);
   return card;
@@ -208,9 +246,9 @@ function buildList(list) {
 function buildNewList() {
   const wrap = el("div", "list-new");
   if (!creating) {
-    wrap.append(button("+ Nova lista", "secondary-button", () => {
-      creating = true; errors.delete("new"); render(); focusById("new-list-input");
-    }));
+    wrap.append(keyed(button("+ Nova lista", "secondary-button", () => {
+      creating = true; errors.delete("new"); pendingFocus = "new-list-input"; render();
+    }), "new-list-btn"));
     return wrap;
   }
   const form = el("form", "list-add-form");
@@ -219,24 +257,49 @@ function buildNewList() {
   input.type = "text";
   input.placeholder = "Nome da lista";
   input.setAttribute("aria-label", "Nome da nova lista");
-  input.dataset.focus = "new-list-input";
+  input.maxLength = NAME_MAX + 20;
+  keyed(input, "new-list-input");
+  clearErrorOnInput(input, "new");
   if (errors.has("new")) input.setAttribute("aria-invalid", "true");
   const create = el("button", "secondary-button", "Criar");
   create.type = "submit";
-  form.append(input, create, button("Cancelar", "text-button", () => { creating = false; errors.delete("new"); render(); }));
+  form.append(input, create, keyed(button("Cancelar", "text-button", () => {
+    creating = false; errors.delete("new"); pendingFocus = "new-list-btn"; render();
+  }), "new-list-cancel"));
   form.addEventListener("submit", e => { e.preventDefault(); handleCreate(input); });
   wrap.append(form, errorLine("new"));
   return wrap;
 }
 
+// Onde pôr o foco se o controlo focado desaparecer (item apagado, "Limpar marcados"...).
+function fallbackKeys(activeKey) {
+  const [role, id] = activeKey.split(/:(.+)/);
+  const keys = [];
+  if (role === "check" || role === "del") {
+    const li = root.querySelector(`[data-key="${CSS.escape(activeKey)}"]`)?.closest("li");
+    const neighbour = li?.nextElementSibling || li?.previousElementSibling;
+    const box = neighbour?.querySelector("input[type=checkbox]");
+    if (box) keys.push(box.dataset.key);
+    const listId = state.agenda.listItems.find(i => i.id === id)?.listId;
+    if (listId) keys.push(`add:${listId}`, `toggle:${listId}`);
+  }
+  if (role === "clear" || role === "rename-btn") keys.push(`add:${id}`);
+  if (openListId) keys.push(`add:${openListId}`, `toggle:${openListId}`);
+  keys.push("new-list-btn");
+  return keys;
+}
+
 function render() {
   if (!root) return;
-  // Preserva o que o utilizador está a escrever (o render reconstrói os inputs).
+  // Preserva foco e texto (o render reconstrói tudo).
   const active = document.activeElement;
-  const keep = active && root.contains(active) && active.tagName === "INPUT" && active.type === "text"
-    ? { sel: active.dataset.add ? `input[data-add="${CSS.escape(active.dataset.add)}"]` : `input[data-focus="${active.dataset.focus}"]`,
-        value: active.value, start: active.selectionStart, end: active.selectionEnd }
+  const activeKey = active && root.contains(active) ? active.dataset.key : null;
+  const wanted = pendingFocus || activeKey;
+  const fallbacks = wanted ? fallbackKeys(wanted) : [];
+  const typed = active && activeKey && active.tagName === "INPUT" && active.type === "text"
+    ? { key: activeKey, value: active.value, start: active.selectionStart, end: active.selectionEnd }
     : null;
+  pendingFocus = null;
 
   if (openListId && !state.agenda.lists.some(l => l.id === openListId)) openListId = null;
   const lists = [...state.agenda.lists].sort(byPosition);
@@ -245,12 +308,17 @@ function render() {
   children.push(buildNewList());
   root.replaceChildren(...children);
 
-  if (keep) {
-    const node = root.querySelector(keep.sel);
+  if (typed) {
+    const node = root.querySelector(`[data-key="${CSS.escape(typed.key)}"]`);
     if (node) {
-      node.value = keep.value;
-      node.focus();
-      try { node.setSelectionRange(keep.start, keep.end); } catch { /* ignora */ }
+      node.value = typed.value;
+      try { node.setSelectionRange(typed.start, typed.end); } catch { /* ignora */ }
+    }
+  }
+  if (wanted) {
+    for (const key of [wanted, ...fallbacks]) {
+      const node = root.querySelector(`[data-key="${CSS.escape(key)}"]`);
+      if (node) { node.focus(); if (key === "rename-input") node.select(); break; }
     }
   }
 }
