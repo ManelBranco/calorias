@@ -10,6 +10,7 @@ import { ensureDefaultLists, flushPendingSettings, setHasTimetable } from "./age
 import { init as initSettingsUI } from "./agenda/settingsUI.js";
 import { init as initCalendarUI, showCalendar } from "./agenda/calendarUI.js";
 import { init as initEntryModal } from "./agenda/entryModal.js";
+import { init as initListsUI } from "./agenda/listsUI.js";
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations } from "./supabase/dataService.js";
 
@@ -106,6 +107,7 @@ function startApp() {
   initWeightUI();
   initSettingsUI();
   initEntryModal();
+  initListsUI();
   initCalendarUI();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.

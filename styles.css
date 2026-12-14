@@ -1604,3 +1604,48 @@ html, body { overflow-x: hidden; }
   #agendaCalendar .fc-header-toolbar { justify-content: center; }
   .nav-item { font-size: 0.85rem; gap: 4px; }
 }
+
+/* --- Agenda: listas --- */
+.lists-heading { margin-top: 28px; }
+.agenda-lists { display: grid; gap: 12px; }
+.list-card { padding: 0; overflow: hidden; }
+.list-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 18px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.list-name { flex: 1; min-width: 0; font-weight: 900; overflow-wrap: anywhere; }
+.list-count { color: var(--muted); font-size: 0.9rem; font-weight: 700; white-space: nowrap; }
+.list-chevron { color: var(--muted); }
+.list-body { display: grid; gap: 10px; padding: 0 18px 16px; }
+.list-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.danger-text { color: var(--danger); }
+.list-items { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface-soft);
+}
+.list-item-label { display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.list-item-label input { width: 20px; height: 20px; flex: none; min-height: 0; padding: 0; }
+.list-item-text { min-width: 0; overflow-wrap: anywhere; }
+.list-item.done .list-item-text { color: var(--muted); text-decoration: line-through; }
+.list-item-delete { width: 40px; height: 40px; flex: none; border-radius: 10px; box-shadow: none; color: var(--muted); }
+.list-add-form { display: flex; gap: 8px; align-items: center; }
+.list-add-form input { flex: 1; min-width: 0; }
+.list-add-form input[aria-invalid="true"] { border-color: var(--danger); }
+.list-error { margin: 0; min-height: 0; color: var(--danger); font-size: 0.9rem; font-weight: 700; }
+.list-error:empty { display: none; }
+.list-empty { margin: 0; color: var(--muted); }
+.list-new { display: grid; gap: 6px; }
