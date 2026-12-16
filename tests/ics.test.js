@@ -2,6 +2,7 @@ process.env.TZ = "Europe/Lisbon";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { parseIcs } from "../supabase/functions/horario/ics.js";
 
 const fixture = readFileSync(new URL("./fixtures/horario-exemplo.ics", import.meta.url), "utf8");
@@ -55,9 +56,78 @@ test("vazio, sem DTSTART, parâmetros e exame", () => {
   const sem = "BEGIN:VEVENT\nUID:x\nSUMMARY:Aula - A\nEND:VEVENT\n";
   assert.deepEqual(parseIcs(sem), []);
   const param = "BEGIN:VEVENT\nUID:y\nDTSTART;TZID=Europe/Lisbon:20261019T093000\nSUMMARY:Aula - A\nEND:VEVENT\n";
-  assert.deepEqual(parseIcs(param), []);
+  assert.equal(parseIcs(param)[0].start, "2026-10-19T08:30:00.000Z");
   const ex = "BEGIN:VEVENT\nUID:z\nDTSTART;VALUE=DATE-TIME:20261019T093000Z\nSUMMARY:Exame - B - C\nDESCRIPTION:Tipo de evento: Exame\nEND:VEVENT\n";
   const r = parseIcs(ex);
   assert.equal(r[0].type, "exame");
   assert.equal(r[0].end, null);
+});
+
+// ---- calendários genéricos (Google, etc.) ----
+const google = readFileSync(new URL("./fixtures/google-exemplo.ics", import.meta.url), "utf8");
+const NOW = new Date("2026-01-10T12:00:00Z");
+const run = () => parseIcs(google, { now: NOW });
+const mat = () => run().filter(e => e.uid.startsWith("mat@x"));
+
+test("Matemática: repetição, EXDATE e RECURRENCE-ID", () => {
+  const s = mat().map(e => e.start);
+  assert.deepEqual(s, ["2026-01-05T09:00:00.000Z", "2026-01-19T14:00:00.000Z", "2026-01-26T09:00:00.000Z"]);
+  assert.equal(mat()[1].title, "Matemática (sala nova)");
+  assert.equal(mat()[0].end, "2026-01-05T10:30:00.000Z");
+  assert.equal(mat()[2].end, "2026-01-26T10:30:00.000Z");
+});
+
+test("Feriado de dia inteiro", () => {
+  const e = run().find(x => x.title === "Feriado");
+  assert.equal(e.allDay, true);
+  assert.equal(e.start, "2026-01-20");
+  assert.equal(e.end, "2026-01-21");
+});
+
+test("Cancelado não aparece; Reunião no verão é UTC+1", () => {
+  assert.ok(!run().some(e => e.title === "Cancelado"));
+  assert.equal(run().find(e => e.title === "Reunião").start, "2026-07-01T09:00:00.000Z");
+});
+
+test("Ginásio: hora flutuante, BYDAY e UNTIL", () => {
+  const g = run().filter(e => e.title === "Ginásio").map(e => e.start);
+  assert.deepEqual(g, [6, 8, 13, 15].map(d => `2026-01-${String(d).padStart(2, "0")}T18:00:00.000Z`));
+});
+
+test("allDay é sempre booleano e a fixture IPLeiria mantém 5 eventos", () => {
+  assert.ok(run().every(e => typeof e.allDay === "boolean"));
+  assert.equal(parseIcs(fixture).length, 5);
+  assert.ok(parseIcs(fixture).every(e => e.allDay === false));
+});
+
+test("RRULE diário sem fim fica dentro da janela e do limite", () => {
+  const t = "BEGIN:VEVENT\nUID:d\nSUMMARY:D\nDTSTART:20250101T080000Z\nRRULE:FREQ=DAILY\nEND:VEVENT\n";
+  const r = parseIcs(t, { now: NOW });
+  assert.ok(r.length >= 420 && r.length <= 430, String(r.length));
+  assert.ok(r.length <= 5000);
+});
+
+test("RRULE muito antiga com janela vazia termina (limite de passos)", () => {
+  const t = "BEGIN:VEVENT\nUID:d\nSUMMARY:D\nDTSTART:00010101T080000Z\nRRULE:FREQ=DAILY\nEND:VEVENT\n";
+  assert.deepEqual(parseIcs(t, { now: NOW }), []);
+});
+
+test("EXDATE com vários valores, TZID desconhecido e mensal no dia 31", () => {
+  const t = [
+    "BEGIN:VEVENT", "UID:a", "SUMMARY:A", "DTSTART;TZID=Nao/Existe:20260105T090000",
+    "RRULE:FREQ=DAILY;COUNT=4", "EXDATE;TZID=Nao/Existe:20260106T090000,20260107T090000", "END:VEVENT",
+    "BEGIN:VEVENT", "UID:m", "SUMMARY:M", "DTSTART:20260131T100000Z", "RRULE:FREQ=MONTHLY;COUNT=3", "END:VEVENT",
+  ].join("\n");
+  const r = parseIcs(t, { now: NOW });
+  assert.deepEqual(r.filter(e => e.uid.startsWith("a")).map(e => e.start), ["2026-01-05T09:00:00.000Z", "2026-01-08T09:00:00.000Z"]);
+  assert.deepEqual(r.filter(e => e.uid.startsWith("m")).map(e => e.start), ["2026-01-31T10:00:00.000Z", "2026-03-31T10:00:00.000Z", "2026-05-31T10:00:00.000Z"]);
+});
+
+test("resultado não depende do TZ da máquina", () => {
+  const code = `import { parseIcs } from ${JSON.stringify(new URL("../supabase/functions/horario/ics.js", import.meta.url).href)};
+import { readFileSync } from "node:fs";
+const t = readFileSync(new URL(${JSON.stringify(new URL("./fixtures/google-exemplo.ics", import.meta.url).href)}), "utf8");
+console.log(JSON.stringify(parseIcs(t, { now: new Date("2026-01-10T12:00:00Z") })));`;
+  const out = execFileSync(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, TZ: "Asia/Tokyo" } }).toString();
+  assert.deepEqual(JSON.parse(out), JSON.parse(JSON.stringify(run())));
 });
