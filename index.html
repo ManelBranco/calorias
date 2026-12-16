@@ -378,7 +378,7 @@
             </div>
           </div>
           <form id="timetableForm" autocomplete="off" hidden>
-            <label>Link do calendário (InforEstudante)
+            <label>Link do calendário (iCal)
               <input id="timetableUrlInput" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cola aqui o link" />
             </label>
             <p id="timetableError" class="settings-error" role="alert"></p>
@@ -387,7 +387,13 @@
           <div class="settings-actions">
             <button class="secondary-button" id="refreshTimetableButton" type="button" hidden>Atualizar horário</button>
           </div>
+          <p class="settings-note">Google Calendar: Definições → o teu calendário → Endereço secreto em formato iCal. Outlook: Calendário → Partilhar → Publicar → ICS. Inforestudante: link de sincronização do horário.</p>
           <p id="timetableUpdated" class="settings-note"></p>
+        </div>
+
+        <div class="settings-block" id="iosInstallHint" hidden>
+          <p class="settings-note">Instalar no iPhone: no Safari, toca em Partilhar e depois em "Adicionar ao ecrã principal".</p>
+          <button class="text-button" id="dismissIosHintButton" type="button">Percebi</button>
         </div>
 
         <div class="settings-block">

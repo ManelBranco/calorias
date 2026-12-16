@@ -48,6 +48,18 @@ function timetableEvents() {
   return state.agenda.timetable.events.flatMap((t, index) => {
     const start = new Date(t.start);
     if (typeof t.title !== "string" || Number.isNaN(start.getTime())) return [];
+    if (t.allDay === true) {
+      return [{
+        id: `tt-${t.uid ?? index}-${index}`,
+        title: t.location ? `${t.title} · ${t.location}` : t.title,
+        allDay: true,
+        start: t.start,
+        end: t.end || null,
+        classNames: ["tt-event", "tt-outro"],
+        editable: false,
+        extendedProps: { source: "timetable", tt: { ...t, type: "outro" } },
+      }];
+    }
     const parsedEnd = t.end ? new Date(t.end) : null;
     // Sem fim (ou fim inválido): 1 h no ecrã.
     const end = parsedEnd && parsedEnd > start ? parsedEnd : new Date(start.getTime() + HOUR_MS);

@@ -7,11 +7,13 @@ import { supabase } from "../supabase/supabaseClient.js";
 import { state, syncUserId } from "../state.js";
 import { setTimetableCache, setHasTimetable } from "./agendaState.js";
 
-export const TIMETABLE_PREFIX = "https://inforestudante.ipleiria.pt/";
+import { normalizeFeedUrl } from "./feedUrl.js";
+
+export { normalizeFeedUrl };
 export const FRESH_MS = 60 * 60 * 1000;
 
 export function isValidTimetableUrl(url) {
-  return typeof url === "string" && url.trim().startsWith(TIMETABLE_PREFIX) && url.trim().length > TIMETABLE_PREFIX.length;
+  return normalizeFeedUrl(url) !== null;
 }
 
 // Estado HTTP de uma resposta de erro da função (0 se não houve resposta).
@@ -47,6 +49,8 @@ async function fetchTimetable(userId, myGeneration) {
     const { data, error } = await supabase.functions.invoke("horario");
     if (myGeneration !== generation || syncUserId() !== userId) return "cached";
     if (error) {
+      // Demasiados pedidos seguidos: mantém o horário guardado.
+      if (errorStatus(error) === 429) return "rate_limited";
       if (errorStatus(error) === 404) {
         // Sem link guardado no servidor: a cópia local deixa de valer.
         setHasTimetable(false);
@@ -64,7 +68,7 @@ async function fetchTimetable(userId, myGeneration) {
   }
 }
 
-// "updated" | "cached" (cache recente, nada feito ou pedido ultrapassado) | "no_timetable" | "offline" | "error"
+// "updated" | "rate_limited" | "cached" (cache recente, nada feito ou pedido ultrapassado) | "no_timetable" | "offline" | "error"
 export function refreshTimetable({ force = false } = {}) {
   const userId = syncUserId();
   if (!userId) return Promise.resolve("cached");
@@ -96,8 +100,8 @@ export async function checkHasTimetable() {
 
 // Devolve o resultado da atualização forçada ("updated", "error", ...).
 export async function saveTimetableUrl(url) {
-  const clean = String(url ?? "").trim();
-  if (!isValidTimetableUrl(clean)) throw new Error("invalid_url");
+  const clean = normalizeFeedUrl(url);
+  if (!clean) throw new Error("invalid_url");
   const { error } = await supabase.rpc("set_timetable_url", { p_url: clean });
   if (error) throw new Error("save_failed");
   setHasTimetable(true);

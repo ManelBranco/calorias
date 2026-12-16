@@ -289,7 +289,7 @@ function validateAgenda(raw) {
     listItems: validArray(a.listItems, normalizeListItem).filter(i => listIds.has(i.listId)),
     settings: normalizeSettings(a.settings),
     timetable: {
-      events: Array.isArray(timetable.events) ? timetable.events.filter(e => e && typeof e === "object") : [],
+      events: Array.isArray(timetable.events) ? timetable.events.filter(e => e && typeof e === "object").map(e => ({ ...e, allDay: e.allDay === true })) : [],
       fetchedAt: typeof timetable.fetchedAt === "string" ? timetable.fetchedAt : null,
     },
     layers: validateLayers(a.layers),
