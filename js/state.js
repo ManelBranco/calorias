@@ -11,6 +11,8 @@ import {
 import { rowToProfile } from "./supabase/mappers.js";
 import { mergeRemoteAgenda } from "./agenda/agendaState.js";
 import { mergeRemoteCar } from "./car/carState.js";
+import { normalizeTransaction, normalizeBudget, normalizeGoal } from "./money/moneyModel.js";
+import { mergeRemoteMoney } from "./money/moneyState.js";
 import { normalizeCar, normalizeRefuel, normalizeExpense } from "./car/carModel.js";
 
 export const ACTIVITY_LEVELS = {
@@ -48,7 +50,7 @@ export const PROFILE_LIMITS = {
 };
 
 // Agenda: valores por omissão e limites das definições do sono.
-export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: null, defaultListsCreated: false, hasTimetable: false };
+export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: null, defaultListsCreated: false, hasTimetable: false, moneyAutoDiary: true, moneyAutoCar: true };
 export const SETTINGS_LIMITS = { sleepMinutes: { min: 240, max: 720, step: 15 }, prepMinutes: { min: 0, max: 240, step: 1 } };
 
 // Camadas do calendário (só locais, nunca vão para a fila).
@@ -70,6 +72,15 @@ function emptyCar() {
   return { cars: [], refuels: [], expenses: [], activeCarId: null };
 }
 
+function currentMonth() {
+  return todayLocal().slice(0, 7);
+}
+
+function emptyMoney() {
+  // month é só local: nunca vai para a fila. As fontes automáticas estão nas settings.
+  return { transactions: [], budgets: [], goals: [], month: currentMonth() };
+}
+
 const DEFAULT_PROFILE = { gender: "male", age: 30, weight: 78, height: 178, activity: "moderate", goal: "maintain", macroPlan: "moderate" };
 const STORAGE_KEY = "calorias-orcamento-state-v2";
 
@@ -86,6 +97,7 @@ function emptyState(theme) {
     ownerId: null,
     agenda: emptyAgenda(),
     car: emptyCar(),
+    money: emptyMoney(),
   };
 }
 
@@ -267,6 +279,8 @@ export function normalizeSettings(raw) {
     freeDayBedtime: asTime(s.freeDayBedtime),
     defaultListsCreated: !!s.defaultListsCreated,
     hasTimetable: !!s.hasTimetable,
+    moneyAutoDiary: s.moneyAutoDiary !== false,
+    moneyAutoCar: s.moneyAutoCar !== false,
   };
 }
 
@@ -309,6 +323,20 @@ function validateCar(raw) {
   };
 }
 
+function validateMoney(raw) {
+  const m = raw && typeof raw === "object" ? raw : {};
+  const seen = new Set();
+  // Um orçamento por categoria (o último ganha).
+  const budgets = validArray(m.budgets, normalizeBudget).reverse().filter(b => !seen.has(b.category) && seen.add(b.category)).reverse();
+  return {
+    transactions: validArray(m.transactions, normalizeTransaction),
+    budgets,
+    goals: validArray(m.goals, normalizeGoal),
+    // O mês mostrado volta ao atual quando falta ou é inválido.
+    month: typeof m.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(m.month) ? m.month : currentMonth(),
+  };
+}
+
 export function loadState() {
   const fallbackTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   const saved = readJSON(STORAGE_KEY);
@@ -328,6 +356,7 @@ export function loadState() {
     ownerId: typeof saved.ownerId === "string" ? saved.ownerId : null,
     agenda: validateAgenda(saved.agenda),
     car: validateCar(saved.car),
+    money: validateMoney(saved.money),
   };
 }
 
@@ -502,8 +531,10 @@ export function mergeRemoteState(remote, userId) {
   const agenda = mergeRemoteAgenda(remote, userId, ownerIsNull);
   // Depois o carro (carros, abastecimentos, despesas), também antes do commit.
   const car = mergeRemoteCar(remote, userId, ownerIsNull);
+  // E o dinheiro (movimentos, orçamentos, objetivos), igualmente antes do commit.
+  const money = mergeRemoteMoney(remote, userId, ownerIsNull);
   commit({
     ...state, items, weightHistory: sortByDate(weightHistory), profile,
-    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, ownerId: userId,
+    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, money: { ...state.money, ...money }, ownerId: userId,
   });
 }

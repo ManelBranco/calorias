@@ -38,6 +38,8 @@ const PRECACHE = [
   "./js/car/photoModal.js",
   "./js/car/photoStore.js",
   "./js/car/photoSync.js",
+  "./js/money/moneyModel.js",
+  "./js/money/moneyState.js",
   "./js/charts.js",
   "./js/diaryUI.js",
   "./js/macro.js",

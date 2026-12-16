@@ -7,6 +7,7 @@ import { supabase } from "./supabaseClient.js";
 import { readJSON, writeJSON } from "../storage.js";
 import { profileToRow, entryToRow, listToRow, listItemToRow, settingsToRow } from "./mappers.js";
 import { carToRow, refuelToRow, expenseToRow } from "../car/carModel.js";
+import { transactionToRow, budgetToRow, goalToRow } from "../money/moneyModel.js";
 import { remapQueue } from "../sync/outbox.js";
 
 const OUTBOX_KEY = "calorias-orcamento-outbox-v1";
@@ -89,7 +90,14 @@ export const UPSERT_CONFLICT = {
   cars: "id",
   car_refuels: "id",
   car_expenses: "id",
+  money_transactions: "id",
+  money_budgets: "user_id,category",
+  money_goals: "id",
 };
+
+// Coluna que identifica a linha a apagar (por omissão, id). Os orçamentos não
+// têm id: a chave é (user_id, category) e o RLS limita o delete ao utilizador.
+const DELETE_KEY = { money_budgets: "category" };
 
 async function applyMutation(mutation) {
   const { table, operation, payload } = mutation;
@@ -97,7 +105,8 @@ async function applyMutation(mutation) {
     const { error } = await supabase.from(table).upsert(payload, { onConflict: UPSERT_CONFLICT[table] });
     if (error) throw error;
   } else if (operation === "delete") {
-    const { error } = await supabase.from(table).delete().eq("id", payload.id);
+    const keyColumn = DELETE_KEY[table] || "id";
+    const { error } = await supabase.from(table).delete().eq(keyColumn, payload[keyColumn]);
     if (error) throw error;
   }
 }
@@ -247,10 +256,35 @@ export function syncExpenseDelete(id, userId) {
   enqueueMutation(userId, "car_expenses", "delete", { id });
 }
 
+// Dinheiro. Orçamentos: a chave é a categoria (apagar leva { category }).
+export function syncTransactionUpsert(tx, userId) {
+  enqueueMutation(userId, "money_transactions", "upsert", { ...transactionToRow(tx, userId), updated_at: new Date().toISOString() });
+}
+
+export function syncTransactionDelete(id, userId) {
+  enqueueMutation(userId, "money_transactions", "delete", { id });
+}
+
+export function syncBudgetUpsert(budget, userId) {
+  enqueueMutation(userId, "money_budgets", "upsert", { ...budgetToRow(budget, userId), updated_at: new Date().toISOString() });
+}
+
+export function syncBudgetDelete(category, userId) {
+  enqueueMutation(userId, "money_budgets", "delete", { category });
+}
+
+export function syncGoalUpsert(goal, userId) {
+  enqueueMutation(userId, "money_goals", "upsert", { ...goalToRow(goal, userId), updated_at: new Date().toISOString() });
+}
+
+export function syncGoalDelete(id, userId) {
+  enqueueMutation(userId, "money_goals", "delete", { id });
+}
+
 // ---------- Leitura inicial (usada uma vez no arranque, online) ----------
 
 export async function fetchRemoteState(userId) {
-  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses] = await Promise.all([
+  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals] = await Promise.all([
     supabase.from("items").select("*").eq("user_id", userId),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("weight_history").select("*").eq("user_id", userId),
@@ -261,10 +295,14 @@ export async function fetchRemoteState(userId) {
     supabase.from("cars").select("*").eq("user_id", userId),
     supabase.from("car_refuels").select("*").eq("user_id", userId),
     supabase.from("car_expenses").select("*").eq("user_id", userId),
+    supabase.from("money_transactions").select("*").eq("user_id", userId),
+    supabase.from("money_budgets").select("*").eq("user_id", userId),
+    supabase.from("money_goals").select("*").eq("user_id", userId),
   ]);
   const error = items.error || profile.error || weightHistory.error
     || agendaEntries.error || lists.error || listItems.error || settings.error
-    || cars.error || refuels.error || expenses.error;
+    || cars.error || refuels.error || expenses.error
+    || moneyTx.error || moneyBudgets.error || moneyGoals.error;
   if (error) throw error;
   return {
     items: items.data,
@@ -277,5 +315,8 @@ export async function fetchRemoteState(userId) {
     cars: cars.data,
     refuels: refuels.data,
     expenses: expenses.data,
+    moneyTransactions: moneyTx.data,
+    moneyBudgets: moneyBudgets.data,
+    moneyGoals: moneyGoals.data,
   };
 }

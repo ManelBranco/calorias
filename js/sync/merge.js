@@ -90,3 +90,20 @@ export function mergeCarData({ remote, local, ownerIsNull, pending }) {
     },
   };
 }
+
+// Dinheiro: movimentos, orçamentos (chave: category) e objetivos.
+// Sem dependências entre as três coleções.
+export function mergeMoneyData({ remote, local, ownerIsNull, pending }) {
+  const merge = (name, key) => mergeCollection({
+    remote: remote[name], local: local[name], ownerIsNull, pendingIds: pending[name], key,
+  });
+  const transactions = merge("transactions", "id");
+  const budgets = merge("budgets", "category");
+  const goals = merge("goals", "id");
+  return {
+    transactions: transactions.merged,
+    budgets: budgets.merged,
+    goals: goals.merged,
+    toUpload: { transactions: transactions.toUpload, budgets: budgets.toUpload, goals: goals.toUpload },
+  };
+}
