@@ -1783,3 +1783,22 @@ html, body { overflow-x: hidden; }
   .car-row { padding: 12px; }
   .car-row-side { white-space: normal; }
 }
+
+/* Carro: acertos de legibilidade */
+.car-hero.has-photo .car-hero-title,
+.car-hero.has-photo .car-hero-title h2,
+.car-hero.has-photo .car-hero-title p { color: #fff; }
+.car-hero.has-photo .car-hero-title p { opacity: 1; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.car-row-main { flex-wrap: nowrap; align-items: flex-start; flex: 1; }
+.car-row-icon { flex: none; }
+.car-row-text { min-width: 0; overflow-wrap: anywhere; }
+.car-row > .car-link { flex: none; align-self: flex-start; }
+.car-refuel-when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.car-nowrap { white-space: nowrap; }
+.car-row-side { display: grid; justify-items: end; gap: 2px; white-space: normal; flex: none; }
+.car-row-side strong { color: var(--text); }
+@media (max-width: 540px) {
+  .car-row:has(.car-link) { flex-wrap: wrap; }
+  .car-row:has(.car-link) .car-row-main { flex-basis: 100%; }
+  .car-row:has(.car-link) .car-link { margin-left: 28px; }
+}

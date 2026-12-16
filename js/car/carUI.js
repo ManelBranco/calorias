@@ -28,6 +28,7 @@ let heroKey = null;       // carro + desfoque já pedidos ao topo
 let heroToken = 0;        // descarta renders de foto que chegam atrasados
 let heroUrl = null;       // object URL em uso (revogado a cada render)
 let heroCarId = null;
+let shownCarId = null;
 let hasPhoto = false;
 
 function button(label, className, onClick) {
@@ -147,8 +148,9 @@ function buildReminders(car, refuels, expenses) {
     const { icon, text } = reminderText(r);
     const row = el("li", `car-row${r.overdue ? " warn" : ""}`);
     const label = el("span", "car-row-main");
-    label.append(el("span", "car-row-icon", icon), el("span", "", text));
-    label.firstChild.setAttribute("aria-hidden", "true");
+    const iconEl = el("span", "car-row-icon", icon);
+    iconEl.setAttribute("aria-hidden", "true");
+    label.append(iconEl, el("span", "car-row-text", text));
     row.append(label);
     if (r.kind === "seguro") {
       const link = el("a", "car-link", "Verificar na ASF");
@@ -187,9 +189,13 @@ function buildRefuels(refuels) {
     row.dataset.key = `refuel-${r.id}`;
     row.addEventListener("click", () => openRefuelModal({ refuel: r }));
     const left = el("span", "car-row-main");
-    left.append(el("span", "", `${formatDate(r.date)} · ${formatLiters(r.liters)} L`));
-    if (!r.fullTank) left.append(el("span", "car-tag", "parcial"));
-    row.append(left, el("span", "car-row-side", `${formatPrice(pricePerLiter(r))} €/L · ${currencyFormatter.format(r.total)}`));
+    const when = el("span", "car-refuel-when");
+    when.append(el("span", "car-nowrap", `${formatDate(r.date)} · ${formatLiters(r.liters)} L`));
+    if (!r.fullTank) when.append(el("span", "car-tag", "parcial"));
+    left.append(when);
+    const side = el("span", "car-row-side");
+    side.append(el("span", "car-nowrap", `${formatPrice(pricePerLiter(r))} €/L`), el("strong", "car-nowrap", currencyFormatter.format(r.total)));
+    row.append(left, side);
     li.append(row);
     list.append(li);
   }
@@ -219,6 +225,8 @@ function render() {
     root.replaceChildren();
     return;
   }
+  if (car.id !== shownCarId) showAll = false;
+  shownCarId = car.id;
   const refuels = state.car.refuels.filter(r => r.carId === car.id);
   const expenses = state.car.expenses.filter(e => e.carId === car.id);
 
@@ -228,6 +236,7 @@ function render() {
 
   renderHero(car);
   const cta = button("⛽ Registar abastecimento", "primary-button full-width car-cta", () => openRefuelModal({ carId: car.id }));
+  cta.dataset.key = "car-cta";
   root.replaceChildren(buildStats(car, refuels, expenses), buildReminders(car, refuels, expenses), buildRefuels(refuels), cta);
 
   if (activeKey) root.querySelector(`[data-key="${CSS.escape(activeKey)}"]`)?.focus();

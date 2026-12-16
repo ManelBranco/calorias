@@ -4,10 +4,11 @@
 
 import { isTopmostDialog, anyDialogOpen, trapFocus } from "../agenda/entryModal.js";
 
-export function createDialog(id, { onClose, canClose } = {}) {
+export function createDialog(id, { onClose, canClose, fallbackFocus } = {}) {
   const backdrop = document.querySelector(`#${id}`);
   let lastFocused = null;
   let opened = false;
+  let lastKey = null;
 
   function handleKeydown(event) {
     if (!isTopmostDialog(backdrop)) return;
@@ -19,6 +20,7 @@ export function createDialog(id, { onClose, canClose } = {}) {
   function open(focusTarget) {
     if (anyDialogOpen()) return false;
     lastFocused = document.activeElement;
+    lastKey = lastFocused?.dataset?.key ?? null;
     opened = true;
     backdrop.classList.add("open");
     backdrop.setAttribute("aria-hidden", "false");
@@ -35,7 +37,13 @@ export function createDialog(id, { onClose, canClose } = {}) {
     backdrop.classList.remove("open");
     backdrop.setAttribute("aria-hidden", "true");
     onClose?.();
-    if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
+    // O ecrã por baixo pode ter sido reconstruído (o botão antigo já não está no documento).
+    let target = lastFocused;
+    if (!target || !target.isConnected) {
+      target = (lastKey && document.querySelector(`[data-key="${CSS.escape(lastKey)}"]`))
+        || (fallbackFocus && document.querySelector(fallbackFocus));
+    }
+    if (target && typeof target.focus === "function") target.focus();
   }
 
   backdrop.addEventListener("click", event => {

@@ -57,8 +57,10 @@ function readCarForm() {
   const color = colorInput.value.trim();
   const plate = plateInput.value.trim();
 
-  if (make.length < 1 || make.length > 40) return void setCarError("A marca tem de ter entre 1 e 40 caracteres.", makeInput);
-  if (model.length < 1 || model.length > 60) return void setCarError("O modelo tem de ter entre 1 e 60 caracteres.", modelInput);
+  if (make.length < 1) return void setCarError("Escreve a marca.", makeInput);
+  if (make.length > 40) return void setCarError("A marca pode ter até 40 caracteres.", makeInput);
+  if (model.length < 1) return void setCarError("Escreve o modelo.", modelInput);
+  if (model.length > 60) return void setCarError("O modelo pode ter até 60 caracteres.", modelInput);
   const year = readOptionalInt($("#carYearInput"), 1950, 2100, "O ano tem de estar entre 1950 e 2100.");
   if (year === FAIL) return;
   if (color.length > 30) return void setCarError("A cor pode ter até 30 caracteres.", colorInput);
@@ -208,9 +210,10 @@ function updatePrice() {
 function updateOdometerWarning() {
   const warning = $("#refuelWarning");
   warning.textContent = "";
-  const odometer = Number($("#refuelOdometerInput").value.trim().replace(/\s/g, ""));
+  const odoRaw = $("#refuelOdometerInput").value.trim().replace(/\s/g, "");
+  const odometer = Number(odoRaw);
   const date = $("#refuelDateInput").value;
-  if (!Number.isInteger(odometer) || !date) return;
+  if (odoRaw === "" || !Number.isInteger(odometer) || !date) return;
   const previous = state.car.refuels
     .filter(r => r.carId === refuelCarId && r.id !== editingRefuelId && r.date <= date)
     .sort((a, b) => a.date.localeCompare(b.date) || String(a.time || "").localeCompare(String(b.time || "")) || a.odometer - b.odometer)
@@ -291,7 +294,8 @@ export function openRefuelModal({ refuel, carId } = {}) {
   $("#refuelTimeInput").value = current?.time ?? "";
   const carRefuels = state.car.refuels.filter(r => r.carId === car.id);
   const carExpenses = state.car.expenses.filter(e => e.carId === car.id);
-  $("#refuelOdometerInput").value = current ? current.odometer : currentKm(car, carRefuels, carExpenses);
+  const km = currentKm(car, carRefuels, carExpenses);
+  $("#refuelOdometerInput").value = current ? current.odometer : (km > 0 ? km : "");
   $("#refuelLitersInput").value = current ? String(current.liters).replace(".", ",") : "";
   $("#refuelTotalInput").value = current ? String(current.total).replace(".", ",") : "";
   $("#refuelFullInput").checked = current ? current.fullTank : true;
@@ -312,17 +316,17 @@ export function init() {
     return option;
   }));
 
-  carDialog = createDialog("carModal");
+  carDialog = createDialog("carModal", { fallbackFocus: "[data-key=car-edit], [data-key=car-empty-add], [data-key=car-switch]" });
   $("#carForm").addEventListener("submit", handleCarSubmit);
   $("#carDeleteButton").addEventListener("click", handleCarDelete);
 
-  switchDialog = createDialog("carSwitchModal");
+  switchDialog = createDialog("carSwitchModal", { fallbackFocus: "[data-key=car-switch], [data-key=car-empty-add]" });
   $("#carSwitchAddButton").addEventListener("click", () => {
     switchDialog.close();
     openCarModal();
   });
 
-  refuelDialog = createDialog("refuelModal");
+  refuelDialog = createDialog("refuelModal", { fallbackFocus: "[data-key=car-cta]" });
   $("#refuelForm").addEventListener("submit", handleRefuelSubmit);
   $("#refuelDeleteButton").addEventListener("click", handleRefuelDelete);
   for (const id of ["#refuelLitersInput", "#refuelTotalInput"]) $(id).addEventListener("input", updatePrice);

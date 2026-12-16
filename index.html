@@ -310,7 +310,7 @@
             <p class="eyebrow">Carro</p>
             <h2>Adiciona o teu carro</h2>
             <p class="car-muted">Foto, consumo real, prazos e abastecimentos num só sítio.</p>
-            <button class="primary-button" id="carEmptyAddButton" type="button">Adicionar carro</button>
+            <button class="primary-button" id="carEmptyAddButton" data-key="car-empty-add" type="button">Adicionar carro</button>
           </article>
 
           <div id="carMain" hidden>
@@ -321,15 +321,15 @@
                 <circle cx="91" cy="43" r="6" fill="var(--surface)"/>
               </svg>
               <div class="car-hero-top">
-                <button class="car-pill" id="carSwitchButton" type="button">⇄ Trocar carro</button>
-                <button class="car-pill" id="carPhotoButton" type="button">📷 Adicionar foto</button>
+                <button class="car-pill" id="carSwitchButton" data-key="car-switch" type="button">⇄ Trocar carro</button>
+                <button class="car-pill" id="carPhotoButton" data-key="car-photo" type="button">📷 Adicionar foto</button>
               </div>
               <div class="car-hero-title">
                 <div class="car-hero-text">
                   <h2 id="carHeroTitle"></h2>
                   <p id="carHeroSub"></p>
                 </div>
-                <button class="car-pill" id="carEditButton" type="button">Editar</button>
+                <button class="car-pill" id="carEditButton" data-key="car-edit" type="button">Editar</button>
               </div>
             </div>
             <div id="carContent"></div>
