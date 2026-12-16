@@ -10,6 +10,8 @@ import {
 } from "./supabase/dataService.js";
 import { rowToProfile } from "./supabase/mappers.js";
 import { mergeRemoteAgenda } from "./agenda/agendaState.js";
+import { mergeRemoteCar } from "./car/carState.js";
+import { normalizeCar, normalizeRefuel, normalizeExpense } from "./car/carModel.js";
 
 export const ACTIVITY_LEVELS = {
   sedentary: { label: "Sedentário", description: "Pouco ou nenhum exercício", multiplier: 1.2 },
@@ -59,6 +61,11 @@ function emptyAgenda() {
   };
 }
 
+function emptyCar() {
+  // activeCarId é só local: nunca vai para a fila.
+  return { cars: [], refuels: [], expenses: [], activeCarId: null };
+}
+
 const DEFAULT_PROFILE = { gender: "male", age: 30, weight: 78, height: 178, activity: "moderate", goal: "maintain", macroPlan: "moderate" };
 const STORAGE_KEY = "calorias-orcamento-state-v2";
 
@@ -74,6 +81,7 @@ function emptyState(theme) {
     // Conta Supabase a que estes dados locais pertencem (null = nunca sincronizados).
     ownerId: null,
     agenda: emptyAgenda(),
+    car: emptyCar(),
   };
 }
 
@@ -267,6 +275,19 @@ function validateAgenda(raw) {
   };
 }
 
+function validateCar(raw) {
+  const c = raw && typeof raw === "object" ? raw : {};
+  const cars = validArray(c.cars, normalizeCar);
+  const carIds = new Set(cars.map(x => x.id));
+  return {
+    cars,
+    // Abastecimentos e despesas de um carro que já não existe são descartados.
+    refuels: validArray(c.refuels, normalizeRefuel).filter(r => carIds.has(r.carId)),
+    expenses: validArray(c.expenses, normalizeExpense).filter(e => carIds.has(e.carId)),
+    activeCarId: typeof c.activeCarId === "string" && c.activeCarId ? c.activeCarId : null,
+  };
+}
+
 export function loadState() {
   const fallbackTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   const saved = readJSON(STORAGE_KEY);
@@ -285,6 +306,7 @@ export function loadState() {
     theme: saved.theme === "dark" || saved.theme === "light" ? saved.theme : fallbackTheme,
     ownerId: typeof saved.ownerId === "string" ? saved.ownerId : null,
     agenda: validateAgenda(saved.agenda),
+    car: validateCar(saved.car),
   };
 }
 
@@ -457,5 +479,10 @@ export function mergeRemoteState(remote, userId) {
   // A Agenda é calculada antes do commit: se falhar, nada muda (nem o ownerId).
   // A ordem da fila mantém-se: alimentos acima, depois entradas, listas, itens, definições.
   const agenda = mergeRemoteAgenda(remote, userId, ownerIsNull);
-  commit({ ...state, items, weightHistory: sortByDate(weightHistory), profile, agenda: { ...state.agenda, ...agenda }, ownerId: userId });
+  // Depois o carro (carros, abastecimentos, despesas), também antes do commit.
+  const car = mergeRemoteCar(remote, userId, ownerIsNull);
+  commit({
+    ...state, items, weightHistory: sortByDate(weightHistory), profile,
+    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, ownerId: userId,
+  });
 }
