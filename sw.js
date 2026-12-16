@@ -20,6 +20,7 @@ const PRECACHE = [
   "./js/agenda/sleepCard.js",
   "./js/agenda/timetable.js",
   "./js/agenda/feedUrl.js",
+  "./supabase/functions/horario/safeUrl.js",
   "./js/api.js",
   "./js/auth.js",
   "./js/authUI.js",

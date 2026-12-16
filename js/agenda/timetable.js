@@ -7,13 +7,13 @@ import { supabase } from "../supabase/supabaseClient.js";
 import { state, syncUserId } from "../state.js";
 import { setTimetableCache, setHasTimetable } from "./agendaState.js";
 
-import { normalizeFeedUrl } from "./feedUrl.js";
+import { normalizeFeedUrl, isPublicFeedUrl } from "./feedUrl.js";
 
-export { normalizeFeedUrl };
+export { normalizeFeedUrl, isPublicFeedUrl };
 export const FRESH_MS = 60 * 60 * 1000;
 
 export function isValidTimetableUrl(url) {
-  return normalizeFeedUrl(url) !== null;
+  return isPublicFeedUrl(url);
 }
 
 // Estado HTTP de uma resposta de erro da função (0 se não houve resposta).

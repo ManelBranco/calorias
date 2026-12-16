@@ -3,7 +3,7 @@
 
 import { state, onChange, syncUserId, SETTINGS_LIMITS } from "../state.js";
 import { updateSettings } from "./agendaState.js";
-import { refreshTimetable, saveTimetableUrl, removeTimetableUrl, isValidTimetableUrl } from "./timetable.js";
+import { refreshTimetable, saveTimetableUrl, removeTimetableUrl, isValidTimetableUrl, normalizeFeedUrl } from "./timetable.js";
 import { showToast } from "../utils.js";
 
 const $ = selector => document.querySelector(selector);
@@ -85,7 +85,9 @@ async function handleSaveUrl(event) {
   const input = $("#timetableUrlInput");
   if (!isValidTimetableUrl(input.value)) {
     setInvalid(input, true);
-    $("#timetableError").textContent = "O link tem de ser um link de calendário iCal (começa por https:// ou webcal://).";
+    $("#timetableError").textContent = normalizeFeedUrl(input.value)
+      ? "Este link não é de um calendário público na internet."
+      : "O link tem de ser um link de calendário iCal (começa por https:// ou webcal://).";
     return;
   }
   setInvalid(input, false);

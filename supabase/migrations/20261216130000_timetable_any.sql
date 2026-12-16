@@ -1,6 +1,31 @@
--- Aceita o link iCal de qualquer calendário (https) e guarda o último pedido
--- ao feed, para limitar a frequência na função `horario`.
-alter table public.timetable_sources add column if not exists last_fetch_at timestamptz null;
+-- Aceita o link iCal de qualquer calendário (https). O limite de pedidos vive
+-- numa tabela à parte para não se perder ao remover e voltar a guardar o link.
+create table if not exists public.timetable_fetch_log (
+  user_id uuid primary key references auth.users on delete cascade,
+  last_fetch_at timestamptz not null
+);
+alter table public.timetable_fetch_log enable row level security;
+revoke all on public.timetable_fetch_log from anon, authenticated;
+
+create or replace function public.claim_timetable_fetch(p_user uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  claimed boolean;
+begin
+  insert into public.timetable_fetch_log as l (user_id, last_fetch_at)
+  values (p_user, now())
+  on conflict (user_id) do update set last_fetch_at = now()
+    where l.last_fetch_at < now() - interval '30 seconds'
+  returning true into claimed;
+  return coalesce(claimed, false);
+end;
+$$;
+revoke execute on function public.claim_timetable_fetch(uuid) from public, anon, authenticated;
+grant execute on function public.claim_timetable_fetch(uuid) to service_role;
 
 create or replace function public.set_timetable_url(p_url text)
 returns void

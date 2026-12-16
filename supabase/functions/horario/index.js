@@ -5,7 +5,6 @@ import { parseIcs } from "./ics.js";
 import { isSafeFeedUrl, isPrivateIp } from "./safeUrl.js";
 
 const MAX_SALTOS = 3;
-const INTERVALO_MS = 30 * 1000;
 const MAX_BYTES = 2 * 1024 * 1024;
 
 const CORS = {
@@ -72,7 +71,7 @@ Deno.serve(async (req) => {
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
   const { data: fonte, error: fonteError } = await admin
     .from("timetable_sources")
-    .select("url, last_fetch_at")
+    .select("url")
     .eq("user_id", userData.user.id)
     .maybeSingle();
   if (fonteError) {
@@ -82,14 +81,13 @@ Deno.serve(async (req) => {
   if (!fonte?.url || typeof fonte.url !== "string" || !isSafeFeedUrl(fonte.url)) {
     return json(404, { error: "no_timetable" });
   }
-  if (fonte.last_fetch_at && Date.now() - new Date(fonte.last_fetch_at).getTime() < INTERVALO_MS) {
-    return json(429, { error: "too_many_requests" });
+  // Limite de pedidos atómico; se falhar, não se pede o feed.
+  const { data: permitido, error: limiteError } = await admin.rpc("claim_timetable_fetch", { p_user: userData.user.id });
+  if (limiteError) {
+    console.error("horario: erro no limite de pedidos");
+    return json(502, { error: "upstream_failed" });
   }
-  const { error: marcaError } = await admin
-    .from("timetable_sources")
-    .update({ last_fetch_at: new Date().toISOString() })
-    .eq("user_id", userData.user.id);
-  if (marcaError) console.error("horario: erro a guardar o último pedido");
+  if (permitido !== true) return json(429, { error: "too_many_requests" });
 
   try {
     let atual = fonte.url;

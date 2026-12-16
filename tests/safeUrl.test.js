@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isSafeFeedUrl, isPrivateIp } from "../supabase/functions/horario/safeUrl.js";
-import { normalizeFeedUrl } from "../js/agenda/feedUrl.js";
+import { normalizeFeedUrl, isPublicFeedUrl } from "../js/agenda/feedUrl.js";
 
 test("isSafeFeedUrl aceita calendários públicos https", () => {
   for (const u of [
@@ -24,6 +24,8 @@ test("isSafeFeedUrl recusa links perigosos", () => {
     "https://[::1]/a", "https://[fd00::1]/a", "https://[fe80::1]/a",
     "https://[::ffff:127.0.0.1]/a",
     "https://2130706433/a",
+    "https://localhost./", "https://a.localhost./", "https://foo.local./", "https://x.internal./",
+    "https://0x7f.0.0.1/", "https://127.1/", "https://017700000001/",
     "notaurl", "",
   ]) assert.equal(isSafeFeedUrl(u), false, u);
 });
@@ -34,6 +36,8 @@ test("isPrivateIp", () => {
   assert.equal(isPrivateIp("::1"), true);
   assert.equal(isPrivateIp("2606:4700::1"), false);
   assert.equal(isPrivateIp("::ffff:7f00:1"), true);
+  for (const ip of ["64:ff9b::a9fe:a9fe", "2002::1", "::7f00:1", "0:0:0:0:0:0:0:1", "0::1", "224.0.0.1", "198.18.0.1", "255.255.255.255", "192.0.0.1", "nonsense"])
+    assert.equal(isPrivateIp(ip), true, ip);
 });
 
 test("normalizeFeedUrl", () => {
@@ -42,4 +46,13 @@ test("normalizeFeedUrl", () => {
   assert.equal(normalizeFeedUrl("http://a.pt/x"), null);
   assert.equal(normalizeFeedUrl("https://a.pt/" + "x".repeat(1995)), null);
   assert.equal(normalizeFeedUrl(null), null);
+});
+
+test("normalizeFeedUrl: esquema em maiúsculas e limite de 2000", () => {
+  assert.equal(normalizeFeedUrl("HTTPS://a.pt/x"), "https://a.pt/x");
+  const base = "https://a.pt/";
+  assert.equal(normalizeFeedUrl(base + "x".repeat(2000 - base.length)).length, 2000);
+  assert.equal(normalizeFeedUrl(base + "x".repeat(2001 - base.length)), null);
+  assert.equal(isPublicFeedUrl("https://localhost./"), false);
+  assert.equal(isPublicFeedUrl("https://calendar.google.com/x"), true);
 });
