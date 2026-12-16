@@ -1,1 +1,0 @@
-{ "version": "0.0.1", "configurations": [ { "name": "prumo-nocache", "runtimeExecutable": "python", "runtimeArgs": ["C:/Users/manel/AppData/Local/Temp/claude/s/426905054633/scratchpad/nocache_server.py", "5174"], "port": 5174 } ] }
