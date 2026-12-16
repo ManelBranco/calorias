@@ -31,6 +31,8 @@
   - um resumo em texto para leitores de ecrã (`aria-label` ou texto `sr-only`).
 - O telemóvel vem primeiro: tudo tem de caber a 375 px sem scroll horizontal.
 - Os ficheiros ficam com menos de cerca de 450 linhas.
+- A app chama-se **Prumo** ("Prumo — a tua vida em ordem"). A chave do localStorage `calorias-orcamento-state-v2` **não** muda.
+- As decisões finais estão na secção "Decisões finais" no fim do spec e nos passos "Ajustes finais" de cada task. Esses passos prevalecem sobre os outros passos da mesma task.
 
 ## Review Focus
 1. Publicar uma versão nova enquanto há pessoas com a app aberta: quem está online tem de receber os ficheiros novos no próximo carregamento, e nunca pode ficar preso numa versão antiga.
@@ -87,6 +89,23 @@
   No `main.js`, chamar `initPwa()` no arranque.
 - [ ] **Step 8:** correr `node --check` nos ficheiros e `npm test`; tudo tem de passar.
 - [ ] **Step 9:** commit "PWA: app instalável e a funcionar offline".
+
+- [ ] **Ajustes finais (prevalecem):**
+  - **Nome Prumo:**
+    - `<title>Prumo</title>`;
+    - os dois `<h1>` dizem "Prumo";
+    - o `.brand` deixa de ter o texto "C€" e passa a ter o símbolo novo (SVG inline do ícone, com 40 px);
+    - `meta description`: "Prumo — a tua vida em ordem: calorias, agenda, carro e dinheiro.";
+    - no manifesto, `name` é "Prumo — a tua vida em ordem" e `short_name` é "Prumo".
+  - **Ícone:** em vez do "C€", `icons/icon.svg` é exatamente:
+    ```svg
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#1E56C8"/><path d="M36 66 V18 H54 a18 18 0 0 1 0 36 H46" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 27 a12 12 0 0 1 2 22" fill="none" stroke="#8FD3FF" stroke-width="7" stroke-linecap="round"/><path d="M36 70 C29 78 29 87 36 87 C43 87 43 78 36 70 Z" fill="#8FD3FF"/></svg>
+    ```
+    `icons/icon-maskable.svg` tem o mesmo desenho, com o fundo `#1E56C8` sem cantos arredondados e o símbolo a 80 % ao centro (`<g transform="translate(10 10) scale(0.8)">`).
+  - **CSP:** um `<meta http-equiv="Content-Security-Policy">` logo a seguir ao charset, com:
+    `default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://agmoetqqqucrtmzuuluv.supabase.co wss://agmoetqqqucrtmzuuluv.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`.
+    Confirmar com grep que não há scripts inline nem handlers `on*=` no HTML.
+  - **Service worker:** os pedidos GET a `https://esm.sh/` e `https://unpkg.com/` também usam *cache-first* na mesma cache. O módulo do supabase-js vem do esm.sh e é preciso para arrancar offline.
 
 ### Task 2: Leitor iCal para qualquer calendário
 
@@ -168,6 +187,17 @@
 - [ ] **Step 7:** correr `npm test` e `node --check` nos ficheiros; tudo tem de passar. Confirmar com grep que nenhum log contém `url`.
 - [ ] **Step 8:** commit "Horário: aceitar o link de qualquer calendário com proteção".
 
+- [ ] **Ajustes finais (prevalecem):**
+  - **Migração:**
+    - `set_timetable_url` aceita a regex `'^https://'` com `length(p_url) <= 2000`;
+    - `alter table timetable_sources add column last_fetch_at timestamptz null`.
+  - **`index.js` – limite de pedidos:** se passaram menos de 30 s desde `last_fetch_at`, responde `429 {"error":"too_many_requests"}` sem pedir o feed. Se não, grava `last_fetch_at = now()` antes do fetch.
+  - **`index.js` – DNS:** antes de cada salto, se `typeof Deno?.resolveDns === "function"`:
+    - resolve A e AAAA (o erro de um dos tipos é ignorado, mas se não houver nenhum IP a resposta é 502);
+    - recusa com 502 se algum IP for privado;
+    - usa `isPrivateIp(ip)`, exportado por `safeUrl.js`. Testes: `isPrivateIp("10.1.2.3")` dá true, `isPrivateIp("8.8.8.8")` false, `isPrivateIp("::1")` true e `isPrivateIp("2606:4700::1")` false.
+  - **App:** a resposta 429 mostra "Tenta de novo daqui a pouco." e não apaga o horário guardado.
+
 ### Task 4: Dados do Dinheiro (modelo, estado e sincronização)
 
 **Files:**
@@ -216,6 +246,13 @@
 - [ ] **Step 6:** em `merge.js`, `mergeMoneyData` usa `mergeCollection` para movimentos e objetivos, e para orçamentos a chave é `category`. Juntar 2 testes ao `merge.test.js`: um orçamento local pendente vence o remoto, e um orçamento remoto apagado desaparece se não estiver pendente.
 - [ ] **Step 7:** correr `npm test` e `node --check` nos ficheiros; tudo tem de passar.
 - [ ] **Step 8:** commit "Dinheiro: dados, sincronização e merge".
+
+- [ ] **Ajustes finais (prevalecem):**
+  - Os interruptores automáticos ficam **na conta**, e não no dispositivo. A migração desta task acrescenta a `user_settings` as colunas `money_auto_diary` e `money_auto_car` (boolean not null default true).
+  - `settingsToRow`/`rowToSettings` mapeiam `moneyAutoDiary`/`moneyAutoCar`; quando o valor falta, fica true.
+  - `setAutoSource(source, on)` altera as settings e sincroniza-as pelo caminho que as settings já usam.
+  - `state.money.auto` deixa de existir: o valor lê-se de `state.agenda.settings.moneyAutoDiary` e `state.agenda.settings.moneyAutoCar`.
+  - Juntar um teste aos mappers para confirmar que, sem as colunas, o valor é true.
 
 ### Task 5: Cálculos do Dinheiro (puros)
 
@@ -271,6 +308,10 @@
 - [ ] **Step 3:** navegação com 5 botões a 375 px sem quebrar (etiquetas compactas, como no CSS atual a ≤540px). Focar na ordem certa.
 - [ ] **Step 4:** correr `node --check` e `npm test`, e confirmar com grep que todos os ids consultados no JS existem em `index.html`.
 - [ ] **Step 5:** commit "Dinheiro: separador, movimentos, orçamento e objetivos".
+
+- [ ] **Ajustes finais (prevalecem):** cada interruptor leva uma frase de explicação:
+  - "As compras com preço no Diário já contam em Alimentação. Desliga se as escreves à mão aqui."
+  - "Os abastecimentos e despesas do Carro já contam em Transportes. Desliga se os escreves à mão aqui."
 
 ### Task 7: Gráficos do Dinheiro
 

@@ -159,3 +159,26 @@ Ligação ao banco, várias moedas, investimentos, movimentos recorrentes autom�
 ## Deixado a quem constrói
 Os ícones (o controller gera os PNG a partir de um SVG), os textos de ajuda e o espaçamento,
 dentro dos padrões existentes.
+
+## Decisões finais com o utilizador (2026-12-16)
+- **Nome: "Prumo"**, com o subtítulo "a tua vida em ordem".
+  - Muda o título da página, o `h1` das marcas, `name` e `short_name` no manifesto, e a descrição.
+  - A chave do localStorage **não** muda (`calorias-orcamento-state-v2`).
+- **Ícone: opção C.** P branco a traço com um arco azul-claro, sobre um quadrado azul `#1E56C8`
+  com cantos arredondados, e uma gota (fio de prumo) azul-clara `#8FD3FF` como perna do P. O SVG
+  exato está no plano (Task 1).
+- **Gastos automáticos:** os interruptores ficam guardados **na conta**, em `user_settings`, com
+  as colunas `money_auto_diary` e `money_auto_car`, booleanas, `default true`. Cada um tem uma
+  frase de explicação.
+- **Segurança extra:**
+  - **CSP por `<meta>`:**
+    - `script-src` limitado a 'self' e aos CDNs já usados (cdn.jsdelivr.net, esm.sh, unpkg.com);
+    - `object-src 'none'` e `base-uri 'self'`;
+    - `connect-src` só para o Supabase do projeto (https e wss), o Open Food Facts e os CDNs.
+  - **Função `horario`:**
+    - se `Deno.resolveDns` existir, resolve A e AAAA e recusa se algum IP for privado;
+    - limite de 1 pedido por utilizador a cada 30 s, através de `timetable_sources.last_fetch_at`,
+      com resposta `429 too_many_requests`;
+    - continua a devolver só eventos lidos, nunca o corpo descarregado.
+- **Service worker:** guarda também em *cache-first* os pedidos GET a `esm.sh` e `unpkg.com`, que
+  têm versão fixa, para a app arrancar offline.
