@@ -107,8 +107,8 @@ test("RRULE diário sem fim fica dentro da janela e do limite", () => {
   assert.ok(r.length <= 5000);
 });
 
-test("RRULE muito antiga com janela vazia termina (limite de passos)", () => {
-  const t = "BEGIN:VEVENT\nUID:d\nSUMMARY:D\nDTSTART:00010101T080000Z\nRRULE:FREQ=DAILY\nEND:VEVENT\n";
+test("RRULE sem avanço possível termina pelo limite de passos", () => {
+  const t = "BEGIN:VEVENT\nUID:d\nSUMMARY:D\nDTSTART:00010131T080000Z\nRRULE:FREQ=MONTHLY;COUNT=999999999\nEND:VEVENT\n";
   assert.deepEqual(parseIcs(t, { now: NOW }), []);
 });
 
@@ -130,4 +130,65 @@ const t = readFileSync(new URL(${JSON.stringify(new URL("./fixtures/google-exemp
 console.log(JSON.stringify(parseIcs(t, { now: new Date("2026-01-10T12:00:00Z") })));`;
   const out = execFileSync(process.execPath, ["--input-type=module", "-e", code], { env: { ...process.env, TZ: "Asia/Tokyo" } }).toString();
   assert.deepEqual(JSON.parse(out), JSON.parse(JSON.stringify(run())));
+});
+
+// ---- resistência a calendários abusivos e casos extra ----
+const ev = (lines) => ["BEGIN:VEVENT", "UID:u", "SUMMARY:S", ...lines, "END:VEVENT"].join("\n");
+const starts = (r) => r.map(e => e.start);
+
+test("mudança de hora em Lisboa: 09:00 locais mantêm-se", () => {
+  const mar = ev(["DTSTART;TZID=Europe/Lisbon:20260316T090000", "RRULE:FREQ=WEEKLY;COUNT=4"]);
+  assert.deepEqual(starts(parseIcs(mar, { now: new Date("2026-03-20T12:00:00Z") })),
+    ["2026-03-16T09:00:00.000Z", "2026-03-23T09:00:00.000Z", "2026-03-30T08:00:00.000Z", "2026-04-06T08:00:00.000Z"]);
+  const out = ev(["DTSTART;TZID=Europe/Lisbon:20261012T090000", "RRULE:FREQ=WEEKLY;COUNT=4"]);
+  assert.deepEqual(starts(parseIcs(out, { now: new Date("2026-10-15T12:00:00Z") })),
+    ["2026-10-12T08:00:00.000Z", "2026-10-19T08:00:00.000Z", "2026-10-26T09:00:00.000Z", "2026-11-02T09:00:00.000Z"]);
+});
+
+test("INTERVAL gigante não lança e é limitado", () => {
+  const t = ev(["DTSTART;TZID=Europe/Lisbon:20260105T090000", "RRULE:FREQ=DAILY;INTERVAL=1000000000"]);
+  const r = parseIcs(t, { now: NOW });
+  assert.deepEqual(starts(r), ["2026-01-05T09:00:00.000Z"]);
+  const y = ev(["DTSTART;TZID=Europe/Lisbon:20260105T090000", "RRULE:FREQ=YEARLY;INTERVAL=999999999999"]);
+  assert.ok(Array.isArray(parseIcs(y, { now: NOW })));
+});
+
+test("EXDATE em UTC e em VALUE=DATE", () => {
+  const a = ev(["DTSTART;TZID=Europe/Lisbon:20260105T090000", "RRULE:FREQ=DAILY;COUNT=3", "EXDATE:20260106T090000Z"]);
+  assert.deepEqual(starts(parseIcs(a, { now: NOW })), ["2026-01-05T09:00:00.000Z", "2026-01-07T09:00:00.000Z"]);
+  const b = ev(["DTSTART;VALUE=DATE:20260105", "RRULE:FREQ=DAILY;COUNT=3", "EXDATE;VALUE=DATE:20260107"]);
+  assert.deepEqual(starts(parseIcs(b, { now: NOW })), ["2026-01-05", "2026-01-06"]);
+});
+
+test("BYDAY: repetidos e ordinais são ignorados; UNTIL só com data inclui o dia", () => {
+  const a = ev(["DTSTART:20260106T180000", "RRULE:FREQ=WEEKLY;BYDAY=1MO,TU,TU;COUNT=3"]);
+  assert.deepEqual(starts(parseIcs(a, { now: NOW })), ["2026-01-06T18:00:00.000Z", "2026-01-13T18:00:00.000Z", "2026-01-20T18:00:00.000Z"]);
+  const b = ev(["DTSTART:20260106T180000", "RRULE:FREQ=DAILY;UNTIL=20260108"]);
+  assert.equal(parseIcs(b, { now: NOW }).length, 3);
+});
+
+test("COUNT conta as ocorrências saltadas antes da janela", () => {
+  const t = ev(["DTSTART:20250101T080000Z", "RRULE:FREQ=DAILY;COUNT=400"]);
+  const r = parseIcs(t, { now: NOW });
+  assert.equal(r.length, 85);
+  assert.equal(r[0].start, "2025-11-12T08:00:00.000Z");
+  assert.equal(r.at(-1).start, "2026-02-04T08:00:00.000Z");
+  const gone = ev(["DTSTART:20200101T080000Z", "RRULE:FREQ=DAILY;COUNT=400"]);
+  assert.deepEqual(parseIcs(gone, { now: NOW }), []);
+});
+
+test("calendários abusivos terminam depressa e sem lançar", () => {
+  const time = (text) => { const t0 = performance.now(); const r = parseIcs(text, { now: NOW }); return [r, performance.now() - t0]; };
+  const many = Array.from({ length: 2000 }, (_, i) =>
+    ev([`DTSTART;TZID=Europe/Lisbon:20260105T09${String(i % 60).padStart(2, "0")}00`, "RRULE:FREQ=WEEKLY"])).join("\n");
+  let [r, ms] = time(many);
+  assert.ok(ms < 1500, `2000 semanais: ${ms}ms`);
+  assert.ok(r.length <= 5000);
+  const old = Array.from({ length: 300 }, (_, i) =>
+    ev([`DTSTART;TZID=Europe/Lisbon:19700101T0${i % 10}0000`, "RRULE:FREQ=DAILY;UNTIL=20240101T000000Z"])).join("\n");
+  [r, ms] = time(old);
+  assert.ok(ms < 1500, `300 desde 1970: ${ms}ms`);
+  assert.deepEqual(r, []);
+  [r, ms] = time(ev(["DTSTART;TZID=Europe/Lisbon:20260105T090000", "RRULE:FREQ=DAILY;INTERVAL=1000000000"]));
+  assert.ok(ms < 1500);
 });

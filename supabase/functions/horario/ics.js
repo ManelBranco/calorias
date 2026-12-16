@@ -12,7 +12,10 @@
  */
 const DEFAULT_TZ = "Europe/Lisbon";
 const MAX_EVENTS = 5000;
-const MAX_STEPS = 20000;
+const MAX_STEPS = 20000; // passos por evento
+const MAX_TOTAL_STEPS = 200000; // passos para o ficheiro todo
+const MAX_VEVENTS = 20000;
+const BUCKET = 900000; // 15 min: as mudanças de hora caem sempre em fronteiras de 15 min
 const DAY = 86400000;
 const DOW = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 
@@ -33,11 +36,24 @@ function safeTz(tz) {
   if (!tz) return DEFAULT_TZ;
   try { formatter(tz); return tz; } catch { return DEFAULT_TZ; }
 }
-/** Desvio (ms) da zona no instante `utcMs`, medido com Intl (independe do TZ da máquina). */
+const offCache = new Map();
+/** Desvio (ms) da zona no instante `utcMs`, medido com Intl (independe do TZ da máquina).
+ *  Nunca lança: devolve NaN se o instante for inválido. */
 function offsetAt(tz, utcMs) {
-  const o = {};
-  for (const p of formatter(tz).formatToParts(new Date(utcMs))) o[p.type] = +p.value;
-  return mk(o.year, o.month, o.day, o.hour, o.minute, o.second) - Math.floor(utcMs / 1000) * 1000;
+  if (!Number.isFinite(utcMs) || Math.abs(utcMs) > 8.64e15) return NaN;
+  const b = Math.floor(utcMs / BUCKET);
+  const key = `${tz}|${b}`;
+  let v = offCache.get(key);
+  if (v !== undefined) return v;
+  try {
+    const at = b * BUCKET;
+    const o = {};
+    for (const p of formatter(tz).formatToParts(new Date(at))) o[p.type] = +p.value;
+    v = mk(o.year, o.month, o.day, o.hour, o.minute, o.second) - Math.floor(at / 1000) * 1000;
+  } catch { v = NaN; }
+  if (offCache.size > 50000) offCache.clear();
+  offCache.set(key, v);
+  return v;
 }
 function mk(y, mo, d, h = 0, mi = 0, s = 0) {
   const t = new Date(0);
@@ -49,12 +65,17 @@ function mk(y, mo, d, h = 0, mi = 0, s = 0) {
 function wallToUtc(wallMs, tz) {
   let utc = wallMs - offsetAt(tz, wallMs);
   utc = wallMs - offsetAt(tz, utc);
-  return utc;
+  return Number.isFinite(utc) ? utc : NaN;
 }
 const iso = (ms) => (Number.isFinite(ms) && Math.abs(ms) < 8.64e15 ? new Date(ms).toISOString() : null);
-const dateStr = (ms) => new Date(ms).toISOString().slice(0, 10);
+const dateStr = (ms) => iso(ms)?.slice(0, 10) ?? null;
 
-export function parseIcs(text, { now = new Date() } = {}) {
+export function parseIcs(text, opts = {}) {
+  try { return parse(text, opts?.now instanceof Date && !Number.isNaN(opts.now.getTime()) ? opts.now : new Date()); }
+  catch { return []; }
+}
+
+function parse(text, now) {
   if (typeof text !== "string" || !text) return [];
   const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\n[ \t]/g, "").split("\n");
   const unescape = (s) => s.replace(/\\([nN,;\\])/g, (_, c) => (c === "n" || c === "N" ? "\n" : c));
@@ -66,7 +87,7 @@ export function parseIcs(text, { now = new Date() } = {}) {
   let props = null;
   for (const line of lines) {
     if (line === "BEGIN:VEVENT") { props = {}; continue; }
-    if (line === "END:VEVENT") { if (props) raw.push(props); props = null; continue; }
+    if (line === "END:VEVENT") { if (props && raw.length < MAX_VEVENTS) raw.push(props); props = null; continue; }
     const i = line.indexOf(":");
     if (i < 1) continue;
     const [nameRaw, ...paramParts] = line.slice(0, i).split(";");
@@ -133,24 +154,31 @@ export function parseIcs(text, { now = new Date() } = {}) {
   }
 
   const events = [];
+  const budget = { steps: MAX_TOTAL_STEPS };
+  const lo = winStart - 2 * DAY;
+  const hi = winEnd + 2 * DAY;
   for (const p of raw) {
+    try { handle(p); } catch { /* um evento mau não estraga o resto */ }
+  }
+  events.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  return events.slice(0, MAX_EVENTS);
+
+  function handle(p) {
     const status = (first(p, "STATUS") || "").trim().toUpperCase();
-    if (status === "CANCELLED") continue;
+    if (status === "CANCELLED") return;
     const start = dt(p, "DTSTART");
-    if (!start || iso(start.utc) === null) continue;
+    if (!start || !Number.isFinite(start.utc) || outOf(start) === null) return;
     const endD = dt(p, "DTEND");
     const base = describe(p);
     const rruleText = first(p, "RRULE");
-    const isOverride = !!p["RECURRENCE-ID"];
-
-    if (!rruleText || isOverride) {
-      events.push({
-        ...base, start: outOf(start), end: endD ? outOf(endD) : null, allDay: start.allDay,
-      });
-      continue;
-    }
+    const single = () => events.push({
+      ...base, start: outOf(start), end: endD && outOf(endD), allDay: start.allDay,
+    });
+    if (!rruleText || p["RECURRENCE-ID"]) return void single();
 
     const rule = parseRule(rruleText);
+    if (!["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].includes(rule.FREQ)) return void single();
+    if (budget.steps <= 0 || events.length >= MAX_EVENTS) return;
     const durWall = endD ? endD.wall - start.wall : null;
     const durUtc = endD ? endD.utc - start.utc : null;
     const excluded = new Set();
@@ -160,66 +188,90 @@ export function parseIcs(text, { now = new Date() } = {}) {
         if (d) excluded.add(d.utc);
       }
     }
-    const interval = Math.max(1, parseInt(rule.INTERVAL, 10) || 1);
+    const interval = Math.min(1000, Math.max(1, parseInt(rule.INTERVAL, 10) || 1));
     const count = parseInt(rule.COUNT, 10) > 0 ? parseInt(rule.COUNT, 10) : Infinity;
-    const until = rule.UNTIL ? parseDt(rule.UNTIL, {}) : null;
+    let untilUtc = Infinity;
+    if (rule.UNTIL) {
+      const u = parseDt(rule.UNTIL, {});
+      if (u) untilUtc = u.allDay && !start.allDay ? wallToUtc(u.wall + DAY - 1, start.tz) : u.utc;
+      if (!Number.isFinite(untilUtc) && u) untilUtc = u.utc;
+    }
     const sd = new Date(start.wall);
     const sy = sd.getUTCFullYear(), sm = sd.getUTCMonth(), sday = sd.getUTCDate();
-    const timeOfDay = start.wall - Math.floor(start.wall / DAY) * DAY;
-    const days = rule.FREQ === "WEEKLY"
-      ? (rule.BYDAY ? rule.BYDAY.split(",").map((d) => DOW[d.slice(-2).toUpperCase()]).filter((n) => n !== undefined) : [sd.getUTCDay()])
-          .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
-      : null;
-    const freqs = ["DAILY", "WEEKLY", "MONTHLY", "YEARLY"];
+    const midnight = Math.floor(start.wall / DAY) * DAY;
+    const timeOfDay = start.wall - midnight;
+    let days = null;
+    if (rule.FREQ === "WEEKLY") {
+      const set = new Set();
+      for (const d of (rule.BYDAY || "").split(",")) {
+        const k = d.trim().toUpperCase();
+        if (k in DOW) set.add(DOW[k]);
+      }
+      if (!set.size) set.add(sd.getUTCDay());
+      days = [...set].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+    }
+    const monday = midnight - ((sd.getUTCDay() + 6) % 7) * DAY;
 
     /** Candidatos (hora de parede) do período n. */
     const candidates = (n) => {
       switch (rule.FREQ) {
         case "DAILY": return [start.wall + n * interval * DAY];
-        case "WEEKLY": {
-          const monday = Math.floor(start.wall / DAY) * DAY - ((sd.getUTCDay() + 6) % 7) * DAY;
-          return days.map((d) => monday + (n * interval * 7 + ((d + 6) % 7)) * DAY + timeOfDay);
-        }
+        case "WEEKLY": return days.map((d) => monday + (n * interval * 7 + ((d + 6) % 7)) * DAY + timeOfDay);
         case "MONTHLY": {
           const total = sm + n * interval;
           const y = sy + Math.floor(total / 12), mo = ((total % 12) + 12) % 12;
           const w = mk(y, mo + 1, sday, 0, 0, 0);
-          return new Date(w).getUTCMonth() === mo ? [w + timeOfDay] : [];
+          return Number.isFinite(w) && new Date(w).getUTCMonth() === mo ? [w + timeOfDay] : [];
         }
         default: {
-          const y = sy + n * interval;
-          const w = mk(y, sm + 1, sday, 0, 0, 0);
-          return new Date(w).getUTCMonth() === sm ? [w + timeOfDay] : [];
+          const w = mk(sy + n * interval, sm + 1, sday, 0, 0, 0);
+          return Number.isFinite(w) && new Date(w).getUTCMonth() === sm ? [w + timeOfDay] : [];
         }
       }
     };
 
-    if (!freqs.includes(rule.FREQ)) {
-      events.push({ ...base, start: outOf(start), end: endD ? outOf(endD) : null, allDay: start.allDay });
-      continue;
-    }
-
+    // Avança aritmeticamente até perto da janela (sem Intl), contando as ocorrências saltadas.
+    let skipN = 0;
     let emitted = 0;
+    if (lo > start.wall) {
+      const ld = new Date(lo);
+      if (rule.FREQ === "DAILY") {
+        skipN = Math.floor((lo - start.wall) / (interval * DAY));
+        emitted = skipN;
+      } else if (rule.FREQ === "WEEKLY") {
+        skipN = Math.floor((lo - 7 * DAY - monday) / (interval * 7 * DAY));
+        if (skipN > 0) emitted = skipN * days.length - candidates(0).filter((w) => w < start.wall).length;
+      } else if (count === Infinity || sday <= 28) {
+        const step = rule.FREQ === "MONTHLY"
+          ? (ld.getUTCFullYear() - sy) * 12 + (ld.getUTCMonth() - sm)
+          : ld.getUTCFullYear() - sy;
+        skipN = Math.floor(step / interval) - 1;
+        emitted = skipN;
+      }
+      if (skipN < 0) { skipN = 0; emitted = 0; }
+    }
+    if (emitted >= count) return;
+
     let done = false;
-    for (let n = 0; n < MAX_STEPS && !done; n++) {
+    for (let n = skipN; n - skipN < MAX_STEPS && !done; n++) {
+      if (--budget.steps < 0) break;
       for (const wall of candidates(n)) {
+        if (!Number.isFinite(wall) || Math.abs(wall) > 8.64e15 || wall > hi) { done = true; break; }
         if (wall < start.wall) continue;
-        const utc = start.allDay ? wall : wallToUtc(wall, start.tz);
-        if (until && utc > until.utc) { done = true; break; }
-        if (utc > winEnd) { done = true; break; }
         if (emitted >= count) { done = true; break; }
         emitted++;
+        if (wall < lo) continue;
+        const utc = start.allDay ? wall : wallToUtc(wall, start.tz);
+        if (!Number.isFinite(utc)) continue;
+        if (utc > untilUtc || utc > winEnd) { done = true; break; }
         if (utc < winStart || excluded.has(utc) || overridden.has(`${base.uid}|${utc}`)) continue;
         const inst = { wall, utc, allDay: start.allDay };
-        let end = null;
-        if (endD) {
-          end = start.allDay ? dateStr(wall + durWall) : iso(utc + durUtc);
-        }
-        events.push({ ...base, uid: `${base.uid}#${outOf(inst)}`, start: outOf(inst), end, allDay: start.allDay });
-        if (events.length >= MAX_EVENTS * 2) done = true;
+        const startOut = outOf(inst);
+        if (startOut === null) continue;
+        const end = endD ? (start.allDay ? dateStr(wall + durWall) : iso(utc + durUtc)) : null;
+        events.push({ ...base, uid: `${base.uid}#${startOut}`, start: startOut, end, allDay: start.allDay });
+        if (events.length >= MAX_EVENTS) done = true;
       }
     }
   }
-  events.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
-  return events.slice(0, MAX_EVENTS);
 }
