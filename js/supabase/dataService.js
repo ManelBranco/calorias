@@ -6,6 +6,7 @@
 import { supabase } from "./supabaseClient.js";
 import { readJSON, writeJSON } from "../storage.js";
 import { profileToRow, entryToRow, listToRow, listItemToRow, settingsToRow } from "./mappers.js";
+import { carToRow, refuelToRow, expenseToRow } from "../car/carModel.js";
 import { remapQueue } from "../sync/outbox.js";
 
 const OUTBOX_KEY = "calorias-orcamento-outbox-v1";
@@ -85,6 +86,9 @@ export const UPSERT_CONFLICT = {
   agenda_entries: "id",
   lists: "id",
   list_items: "id",
+  cars: "id",
+  car_refuels: "id",
+  car_expenses: "id",
 };
 
 async function applyMutation(mutation) {
@@ -116,7 +120,7 @@ async function sendQueue(userId) {
       await applyMutation(mutation);
     } catch (err) {
       if (isTransientError(err)) break; // Para aqui e mantém a ordem para a próxima tentativa.
-      console.warn("Mutação rejeitada pelo Supabase e descartada:", mutation, err);
+      console.warn("Mutação rejeitada pelo Supabase e descartada:", mutation.table, mutation.operation, err?.code || err?.message);
     }
     sent++;
   }
@@ -217,10 +221,36 @@ export function syncSettingsUpsert(settings, userId) {
   enqueueMutation(userId, "user_settings", "upsert", { ...settingsToRow(settings, userId), updated_at: new Date().toISOString() });
 }
 
+// Carro. As três tabelas têm updated_at. Os abastecimentos e despesas caem em
+// cascata no servidor quando o carro é apagado.
+export function syncCarUpsert(car, userId) {
+  enqueueMutation(userId, "cars", "upsert", { ...carToRow(car, userId), updated_at: new Date().toISOString() });
+}
+
+export function syncCarDelete(id, userId) {
+  enqueueMutation(userId, "cars", "delete", { id });
+}
+
+export function syncRefuelUpsert(refuel, userId) {
+  enqueueMutation(userId, "car_refuels", "upsert", { ...refuelToRow(refuel, userId), updated_at: new Date().toISOString() });
+}
+
+export function syncRefuelDelete(id, userId) {
+  enqueueMutation(userId, "car_refuels", "delete", { id });
+}
+
+export function syncExpenseUpsert(expense, userId) {
+  enqueueMutation(userId, "car_expenses", "upsert", { ...expenseToRow(expense, userId), updated_at: new Date().toISOString() });
+}
+
+export function syncExpenseDelete(id, userId) {
+  enqueueMutation(userId, "car_expenses", "delete", { id });
+}
+
 // ---------- Leitura inicial (usada uma vez no arranque, online) ----------
 
 export async function fetchRemoteState(userId) {
-  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings] = await Promise.all([
+  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses] = await Promise.all([
     supabase.from("items").select("*").eq("user_id", userId),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("weight_history").select("*").eq("user_id", userId),
@@ -228,9 +258,13 @@ export async function fetchRemoteState(userId) {
     supabase.from("lists").select("*").eq("user_id", userId),
     supabase.from("list_items").select("*").eq("user_id", userId),
     supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
+    supabase.from("cars").select("*").eq("user_id", userId),
+    supabase.from("car_refuels").select("*").eq("user_id", userId),
+    supabase.from("car_expenses").select("*").eq("user_id", userId),
   ]);
   const error = items.error || profile.error || weightHistory.error
-    || agendaEntries.error || lists.error || listItems.error || settings.error;
+    || agendaEntries.error || lists.error || listItems.error || settings.error
+    || cars.error || refuels.error || expenses.error;
   if (error) throw error;
   return {
     items: items.data,
@@ -240,5 +274,8 @@ export async function fetchRemoteState(userId) {
     lists: lists.data,
     listItems: listItems.data,
     settings: settings.data,
+    cars: cars.data,
+    refuels: refuels.data,
+    expenses: expenses.data,
   };
 }

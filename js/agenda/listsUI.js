@@ -5,7 +5,7 @@
 import { state, onChange } from "../state.js";
 import {
   addList, renameList, removeList, restoreList,
-  addListItem, toggleListItem, removeListItem, clearDoneItems, restoreListItems,
+  addListItem, toggleListItem, removeListItem, setListItemDue, clearDoneItems, restoreListItems,
 } from "./agendaState.js";
 import { showToast } from "../utils.js";
 
@@ -16,6 +16,8 @@ let root = null;
 let openListId = null;
 let renamingId = null;
 let creating = false;
+// Editor do dia/hora de um item: { id, date, time } (rascunho que sobrevive a re-renders).
+let dueEditing = null;
 // Mensagens de erro de validação por campo ("new", "rename", ou id da lista).
 const errors = new Map();
 
@@ -132,6 +134,87 @@ function handleCreate(input) {
   render();
 }
 
+function dueLabel(item) {
+  if (!item.dueDate) return "";
+  const [y, m, d] = item.dueDate.split("-").map(Number);
+  const weekday = new Date(y, m - 1, d).toLocaleDateString("pt-PT", { weekday: "long" }).slice(0, 3).toLowerCase();
+  const day = `${weekday} ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
+  return item.dueTime ? `${day} ${item.dueTime}` : day;
+}
+
+function openDueEditor(item) {
+  if (dueEditing?.id === item.id) {
+    dueEditing = null; errors.delete(`due:${item.id}`);
+    pendingFocus = `due-btn:${item.id}`;
+  } else {
+    dueEditing = { id: item.id, date: item.dueDate || "", time: item.dueTime || "" };
+    errors.delete(`due:${item.id}`);
+    pendingFocus = `due-date:${item.id}`;
+  }
+  render();
+}
+
+function saveDue(item) {
+  const { date, time } = dueEditing;
+  const key = `due:${item.id}`;
+  if (time && !date) {
+    errors.set(key, "Escolhe primeiro o dia.");
+    pendingFocus = `due-date:${item.id}`;
+    return render();
+  }
+  errors.delete(key);
+  if (tryMutate(key, () => setListItemDue(item.id, { dueDate: date || null, dueTime: time || null })) === undefined) {
+    pendingFocus = `due-date:${item.id}`;
+    return render();
+  }
+  dueEditing = null;
+  pendingFocus = `due-btn:${item.id}`;
+  render();
+}
+
+function clearDue(item) {
+  errors.delete(`due:${item.id}`);
+  setListItemDue(item.id, { dueDate: null, dueTime: null });
+  dueEditing = null;
+  pendingFocus = `due-btn:${item.id}`;
+  render();
+}
+
+function buildDueEditor(item) {
+  const form = el("form", "list-due-editor");
+  const date = document.createElement("input");
+  date.type = "date";
+  date.value = dueEditing.date;
+  date.setAttribute("aria-label", `Dia de "${item.text}"`);
+  keyed(date, `due-date:${item.id}`);
+  const time = document.createElement("input");
+  time.type = "time";
+  time.value = dueEditing.time;
+  time.setAttribute("aria-label", `Hora de "${item.text}"`);
+  keyed(time, `due-time:${item.id}`);
+  const err = errors.get(`due:${item.id}`);
+  if (err) (dueEditing.time && !dueEditing.date ? date : form).setAttribute("aria-invalid", "true");
+  date.addEventListener("input", () => { dueEditing.date = date.value; clearDueError(item, form, date); });
+  time.addEventListener("input", () => { dueEditing.time = time.value; clearDueError(item, form, date); });
+  const save = el("button", "secondary-button", "Guardar");
+  save.type = "submit";
+  form.append(date, time, save, keyed(button("Tirar data", "text-button", () => clearDue(item)), `due-clear:${item.id}`));
+  form.addEventListener("submit", e => { e.preventDefault(); saveDue(item); });
+  const line = errorLine(`due:${item.id}`);
+  line.style.flexBasis = "100%";
+  form.append(line);
+  return form;
+}
+
+function clearDueError(item, form, date) {
+  const key = `due:${item.id}`;
+  if (!errors.has(key)) return;
+  errors.delete(key);
+  date.removeAttribute("aria-invalid");
+  const line = form.querySelector(`[data-err="${CSS.escape(key)}"]`);
+  if (line) line.textContent = "";
+}
+
 // ---------- Render ----------
 
 function buildItem(item) {
@@ -142,9 +225,15 @@ function buildItem(item) {
   box.checked = item.done;
   keyed(box, `check:${item.id}`);
   box.addEventListener("change", () => toggleListItem(item.id));
-  label.append(box, el("span", "list-item-text", item.text));
+  const textCol = el("span", "list-item-col");
+  textCol.append(el("span", "list-item-text", item.text));
+  if (item.dueDate) textCol.append(el("span", "list-item-due", dueLabel(item)));
+  label.append(box, textCol);
+  const dueBtn = keyed(button("🕒", "icon-button list-item-due-btn", () => openDueEditor(item), `Data de "${item.text}"`), `due-btn:${item.id}`);
+  dueBtn.setAttribute("aria-expanded", String(dueEditing?.id === item.id));
   const del = keyed(button("✕", "icon-button list-item-delete", () => removeListItem(item.id), `Apagar "${item.text}"`), `del:${item.id}`);
-  li.append(label, del);
+  li.append(label, dueBtn, del);
+  if (dueEditing?.id === item.id) li.append(buildDueEditor(item));
   return li;
 }
 
@@ -274,8 +363,8 @@ function buildNewList() {
 // Onde pôr o foco se o controlo focado desaparecer (item apagado, "Limpar marcados"...).
 function fallbackKeys(activeKey) {
   const [role, id] = activeKey.split(/:(.+)/);
-  const keys = [];
-  if (role === "check" || role === "del") {
+  const keys = role.startsWith("due-") ? [`due-btn:${id}`] : [];
+  if (role === "check" || role === "del" || role.startsWith("due-")) {
     const li = root.querySelector(`[data-key="${CSS.escape(activeKey)}"]`)?.closest("li");
     const neighbour = li?.nextElementSibling || li?.previousElementSibling;
     const box = neighbour?.querySelector("input[type=checkbox]");

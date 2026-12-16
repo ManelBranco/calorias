@@ -1509,7 +1509,7 @@ html, body { overflow-x: hidden; }
 .agenda-settings [aria-invalid="true"] { outline: 2px solid var(--danger); }
 
 /* --- Agenda: calendário --- */
-.bottom-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 .agenda-heading {
   display: flex;
@@ -1521,6 +1521,32 @@ html, body { overflow-x: hidden; }
 
 .calendar-card { padding: 16px; overflow: hidden; }
 .timetable-note { margin: 0 0 8px; color: var(--muted); font-size: 0.88rem; }
+
+.calendar-layers { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.calendar-layers button {
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.calendar-layers button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+#agendaCalendar .li-event { --fc-event-bg-color: #0f8a8a; --fc-event-border-color: #0f8a8a; }
+#agendaCalendar .li-done { opacity: 0.65; }
+#agendaCalendar .li-done .fc-event-title { text-decoration: line-through; }
+#agendaCalendar .car-event { --fc-event-bg-color: #b35c00; --fc-event-border-color: #b35c00; }
+#agendaCalendar .car-reminder { --fc-event-bg-color: #8a2d2d; --fc-event-border-color: #8a2d2d; }
+
+.list-item-col { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.list-item-due { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.list-due-editor { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0 8px 30px; }
+.list-due-editor input { min-height: 38px; }
 
 #agendaCalendar {
   --fc-border-color: var(--border);
@@ -1631,6 +1657,7 @@ html, body { overflow-x: hidden; }
 .list-items { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .list-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 4px 4px 4px 10px;
@@ -1642,7 +1669,8 @@ html, body { overflow-x: hidden; }
 .list-item-label input { width: 20px; height: 20px; flex: none; min-height: 0; padding: 0; }
 .list-item-text { min-width: 0; overflow-wrap: anywhere; }
 .list-item.done .list-item-text { color: var(--muted); text-decoration: line-through; }
-.list-item-delete { width: 40px; height: 40px; flex: none; border-radius: 10px; box-shadow: none; color: var(--muted); }
+.list-item-delete,
+.list-item-due-btn { width: 40px; height: 40px; flex: none; border-radius: 10px; box-shadow: none; color: var(--muted); }
 .list-add-form { display: flex; gap: 8px; align-items: center; }
 .list-add-form input { flex: 1; min-width: 0; }
 .list-add-form input[aria-invalid="true"] { border-color: var(--danger); }
@@ -1655,3 +1683,160 @@ html, body { overflow-x: hidden; }
 .sleep-card { padding: 14px 16px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .sleep-card .sleep-text { margin: 0; font-weight: 600; }
 .sleep-card .sleep-first { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+/* --- Carro --- */
+#carView { max-width: 640px; margin-inline: auto; }
+.car-muted { margin: 0; color: var(--muted); }
+.car-empty { display: grid; gap: 12px; justify-items: start; }
+.car-empty h2 { margin: 0; }
+
+.car-hero {
+  position: relative;
+  height: 250px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft) center / cover no-repeat;
+  box-shadow: var(--shadow);
+  color: #fff;
+}
+.car-hero-art { position: absolute; inset: 0; width: 55%; margin: auto; color: var(--border); }
+.car-hero.has-photo .car-hero-art { display: none; }
+.car-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 110px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.62), transparent);
+  pointer-events: none;
+}
+.car-hero-top {
+  position: absolute;
+  top: 12px; left: 12px; right: 12px;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.car-hero-title {
+  position: absolute;
+  left: 16px; right: 12px; bottom: 12px;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.car-hero-text { min-width: 0; }
+.car-hero-title h2 { margin: 0; font-size: 1.4rem; line-height: 1.2; overflow-wrap: anywhere; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+.car-hero-title p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.92; }
+.car-hero-title p:empty { display: none; }
+.car-pill {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #102033;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.car-hero:not(.has-photo) .car-hero-title { color: var(--text); }
+.car-hero:not(.has-photo)::after { display: none; }
+.car-hero:not(.has-photo) .car-hero-title h2 { text-shadow: none; }
+.car-hero:not(.has-photo) .car-pill { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+
+.car-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.car-stat { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface-soft); }
+.car-stat small { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.car-stat strong { font-size: 1.3rem; overflow-wrap: anywhere; }
+.car-stat strong span { color: var(--muted); font-size: 0.75rem; font-weight: 700; }
+
+.car-section { margin-bottom: 18px; }
+.car-section-title { margin: 0 0 8px; color: var(--muted); font-size: 0.82rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.car-rows { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); overflow: hidden; }
+.car-rows-empty { display: grid; gap: 10px; justify-items: start; padding: 14px; }
+.car-rows > li + li { border-top: 1px solid var(--border); }
+.car-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; font-weight: 700; }
+.car-row.warn { color: var(--danger); }
+.car-row-main { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.car-row-side { color: var(--muted); font-size: 0.9rem; text-align: right; white-space: nowrap; }
+.car-row-button { width: 100%; min-height: 48px; border: 0; background: transparent; color: var(--text); text-align: left; font: inherit; font-weight: 700; }
+.car-row-button:hover { background: var(--surface-soft); }
+.car-tag { padding: 2px 8px; border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 0.75rem; font-weight: 800; }
+.car-link { color: var(--primary); font-size: 0.85rem; font-weight: 800; white-space: nowrap; }
+.car-more { width: 100%; margin-top: 6px; }
+.car-cta { margin-top: 4px; margin-bottom: 8px; min-height: 52px; }
+
+/* Janelas do carro */
+.car-modal .car-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.car-warning { margin: 0; color: var(--amber); font-size: 0.9rem; font-weight: 700; }
+.car-warning:empty { display: none; }
+.car-price { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.car-price a { color: var(--primary); font-weight: 800; }
+.refuel-modal .car-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.car-switch-list { display: grid; gap: 8px; margin: 12px 0; padding: 0; list-style: none; }
+.car-switch-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: var(--text);
+  font: inherit; font-weight: 800; text-align: left;
+}
+.car-switch-item.active { border-color: var(--primary); background: var(--surface-soft); }
+.car-switch-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.car-switch-plate { color: var(--muted); font-size: 0.85rem; }
+.car-switch-check { width: 1.2em; color: var(--primary); text-align: center; }
+.car-photo-preview { position: relative; line-height: 0; border-radius: var(--radius-small); overflow: hidden; cursor: crosshair; touch-action: manipulation; }
+.car-photo-preview[hidden] { display: none; }
+.car-photo-preview img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.car-photo-dot {
+  position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  border: 3px solid #fff; background: rgba(16, 67, 175, 0.55); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); pointer-events: none;
+}
+.car-photo-blur {
+  position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border: 2px dashed #fff; background: rgba(255, 255, 255, 0.28); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); pointer-events: none;
+}
+.car-photo-blur[hidden], #carPhotoTools[hidden] { display: none; }
+#carPhotoTools { display: grid; gap: 12px; }
+.car-photo-modal input[type="range"] { min-height: 32px; padding: 0; }
+
+@media (max-width: 540px) {
+  .car-hero { height: 230px; }
+  .car-hero-title h2 { font-size: 1.25rem; }
+  .bottom-nav { gap: 4px; padding: 6px; }
+  .nav-item { flex-direction: column; gap: 2px; min-height: 52px; padding: 0 2px; font-size: 0.72rem; white-space: nowrap; border-radius: 18px; }
+  .car-row { padding: 12px; }
+  .car-row-side { white-space: normal; }
+}
+
+/* Carro: acertos de legibilidade */
+.car-hero.has-photo .car-hero-title,
+.car-hero.has-photo .car-hero-title h2,
+.car-hero.has-photo .car-hero-title p { color: #fff; }
+.car-hero.has-photo .car-hero-title p { opacity: 1; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.car-row-main { flex-wrap: nowrap; align-items: flex-start; flex: 1; }
+.car-row-icon { flex: none; }
+.car-row-text { min-width: 0; overflow-wrap: anywhere; }
+.car-row > .car-link { flex: none; align-self: flex-start; }
+.car-refuel-when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.car-nowrap { white-space: nowrap; }
+.car-row-side { display: grid; justify-items: end; gap: 2px; white-space: normal; flex: none; }
+.car-row-side strong { color: var(--text); }
+@media (max-width: 540px) {
+  .car-row:has(.car-link) { flex-wrap: wrap; }
+  .car-row:has(.car-link) .car-row-main { flex-basis: 100%; }
+  .car-row:has(.car-link) .car-link { margin-left: 28px; }
+}
+
+/* --- Carro: viagem e gráficos --- */
+.car-trip { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); }
+.car-trip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.car-trip-grid label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.car-trip-result { margin: 0; font-size: 1.1rem; font-weight: 800; overflow-wrap: anywhere; }
+.car-chart { margin-top: 0; margin-bottom: 12px; }
+.car-chart-title { margin: 0 0 8px; font-size: 0.95rem; }
+.car-chart-canvas { position: relative; height: 220px; }
+.car-chart-canvas[hidden], .car-chart[hidden], .car-trip .car-warning[hidden] { display: none; }

@@ -2,7 +2,7 @@ process.env.TZ = "Europe/Lisbon";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { mergeCollection, reconcileDefaultLists, mergeSettings } = await import("../js/sync/merge.js");
+const { mergeCollection, reconcileDefaultLists, mergeSettings, mergeCarData } = await import("../js/sync/merge.js");
 
 test("mergeCollection ownerIsNull: local não remoto é enviado e fica no merge", () => {
   const remote = [{ id: "a", v: "r" }];
@@ -110,4 +110,45 @@ test("mergeSettings: pending mantém local; flag é OR; remoto nulo → local", 
   const n = mergeSettings({ remote: null, local, ownerIsNull: true, pending: false });
   assert.deepEqual(n, local);
   assert.notEqual(n, local);
+});
+
+const noPending = () => ({ cars: new Set(), refuels: new Set(), expenses: new Set() });
+const emptyRemote = () => ({ cars: [], refuels: [], expenses: [] });
+
+test("mergeCarData ownerIsNull: carro e abastecimento locais vão para a fila", () => {
+  const local = { cars: [{ id: "c1" }], refuels: [{ id: "r1", carId: "c1" }], expenses: [] };
+  const out = mergeCarData({ remote: emptyRemote(), local, ownerIsNull: true, pending: noPending() });
+  assert.deepEqual(out.cars, [{ id: "c1" }]);
+  assert.deepEqual(out.refuels, [{ id: "r1", carId: "c1" }]);
+  assert.deepEqual(out.toUpload.cars, [{ id: "c1" }]);
+  assert.deepEqual(out.toUpload.refuels, [{ id: "r1", carId: "c1" }]);
+  assert.deepEqual(out.toUpload.expenses, []);
+});
+
+test("mergeCarData mesma conta: carro apagado noutro dispositivo descarta filhos", () => {
+  const local = {
+    cars: [{ id: "c1" }],
+    refuels: [{ id: "r1", carId: "c1" }],
+    expenses: [{ id: "e1", carId: "c1" }],
+  };
+  const out = mergeCarData({ remote: emptyRemote(), local, ownerIsNull: false, pending: noPending() });
+  assert.deepEqual(out.cars, []);
+  assert.deepEqual(out.refuels, []);
+  assert.deepEqual(out.expenses, []);
+  assert.deepEqual(out.toUpload, { cars: [], refuels: [], expenses: [] });
+});
+
+test("mergeCarData mesma conta: abastecimento pendente de carro remoto fica", () => {
+  const remote = { cars: [{ id: "c1" }], refuels: [], expenses: [] };
+  const local = { cars: [{ id: "c1" }], refuels: [{ id: "r2", carId: "c1" }], expenses: [] };
+  const pending = { ...noPending(), refuels: new Set(["r2"]) };
+  const out = mergeCarData({ remote, local, ownerIsNull: false, pending });
+  assert.deepEqual(out.refuels, [{ id: "r2", carId: "c1" }]);
+});
+
+test("mergeCarData ownerIsNull: filhos de carro inexistente não sobem", () => {
+  const local = { cars: [], refuels: [{ id: "r1", carId: "x" }], expenses: [{ id: "e1", carId: "x" }] };
+  const out = mergeCarData({ remote: emptyRemote(), local, ownerIsNull: true, pending: noPending() });
+  assert.deepEqual(out.toUpload, { cars: [], refuels: [], expenses: [] });
+  assert.deepEqual(out.refuels, []);
 });

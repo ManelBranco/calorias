@@ -4,6 +4,13 @@ export const decimalFormatter = new Intl.NumberFormat("pt-PT", { maximumFraction
 
 let toastTimeout;
 let toastAction = null;
+let toastClose = null;
+
+function endToastClose() {
+  const fn = toastClose;
+  toastClose = null;
+  if (fn) fn();
+}
 
 export function parseDecimal(value, fallback = 0) {
   const normalized = String(value ?? "").trim().replace(/\s/g, "").replace(",", ".");
@@ -74,15 +81,19 @@ function hideToast() {
   clearTimeout(toastTimeout);
   toastAction = null;
   toast?.classList.remove("show");
+  endToastClose();
 }
 
 // options.actionLabel + options.onAction mostram um botão (ex.: "Anular").
+// options.onClose corre quando o toast termina sem a ação (expira, é substituído ou fechado).
 export function showToast(message, options = {}) {
   const toast = document.querySelector("#toast");
   if (!toast) return;
   clearTimeout(toastTimeout);
+  endToastClose(); // um toast novo termina o anterior sem ação
   toast.textContent = message;
   toastAction = null;
+  toastClose = typeof options.onClose === "function" ? options.onClose : null;
 
   if (options.actionLabel && typeof options.onAction === "function") {
     toastAction = options.onAction;
@@ -101,6 +112,7 @@ export function initToast() {
   const toast = document.querySelector("#toast");
   toast?.addEventListener("click", e => {
     const action = e.target.closest(".toast-action") ? toastAction : null;
+    if (action) toastClose = null; // "Anular": não executa o onClose
     hideToast();
     if (action) action();
   });

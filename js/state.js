@@ -10,6 +10,8 @@ import {
 } from "./supabase/dataService.js";
 import { rowToProfile } from "./supabase/mappers.js";
 import { mergeRemoteAgenda } from "./agenda/agendaState.js";
+import { mergeRemoteCar } from "./car/carState.js";
+import { normalizeCar, normalizeRefuel, normalizeExpense } from "./car/carModel.js";
 
 export const ACTIVITY_LEVELS = {
   sedentary: { label: "Sedentário", description: "Pouco ou nenhum exercício", multiplier: 1.2 },
@@ -49,6 +51,9 @@ export const PROFILE_LIMITS = {
 export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: null, defaultListsCreated: false, hasTimetable: false };
 export const SETTINGS_LIMITS = { sleepMinutes: { min: 240, max: 720, step: 15 }, prepMinutes: { min: 0, max: 240, step: 1 } };
 
+// Camadas do calendário (só locais, nunca vão para a fila).
+export const DEFAULT_LAYERS = { timetable: true, entries: true, lists: true, car: true };
+
 function emptyAgenda() {
   return {
     entries: [],
@@ -56,7 +61,13 @@ function emptyAgenda() {
     listItems: [],
     settings: { ...DEFAULT_SETTINGS },
     timetable: { events: [], fetchedAt: null },
+    layers: { ...DEFAULT_LAYERS },
   };
+}
+
+function emptyCar() {
+  // activeCarId é só local: nunca vai para a fila.
+  return { cars: [], refuels: [], expenses: [], activeCarId: null };
 }
 
 const DEFAULT_PROFILE = { gender: "male", age: 30, weight: 78, height: 178, activity: "moderate", goal: "maintain", macroPlan: "moderate" };
@@ -74,6 +85,7 @@ function emptyState(theme) {
     // Conta Supabase a que estes dados locais pertencem (null = nunca sincronizados).
     ownerId: null,
     agenda: emptyAgenda(),
+    car: emptyCar(),
   };
 }
 
@@ -217,16 +229,27 @@ export function normalizeList(raw) {
   };
 }
 
+function validDueDate(value) {
+  if (typeof value !== "string" || !DATE_RE.test(value.slice(0, 10))) return null;
+  const date = value.slice(0, 10);
+  const [y, m, d] = date.split("-").map(Number);
+  const probe = new Date(y, m - 1, d);
+  return probe.getFullYear() === y && probe.getMonth() === m - 1 && probe.getDate() === d ? date : null;
+}
+
 export function normalizeListItem(raw) {
   if (!raw || typeof raw !== "object") return null;
   const text = cleanText(raw.text, 200);
   const listId = asId(raw.listId);
   if (!text || !listId) return null;
+  const dueDate = validDueDate(raw.dueDate);
   return {
     id: asId(raw.id) || createId(),
     listId, text,
     done: !!raw.done,
     position: Number.isInteger(Number(raw.position)) ? Number(raw.position) : 0,
+    dueDate,
+    dueTime: dueDate ? asTime(raw.dueTime) : null,
   };
 }
 
@@ -249,6 +272,11 @@ export function normalizeSettings(raw) {
 
 const validArray = (raw, normalize) => (Array.isArray(raw) ? raw.map(normalize).filter(Boolean) : []);
 
+function validateLayers(raw) {
+  const l = raw && typeof raw === "object" ? raw : {};
+  return Object.fromEntries(Object.keys(DEFAULT_LAYERS).map(k => [k, typeof l[k] === "boolean" ? l[k] : DEFAULT_LAYERS[k]]));
+}
+
 function validateAgenda(raw) {
   const a = raw && typeof raw === "object" ? raw : {};
   const lists = validArray(a.lists, normalizeList);
@@ -264,6 +292,20 @@ function validateAgenda(raw) {
       events: Array.isArray(timetable.events) ? timetable.events.filter(e => e && typeof e === "object") : [],
       fetchedAt: typeof timetable.fetchedAt === "string" ? timetable.fetchedAt : null,
     },
+    layers: validateLayers(a.layers),
+  };
+}
+
+function validateCar(raw) {
+  const c = raw && typeof raw === "object" ? raw : {};
+  const cars = validArray(c.cars, normalizeCar);
+  const carIds = new Set(cars.map(x => x.id));
+  return {
+    cars,
+    // Abastecimentos e despesas de um carro que já não existe são descartados.
+    refuels: validArray(c.refuels, normalizeRefuel).filter(r => carIds.has(r.carId)),
+    expenses: validArray(c.expenses, normalizeExpense).filter(e => carIds.has(e.carId)),
+    activeCarId: typeof c.activeCarId === "string" && c.activeCarId ? c.activeCarId : null,
   };
 }
 
@@ -285,6 +327,7 @@ export function loadState() {
     theme: saved.theme === "dark" || saved.theme === "light" ? saved.theme : fallbackTheme,
     ownerId: typeof saved.ownerId === "string" ? saved.ownerId : null,
     agenda: validateAgenda(saved.agenda),
+    car: validateCar(saved.car),
   };
 }
 
@@ -457,5 +500,10 @@ export function mergeRemoteState(remote, userId) {
   // A Agenda é calculada antes do commit: se falhar, nada muda (nem o ownerId).
   // A ordem da fila mantém-se: alimentos acima, depois entradas, listas, itens, definições.
   const agenda = mergeRemoteAgenda(remote, userId, ownerIsNull);
-  commit({ ...state, items, weightHistory: sortByDate(weightHistory), profile, agenda: { ...state.agenda, ...agenda }, ownerId: userId });
+  // Depois o carro (carros, abastecimentos, despesas), também antes do commit.
+  const car = mergeRemoteCar(remote, userId, ownerIsNull);
+  commit({
+    ...state, items, weightHistory: sortByDate(weightHistory), profile,
+    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, ownerId: userId,
+  });
 }

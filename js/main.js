@@ -13,6 +13,8 @@ import { init as initEntryModal } from "./agenda/entryModal.js";
 import { init as initListsUI } from "./agenda/listsUI.js";
 import { init as initSleepCard, setVisible as setSleepCardVisible } from "./agenda/sleepCard.js";
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
+import { init as initCarUI, showCar } from "./car/carUI.js";
+import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations, setSyncSession, isSyncSessionArmed } from "./supabase/dataService.js";
 
 function renderTheme() {
@@ -41,6 +43,7 @@ async function handleSignOut() {
   invalidateTimetableRequests();
   resetLocalData();
   clearOutbox();
+  await clearLocalPhotos().catch(() => {});
   window.location.reload();
 }
 
@@ -59,6 +62,7 @@ function bindShell() {
       if (state.agenda.settings.hasTimetable) refreshTimetable();
     }
     setSleepCardVisible(btn.dataset.view === "agendaView");
+    if (btn.dataset.view === "carView") showCar();
   }));
 
   document.querySelector("#goToDiaryButton").addEventListener("click", () => {
@@ -83,6 +87,13 @@ async function connectToSupabase(userId) {
   }
 }
 
+// Fotos do carro: erros nunca estragam o login (sem logs da imagem nem da matrícula).
+function syncCarPhotos() {
+  uploadPendingPhotos()
+    .then(downloadMissingPhotos)
+    .catch((err) => console.warn("Fotos do carro:", err?.message));
+}
+
 async function runConnect(userId) {
   // Sem envio até o merge acabar (também ao trocar de conta).
   setSyncSession(null);
@@ -90,6 +101,7 @@ async function runConnect(userId) {
   if (state.ownerId && state.ownerId !== userId) {
     invalidateTimetableRequests();
     resetLocalData();
+    clearLocalPhotos().catch(() => {});
   }
   setUserId(userId);
   document.querySelector("#signOutButton").hidden = false;
@@ -102,6 +114,7 @@ async function runConnect(userId) {
     setSyncSession(userId);
     failureToastShown = false;
     await flushOutbox(userId);
+    syncCarPhotos();
     // Só do cliente: se há horário ligado (nunca o link) e depois atualiza a cópia.
     const has = await checkHasTimetable();
     if (has !== null) setHasTimetable(has);
@@ -148,6 +161,7 @@ function startApp() {
   initListsUI();
   initCalendarUI();
   initSleepCard();
+  initCarUI();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {
@@ -170,7 +184,10 @@ function startApp() {
   // Ao voltar a ter rede, envia o que ficou na fila.
   // Se o login ainda não juntou os dados (falhou offline), repete isso em vez de enviar.
   window.addEventListener("online", () => {
-    if (!retryConnectIfNeeded()) flushOutbox(getUserId());
+    if (!retryConnectIfNeeded()) {
+      flushOutbox(getUserId());
+      if (isSyncSessionArmed(getUserId())) syncCarPhotos();
+    }
   });
 }
 

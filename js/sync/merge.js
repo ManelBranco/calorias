@@ -70,3 +70,23 @@ export function mergeSettings({ remote, local, ownerIsNull, pending }) {
     hasTimetable: local.hasTimetable,
   };
 }
+
+// Carro: carros, abastecimentos e despesas. Filhos cujo carro já não existe no
+// resultado (apagado noutro dispositivo) são descartados, também do envio.
+export function mergeCarData({ remote, local, ownerIsNull, pending }) {
+  const cars = mergeCollection({ remote: remote.cars, local: local.cars, ownerIsNull, pendingIds: pending.cars });
+  const carIds = new Set(cars.merged.map(c => c.id));
+  const alive = x => carIds.has(x.carId);
+  const refuels = mergeCollection({ remote: remote.refuels, local: local.refuels, ownerIsNull, pendingIds: pending.refuels });
+  const expenses = mergeCollection({ remote: remote.expenses, local: local.expenses, ownerIsNull, pendingIds: pending.expenses });
+  return {
+    cars: cars.merged,
+    refuels: refuels.merged.filter(alive),
+    expenses: expenses.merged.filter(alive),
+    toUpload: {
+      cars: cars.toUpload,
+      refuels: refuels.toUpload.filter(alive),
+      expenses: expenses.toUpload.filter(alive),
+    },
+  };
+}
