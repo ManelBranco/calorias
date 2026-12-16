@@ -5,15 +5,16 @@
 import { state, onChange } from "../state.js";
 import { currencyFormatter, todayLocal } from "../utils.js";
 import { getActiveCar } from "./carState.js";
-import { FUELS, pricePerLiter } from "./carModel.js";
+import { FUELS, EXPENSE_CATEGORIES, pricePerLiter } from "./carModel.js";
 import {
   averageConsumption, fuelCostPerKm, currentKm, monthSpend, carReminders,
 } from "./carCalc.js";
+import { renderExtras, redrawCharts, clearExtras } from "./carExtras.js";
 import { getPhoto } from "./photoStore.js";
 import { renderPhotoUrl } from "./photoImage.js";
 import { onPhotoChange } from "./photoSync.js";
 import {
-  openCarModal, openCarSwitchModal, openCarPhotoModal, openRefuelModal, init as initModals,
+  openCarModal, openCarSwitchModal, openCarPhotoModal, openRefuelModal, openExpenseModal, init as initModals,
 } from "./carModals.js";
 import {
   el, carTitle, formatKm, formatLiters, formatConsumption, formatPrice, formatDate, formatMonth,
@@ -21,9 +22,12 @@ import {
 
 const $ = selector => document.querySelector(selector);
 const RECENT_REFUELS = 5;
+const RECENT_EXPENSES = 5;
 
 let shownCar = null;      // referência de state.car já desenhada
 let showAll = false;      // "Ver todos" os abastecimentos
+let showAllExpenses = false;
+let shownTheme = null;
 let heroKey = null;       // carro + desfoque já pedidos ao topo
 let heroToken = 0;        // descarta renders de foto que chegam atrasados
 let heroUrl = null;       // object URL em uso (revogado a cada render)
@@ -211,6 +215,51 @@ function buildRefuels(refuels) {
   return section;
 }
 
+// ---------- Despesas ----------
+
+const byNewestExpense = (a, b) => b.date.localeCompare(a.date) || b.amount - a.amount;
+
+function buildExpenses(expenses) {
+  const section = el("section", "car-section");
+  section.append(el("h3", "car-section-title", "Despesas"));
+  const sorted = [...expenses].sort(byNewestExpense);
+  if (sorted.length === 0) {
+    const box = el("div", "car-rows car-rows-empty");
+    box.append(el("p", "car-muted", "Ainda não há despesas."));
+    section.append(box);
+  } else {
+    const shown = showAllExpenses ? sorted : sorted.slice(0, RECENT_EXPENSES);
+    const list = el("ul", "car-rows");
+    for (const e of shown) {
+      const li = el("li");
+      const row = el("button", "car-row car-row-button");
+      row.type = "button";
+      row.dataset.key = `expense-${e.id}`;
+      row.addEventListener("click", () => openExpenseModal({ expense: e }));
+      const left = el("span", "car-row-main");
+      left.append(el("span", "car-nowrap", `${formatDate(e.date)} · ${EXPENSE_CATEGORIES[e.category] || e.category}`));
+      const side = el("span", "car-row-side");
+      side.append(el("strong", "car-nowrap", currencyFormatter.format(e.amount)));
+      row.append(left, side);
+      li.append(row);
+      list.append(li);
+    }
+    section.append(list);
+    if (sorted.length > RECENT_EXPENSES) {
+      const toggle = button(showAllExpenses ? "Ver menos" : `Ver todos (${sorted.length})`, "text-button car-more", () => {
+        showAllExpenses = !showAllExpenses;
+        render();
+      });
+      toggle.dataset.key = "expense-toggle";
+      section.append(toggle);
+    }
+  }
+  const add = button("+ Despesa", "secondary-button car-more", () => openExpenseModal());
+  add.dataset.key = "expense-add";
+  section.append(add);
+  return section;
+}
+
 // ---------- Desenho ----------
 
 function render() {
@@ -222,10 +271,11 @@ function render() {
   $("#carMain").hidden = !car;
   if (!car) {
     refreshHeroImage(null);
+    clearExtras();
     root.replaceChildren();
     return;
   }
-  if (car.id !== shownCarId) showAll = false;
+  if (car.id !== shownCarId) { showAll = false; showAllExpenses = false; }
   shownCarId = car.id;
   const refuels = state.car.refuels.filter(r => r.carId === car.id);
   const expenses = state.car.expenses.filter(e => e.carId === car.id);
@@ -237,13 +287,17 @@ function render() {
   renderHero(car);
   const cta = button("⛽ Registar abastecimento", "primary-button full-width car-cta", () => openRefuelModal({ carId: car.id }));
   cta.dataset.key = "car-cta";
-  root.replaceChildren(buildStats(car, refuels, expenses), buildReminders(car, refuels, expenses), buildRefuels(refuels), cta);
+  root.replaceChildren(buildStats(car, refuels, expenses), buildReminders(car, refuels, expenses), buildRefuels(refuels), buildExpenses(expenses), ...renderExtras(car, refuels, expenses), cta);
 
   if (activeKey) root.querySelector(`[data-key="${CSS.escape(activeKey)}"]`)?.focus();
 }
 
 // Só redesenha quando o estado do carro muda (não a cada tecla noutros separadores).
 function renderIfChanged() {
+  if (state.theme !== shownTheme) {
+    shownTheme = state.theme;
+    redrawCharts();
+  }
   if (state.car === shownCar) return;
   render();
 }
@@ -266,6 +320,7 @@ export function init() {
     const car = getActiveCar();
     if (car) openCarPhotoModal(car.id);
   });
+  shownTheme = state.theme;
   onChange(renderIfChanged);
   onPhotoChange(carId => {
     const car = getActiveCar();

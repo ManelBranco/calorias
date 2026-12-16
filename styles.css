@@ -1802,3 +1802,13 @@ html, body { overflow-x: hidden; }
   .car-row:has(.car-link) .car-row-main { flex-basis: 100%; }
   .car-row:has(.car-link) .car-link { margin-left: 28px; }
 }
+
+/* --- Carro: viagem e gráficos --- */
+.car-trip { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); }
+.car-trip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.car-trip-grid label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.car-trip-result { margin: 0; font-size: 1.1rem; font-weight: 800; overflow-wrap: anywhere; }
+.car-chart { margin-top: 0; margin-bottom: 12px; }
+.car-chart-title { margin: 0 0 8px; font-size: 0.95rem; }
+.car-chart-canvas { position: relative; height: 220px; }
+.car-chart-canvas[hidden], .car-chart[hidden], .car-trip .car-warning[hidden] { display: none; }

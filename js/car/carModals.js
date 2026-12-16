@@ -14,8 +14,9 @@ import { forgetCarPhoto } from "./photoSync.js";
 import { createDialog } from "./dialogs.js";
 import { el, carTitle, formatKm, formatPrice } from "./carFormat.js";
 import { init as initPhotoModal, openCarPhotoModal } from "./photoModal.js";
+import { init as initExpenseModal, openExpenseModal } from "./expenseModal.js";
 
-export { openCarPhotoModal };
+export { openCarPhotoModal, openExpenseModal };
 
 const $ = selector => document.querySelector(selector);
 
@@ -332,5 +333,6 @@ export function init() {
   for (const id of ["#refuelLitersInput", "#refuelTotalInput"]) $(id).addEventListener("input", updatePrice);
   for (const id of ["#refuelOdometerInput", "#refuelDateInput"]) $(id).addEventListener("input", updateOdometerWarning);
 
+  initExpenseModal();
   initPhotoModal();
 }
