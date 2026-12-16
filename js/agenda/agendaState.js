@@ -147,6 +147,22 @@ export function toggleListItem(id) {
   return updated;
 }
 
+// Dia e hora de um item (hora só com dia). Aceita { dueDate: null } para tirar a data.
+export function setListItemDue(id, { dueDate = null, dueTime = null } = {}) {
+  const current = agenda().listItems.find(i => i.id === id);
+  if (!current) return undefined;
+  const updated = normalizeListItem({ ...current, dueDate, dueTime });
+  setAgenda({ listItems: agenda().listItems.map(i => (i.id === id ? updated : i)) });
+  withUser(userId => syncListItemUpsert(updated, userId));
+  return updated;
+}
+
+// Camadas do calendário: só locais, não vão para a fila.
+export function setCalendarLayer(layer, visible) {
+  if (!Object.hasOwn(agenda().layers, layer)) return;
+  setAgenda({ layers: { ...agenda().layers, [layer]: !!visible } });
+}
+
 export function removeListItem(id) {
   const removed = agenda().listItems.find(i => i.id === id);
   if (!removed) return undefined;

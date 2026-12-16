@@ -70,11 +70,14 @@ export function rowToList(row) {
 }
 
 export function listItemToRow(item, userId) {
-  return { id: item.id, user_id: userId, list_id: item.listId, text: item.text, done: !!item.done, position: item.position };
+  return { id: item.id, user_id: userId, list_id: item.listId, text: item.text, done: !!item.done, position: item.position,
+    due_date: item.dueDate ?? null, due_time: item.dueDate ? item.dueTime ?? null : null };
 }
 
 export function rowToListItem(row) {
-  return { id: row.id, listId: row.list_id, text: row.text, done: !!row.done, position: Number(row.position) || 0 };
+  return { id: row.id, listId: row.list_id, text: row.text, done: !!row.done, position: Number(row.position) || 0,
+    dueDate: row.due_date ? String(row.due_date).slice(0, 10) : null,
+    dueTime: row.due_date && row.due_time ? String(row.due_time).slice(0, 5) : null };
 }
 
 // hasTimetable é só do cliente (vem da RPC has_timetable), nunca vai para a tabela.

@@ -62,8 +62,22 @@ test("listToRow/rowToList: ida e volta", () => {
 test("listItemToRow/rowToListItem: ida e volta com list_id", () => {
   const item = { id: "i1", listId: "l1", text: "Leite", done: false, position: 2 };
   const row = listItemToRow(item, "u1");
-  assert.deepEqual(row, { id: "i1", user_id: "u1", list_id: "l1", text: "Leite", done: false, position: 2 });
-  assert.deepEqual(rowToListItem(row), item);
+  assert.deepEqual(row, {
+    id: "i1", user_id: "u1", list_id: "l1", text: "Leite", done: false, position: 2,
+    due_date: null, due_time: null,
+  });
+  assert.deepEqual(rowToListItem(row), { ...item, dueDate: null, dueTime: null });
+});
+
+test("list item com dia e hora: due_date/due_time ida e volta (segundos cortados)", () => {
+  const item = { id: "i2", listId: "l1", text: "Pão", done: false, position: 0, dueDate: "2026-12-20", dueTime: "10:00" };
+  const row = listItemToRow(item, "u1");
+  assert.equal(row.due_date, "2026-12-20");
+  assert.equal(row.due_time, "10:00");
+  const back = rowToListItem({ ...row, due_time: "10:00:00" });
+  assert.equal(back.dueDate, "2026-12-20");
+  assert.equal(back.dueTime, "10:00");
+  assert.equal(listItemToRow({ ...item, dueDate: null, dueTime: "10:00" }, "u1").due_time, null);
 });
 
 test("settingsToRow não leva hasTimetable; rowToSettings corta segundos", () => {

@@ -5,7 +5,10 @@
 // escreve-os com textContent; o painel da aula também).
 
 import { state, onChange } from "../state.js";
-import { updateEntry } from "./agendaState.js";
+import { updateEntry, toggleListItem, setCalendarLayer } from "./agendaState.js";
+import { listItemEvents, carEvents } from "./calendarSources.js";
+import { carReminders } from "../car/carCalc.js";
+import { openRefuelModal, openExpenseModal } from "../car/carModals.js";
 import { openEntryModal, isTopmostDialog, anyDialogOpen, trapFocus } from "./entryModal.js";
 import { showToast, toLocalDateString, todayLocal } from "../utils.js";
 import { FRESH_MS, getLastTimetableResult, onTimetableResult } from "./timetable.js";
@@ -29,6 +32,10 @@ let classInfoLastFocused = null;
 // as tarefas/eventos ou o horário mudarem (não a cada tecla no Perfil).
 let shownEntries = null;
 let shownTimetable = null;
+let shownListItems = null;
+let shownLists = null;
+let shownLayers = null;
+let shownCar = null;
 
 const pad = n => String(n).padStart(2, "0");
 const toHHMM = date => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -71,6 +78,22 @@ function entryEvents() {
     // Tarefa só com início: fica sem fim (o ecrã usa defaultTimedEventDuration = 30 min).
     return { ...base, start: `${e.date}T${e.startTime}`, ...(e.endTime ? { end: `${e.date}T${e.endTime}` } : {}) };
   });
+}
+
+function listEvents() {
+  return listItemEvents(state.agenda.listItems, state.agenda.lists);
+}
+
+function carCalendarEvents() {
+  const { cars, refuels, expenses } = state.car;
+  const today = todayLocal();
+  const reminders = cars.flatMap(car => carReminders(
+    car,
+    refuels.filter(r => r.carId === car.id),
+    expenses.filter(e => e.carId === car.id),
+    today,
+  ).map(r => ({ carId: car.id, kind: r.kind, date: r.date })));
+  return carEvents({ cars, refuels, expenses }, reminders);
 }
 
 // ---------- Arrastar / redimensionar ----------
@@ -144,6 +167,37 @@ function closeClassInfo() {
   if (classInfoLastFocused && typeof classInfoLastFocused.focus === "function") classInfoLastFocused.focus();
 }
 
+// ---------- Cliques em listas e carro ----------
+
+function handleListItemClick(itemId) {
+  const updated = toggleListItem(itemId);
+  if (!updated) return;
+  showToast(updated.done ? "Marcado como feito" : "Desmarcado", {
+    actionLabel: "Anular",
+    onAction: () => toggleListItem(itemId),
+  });
+}
+
+function handleCarClick({ kind, id }) {
+  if (kind === "refuel") {
+    const refuel = state.car.refuels.find(r => r.id === id);
+    if (refuel) openRefuelModal({ refuel });
+  } else if (kind === "expense") {
+    const expense = state.car.expenses.find(e => e.id === id);
+    if (expense) openExpenseModal({ expense });
+  } else {
+    document.querySelector("[data-view='carView']")?.click();
+  }
+}
+
+// ---------- Camadas ----------
+
+function syncLayerChips() {
+  document.querySelectorAll("#calendarLayers [data-layer]").forEach(btn => {
+    btn.setAttribute("aria-pressed", String(!!state.agenda.layers[btn.dataset.layer]));
+  });
+}
+
 // ---------- Calendário ----------
 
 function createCalendar() {
@@ -164,8 +218,10 @@ function createCalendar() {
     editable: false,
     defaultTimedEventDuration: "00:30",
     eventSources: [
-      { id: "timetable", events: (_info, success) => success(timetableEvents()), editable: false },
-      { id: "entries", events: (_info, success) => success(entryEvents()), editable: true },
+      { id: "timetable", events: (_info, success) => success(state.agenda.layers.timetable ? timetableEvents() : []), editable: false },
+      { id: "entries", events: (_info, success) => success(state.agenda.layers.entries ? entryEvents() : []), editable: true },
+      { id: "listItems", events: (_info, success) => success(state.agenda.layers.lists ? listEvents() : []), editable: false },
+      { id: "car", events: (_info, success) => success(state.agenda.layers.car ? carCalendarEvents() : []), editable: false },
     ],
     dateClick: info => {
       const date = toLocalDateString(info.date);
@@ -173,7 +229,10 @@ function createCalendar() {
     },
     eventClick: info => {
       info.jsEvent.preventDefault();
-      if (info.event.extendedProps.source === "timetable") return openClassInfo(info.event);
+      const props = info.event.extendedProps;
+      if (props.source === "timetable") return openClassInfo(info.event);
+      if (props.source === "listItem") return handleListItemClick(props.itemId);
+      if (props.source === "car") return handleCarClick(props);
       const entry = state.agenda.entries.find(e => e.id === info.event.id);
       if (entry) openEntryModal({ entry });
     },
@@ -194,15 +253,25 @@ function handleScreenChange() {
   if (type === "timeGridWeek" || type === "timeGridThreeDay") calendar.changeView(weekViewName());
 }
 
+function rememberShown() {
+  shownEntries = state.agenda.entries;
+  shownTimetable = state.agenda.timetable;
+  shownListItems = state.agenda.listItems;
+  shownLists = state.agenda.lists;
+  shownLayers = state.agenda.layers;
+  shownCar = state.car;
+}
+
 const agendaVisible = () => !!$("#agendaView")?.classList.contains("active");
 
 // Com a Agenda escondida o pedido fica para quando voltar a ser mostrada.
 function refreshEvents() {
-  const { entries, timetable } = state.agenda;
-  if (!calendar || (entries === shownEntries && timetable === shownTimetable)) return;
+  const { entries, timetable, listItems, lists, layers } = state.agenda;
+  const { car } = state;
+  if (!calendar || (entries === shownEntries && timetable === shownTimetable
+    && listItems === shownListItems && lists === shownLists && layers === shownLayers && car === shownCar)) return;
   if (!agendaVisible()) return;
-  shownEntries = entries;
-  shownTimetable = timetable;
+  rememberShown();
   calendar.refetchEvents();
 }
 
@@ -233,8 +302,7 @@ export function showCalendar() {
   renderTimetableNote();
   if (!calendar) {
     createCalendar();
-    shownEntries = state.agenda.entries;
-    shownTimetable = state.agenda.timetable;
+    rememberShown();
     return;
   }
   // O ecrã pode ter mudado de tamanho enquanto o separador estava escondido.
@@ -251,7 +319,12 @@ export function init() {
   });
   // Também o windowResize do FullCalendar; lastSmall evita trocar duas vezes.
   SMALL_SCREEN.addEventListener("change", handleScreenChange);
+  document.querySelectorAll("#calendarLayers [data-layer]").forEach(btn => {
+    btn.addEventListener("click", () => setCalendarLayer(btn.dataset.layer, btn.getAttribute("aria-pressed") !== "true"));
+  });
+  syncLayerChips();
   onChange(() => {
+    syncLayerChips();
     refreshEvents();
     renderTimetableNote();
   });

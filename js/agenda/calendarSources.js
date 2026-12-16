@@ -1,0 +1,80 @@
+// calendarSources.js
+// Eventos do calendário vindos das listas (itens com dia/hora) e do carro.
+// Módulo puro, sem imports: os títulos levam texto do utilizador, que só entra
+// em `title` (o FullCalendar escreve-o com textContent).
+
+const CATEGORY_LABELS = {
+  seguro: "Seguro", iuc: "IUC", inspecao: "Inspeção", revisao: "Revisão", pneus: "Pneus",
+  portagens: "Portagens", estacionamento: "Estacionamento", lavagem: "Lavagem",
+  reparacao: "Reparação", outro: "Outro",
+};
+
+const liters = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1 });
+const money = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+
+export function listItemEvents(listItems, lists) {
+  const names = new Map((lists || []).map(l => [l.id, l.name]));
+  return (listItems || []).flatMap(item => {
+    if (!item.dueDate) return [];
+    const text = `${names.get(item.listId) ?? "Lista"}: ${item.text}`;
+    const base = {
+      id: `li-${item.id}`,
+      title: item.done ? `✓ ${text}` : text,
+      classNames: ["li-event", ...(item.done ? ["li-done"] : [])],
+      editable: false,
+      extendedProps: { source: "listItem", itemId: item.id },
+    };
+    return [item.dueTime
+      ? { ...base, start: `${item.dueDate}T${item.dueTime}` }
+      : { ...base, start: item.dueDate, allDay: true }];
+  });
+}
+
+const REMINDER_TITLES = {
+  inspecao: model => `🔧 Inspeção (${model})`,
+  iuc: model => `🧾 IUC até fim do mês (${model})`,
+  seguro: model => `🛡️ Seguro (${model})`,
+};
+
+// reminders: [{ carId, kind, date }] já calculados; sem data ficam de fora.
+export function carEvents({ cars, refuels, expenses } = {}, reminders = []) {
+  const carIds = new Set((cars || []).map(c => c.id));
+  const models = new Map((cars || []).map(c => [c.id, c.model]));
+  const out = [];
+  for (const r of refuels || []) {
+    if (!carIds.has(r.carId)) continue;
+    const base = {
+      id: `rf-${r.id}`,
+      title: `⛽ ${liters.format(r.liters)} L · ${money.format(r.total)}`,
+      classNames: ["car-event", "car-refuel"],
+      editable: false,
+      extendedProps: { source: "car", kind: "refuel", id: r.id },
+    };
+    out.push(r.time ? { ...base, start: `${r.date}T${r.time}` } : { ...base, start: r.date, allDay: true });
+  }
+  for (const e of expenses || []) {
+    if (!carIds.has(e.carId)) continue;
+    out.push({
+      id: `ex-${e.id}`,
+      title: `💶 ${CATEGORY_LABELS[e.category] ?? "Outro"} · ${money.format(e.amount)}`,
+      start: e.date,
+      allDay: true,
+      classNames: ["car-event", "car-expense"],
+      editable: false,
+      extendedProps: { source: "car", kind: "expense", id: e.id },
+    });
+  }
+  for (const m of reminders) {
+    if (!m.date || !carIds.has(m.carId) || !REMINDER_TITLES[m.kind]) continue;
+    out.push({
+      id: `rm-${m.carId}-${m.kind}`,
+      title: REMINDER_TITLES[m.kind](models.get(m.carId)),
+      start: m.date,
+      allDay: true,
+      classNames: ["car-event", "car-reminder"],
+      editable: false,
+      extendedProps: { source: "car", kind: m.kind, id: `${m.carId}-${m.kind}` },
+    });
+  }
+  return out;
+}

@@ -1522,6 +1522,31 @@ html, body { overflow-x: hidden; }
 .calendar-card { padding: 16px; overflow: hidden; }
 .timetable-note { margin: 0 0 8px; color: var(--muted); font-size: 0.88rem; }
 
+.calendar-layers { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.calendar-layers button {
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.calendar-layers button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+#agendaCalendar .li-event { --fc-event-bg-color: #0f8a8a; --fc-event-border-color: #0f8a8a; }
+#agendaCalendar .li-done { opacity: 0.65; }
+#agendaCalendar .li-done .fc-event-title { text-decoration: line-through; }
+#agendaCalendar .car-event { --fc-event-bg-color: #b35c00; --fc-event-border-color: #b35c00; }
+#agendaCalendar .car-reminder { --fc-event-bg-color: #8a2d2d; --fc-event-border-color: #8a2d2d; }
+
+.list-item-due { color: var(--muted); font-size: 0.8rem; font-weight: 700; margin-left: 6px; white-space: nowrap; }
+.list-due-editor { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0 8px 30px; }
+.list-due-editor input { min-height: 38px; }
+
 #agendaCalendar {
   --fc-border-color: var(--border);
   --fc-page-bg-color: var(--surface);
@@ -1631,6 +1656,7 @@ html, body { overflow-x: hidden; }
 .list-items { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .list-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 4px 4px 4px 10px;

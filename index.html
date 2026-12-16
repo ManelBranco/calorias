@@ -292,6 +292,12 @@
             <button class="primary-button" id="addEntryButton" type="button">+ Nova</button>
           </div>
           <p class="timetable-note" id="timetableNote" hidden></p>
+          <div class="calendar-layers" id="calendarLayers" role="group" aria-label="Mostrar no calendário">
+            <button type="button" data-layer="timetable" aria-pressed="true">Aulas</button>
+            <button type="button" data-layer="entries" aria-pressed="true">Tarefas</button>
+            <button type="button" data-layer="lists" aria-pressed="true">Listas</button>
+            <button type="button" data-layer="car" aria-pressed="true">Carro</button>
+          </div>
           <article class="card calendar-card">
             <div id="agendaCalendar"></div>
           </article>

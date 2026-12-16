@@ -51,6 +51,9 @@ export const PROFILE_LIMITS = {
 export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: null, defaultListsCreated: false, hasTimetable: false };
 export const SETTINGS_LIMITS = { sleepMinutes: { min: 240, max: 720, step: 15 }, prepMinutes: { min: 0, max: 240, step: 1 } };
 
+// Camadas do calendário (só locais, nunca vão para a fila).
+export const DEFAULT_LAYERS = { timetable: true, entries: true, lists: true, car: true };
+
 function emptyAgenda() {
   return {
     entries: [],
@@ -58,6 +61,7 @@ function emptyAgenda() {
     listItems: [],
     settings: { ...DEFAULT_SETTINGS },
     timetable: { events: [], fetchedAt: null },
+    layers: { ...DEFAULT_LAYERS },
   };
 }
 
@@ -225,16 +229,27 @@ export function normalizeList(raw) {
   };
 }
 
+function validDueDate(value) {
+  if (typeof value !== "string" || !DATE_RE.test(value.slice(0, 10))) return null;
+  const date = value.slice(0, 10);
+  const [y, m, d] = date.split("-").map(Number);
+  const probe = new Date(y, m - 1, d);
+  return probe.getFullYear() === y && probe.getMonth() === m - 1 && probe.getDate() === d ? date : null;
+}
+
 export function normalizeListItem(raw) {
   if (!raw || typeof raw !== "object") return null;
   const text = cleanText(raw.text, 200);
   const listId = asId(raw.listId);
   if (!text || !listId) return null;
+  const dueDate = validDueDate(raw.dueDate);
   return {
     id: asId(raw.id) || createId(),
     listId, text,
     done: !!raw.done,
     position: Number.isInteger(Number(raw.position)) ? Number(raw.position) : 0,
+    dueDate,
+    dueTime: dueDate ? asTime(raw.dueTime) : null,
   };
 }
 
@@ -257,6 +272,11 @@ export function normalizeSettings(raw) {
 
 const validArray = (raw, normalize) => (Array.isArray(raw) ? raw.map(normalize).filter(Boolean) : []);
 
+function validateLayers(raw) {
+  const l = raw && typeof raw === "object" ? raw : {};
+  return Object.fromEntries(Object.keys(DEFAULT_LAYERS).map(k => [k, typeof l[k] === "boolean" ? l[k] : DEFAULT_LAYERS[k]]));
+}
+
 function validateAgenda(raw) {
   const a = raw && typeof raw === "object" ? raw : {};
   const lists = validArray(a.lists, normalizeList);
@@ -272,6 +292,7 @@ function validateAgenda(raw) {
       events: Array.isArray(timetable.events) ? timetable.events.filter(e => e && typeof e === "object") : [],
       fetchedAt: typeof timetable.fetchedAt === "string" ? timetable.fetchedAt : null,
     },
+    layers: validateLayers(a.layers),
   };
 }
 
