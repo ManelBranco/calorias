@@ -34,6 +34,7 @@ export async function resizePhoto(file) {
   }
 }
 
+// O chamador revoga o URL devolvido (URL.revokeObjectURL).
 export async function renderPhotoUrl(blob, photoSettings) {
   const blur = photoSettings && photoSettings.blur;
   if (!blur || !blur.on) return URL.createObjectURL(blob);
@@ -51,15 +52,30 @@ export async function renderPhotoUrl(blob, photoSettings) {
     const side = Math.max(1, (Number(blur.size) / 100) * w);
     const cx = (Number(blur.x) / 100) * w;
     const cy = (Number(blur.y) / 100) * h;
-    const radius = Math.max(4, side / 6);
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(cx - side / 2, cy - side / 2, side, side);
-    ctx.clip();
-    ctx.filter = `blur(${radius}px)`;
-    ctx.drawImage(bitmap, 0, 0);
-    ctx.restore();
+    // Pixelização: funciona em todos os browsers (o Safari não tem ctx.filter).
+    const x0 = Math.max(0, Math.round(cx - side / 2));
+    const y0 = Math.max(0, Math.round(cy - side / 2));
+    const x1 = Math.min(w, Math.round(cx + side / 2));
+    const y1 = Math.min(h, Math.round(cy + side / 2));
+    const rw = x1 - x0;
+    const rh = y1 - y0;
+    if (rw > 0 && rh > 0) {
+      const cell = Math.max(4, side / 12);
+      const tiny = document.createElement("canvas");
+      tiny.width = Math.max(1, Math.round(rw / cell));
+      tiny.height = Math.max(1, Math.round(rh / cell));
+      const tctx = tiny.getContext("2d");
+      tctx.imageSmoothingEnabled = true;
+      tctx.drawImage(canvas, x0, y0, rw, rh, 0, 0, tiny.width, tiny.height);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y0, rw, rh);
+      ctx.clip();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(tiny, 0, 0, tiny.width, tiny.height, x0, y0, rw, rh);
+      ctx.restore();
+    }
 
     return URL.createObjectURL(await canvasToBlob(canvas, 0.9));
   } finally {

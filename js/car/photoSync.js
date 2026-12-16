@@ -39,14 +39,30 @@ function carExists(carId) {
   return state.car.cars.some((c) => c.id === carId);
 }
 
+// Todo o trabalho de fotos corre em série (evita corridas entre envio, descarga e escolha de nova foto).
+let chain = Promise.resolve();
+function serial(fn) {
+  const run = chain.then(fn);
+  chain = run.catch(() => {});
+  return run;
+}
+
 export async function setCarPhoto(carId, file) {
   const blob = await resizePhoto(file);
-  await putPhoto(carId, blob, new Date().toISOString());
-  addPending(carId);
+  await serial(async () => {
+    await putPhoto(carId, blob, new Date().toISOString());
+    const saved = await getPhoto(carId);
+    if (!saved) throw new Error("Não foi possível guardar a foto neste dispositivo.");
+    addPending(carId);
+  });
   await uploadPendingPhotos();
 }
 
-export async function removeCarPhoto(carId) {
+export function removeCarPhoto(carId) {
+  return serial(() => removeCarPhotoNow(carId));
+}
+
+async function removeCarPhotoNow(carId) {
   const hadRemote = canUseStorage();
   await deletePhoto(carId);
   dropPending(carId);
@@ -61,7 +77,11 @@ export async function removeCarPhoto(carId) {
 }
 
 // Para a UI chamar quando um carro é apagado (melhor esforço).
-export async function forgetCarPhoto(carId) {
+export function forgetCarPhoto(carId) {
+  return serial(() => forgetCarPhotoNow(carId));
+}
+
+async function forgetCarPhotoNow(carId) {
   try {
     await deletePhoto(carId);
     dropPending(carId);
@@ -73,7 +93,11 @@ export async function forgetCarPhoto(carId) {
   }
 }
 
-export async function uploadPendingPhotos() {
+export function uploadPendingPhotos() {
+  return serial(uploadPendingNow);
+}
+
+async function uploadPendingNow() {
   if (!canUseStorage()) return;
   for (const carId of getPending()) {
     if (!carExists(carId)) {
@@ -90,15 +114,23 @@ export async function uploadPendingPhotos() {
         .from(BUCKET)
         .upload(photoPath(carId), local.blob, { upsert: true, contentType: "image/jpeg" });
       if (error) throw error;
-      dropPending(carId);
-      updateCar(carId, { photoVersion: local.version });
+      // Só fecha se a foto local continua a ser a que foi enviada; senão fica pendente.
+      const now = await getPhoto(carId);
+      if (now && now.version === local.version) {
+        dropPending(carId);
+        updateCar(carId, { photoVersion: local.version });
+      }
     } catch (err) {
       console.warn("Envio da foto do carro falhou:", err?.message);
     }
   }
 }
 
-export async function downloadMissingPhotos() {
+export function downloadMissingPhotos() {
+  return serial(downloadMissingNow);
+}
+
+async function downloadMissingNow() {
   if (!canUseStorage()) return;
   const pending = getPending();
   for (const car of [...state.car.cars]) {
@@ -108,6 +140,11 @@ export async function downloadMissingPhotos() {
       if (local && local.version === car.photoVersion) continue;
       const { data, error } = await supabase.storage.from(BUCKET).download(photoPath(car.id));
       if (error || !data) throw error || new Error("sem dados");
+      // Reconfirma: entretanto pode ter sido escolhida uma foto nova neste dispositivo.
+      if (getPending().includes(car.id)) continue;
+      const again = await getPhoto(car.id);
+      if (again && again.version === car.photoVersion) continue;
+      if (!carExists(car.id)) continue;
       await putPhoto(car.id, data, car.photoVersion);
     } catch (err) {
       console.warn("Descarga da foto do carro falhou:", err?.message);
@@ -115,7 +152,9 @@ export async function downloadMissingPhotos() {
   }
 }
 
-export async function clearLocalPhotos() {
-  setPending([]);
-  await clearPhotos();
+export function clearLocalPhotos() {
+  return serial(async () => {
+    setPending([]);
+    await clearPhotos();
+  });
 }
