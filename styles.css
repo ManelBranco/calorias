@@ -1506,7 +1506,7 @@ html, body { overflow-x: hidden; }
 .agenda-settings [aria-invalid="true"] { outline: 2px solid var(--danger); }
 
 /* --- Agenda: calendário --- */
-.bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 .agenda-heading {
   display: flex;
@@ -1837,3 +1837,46 @@ html, body { overflow-x: hidden; }
 .car-chart-title { margin: 0 0 8px; font-size: 0.95rem; }
 .car-chart-canvas { position: relative; height: 220px; }
 .car-chart-canvas[hidden], .car-chart[hidden], .car-trip .car-warning[hidden] { display: none; }
+
+/* --- Dinheiro --- */
+.money-month { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.money-month strong { flex: 1; text-align: center; font-size: 1.1rem; }
+.money-headline { display: grid; gap: 6px; margin-bottom: 12px; padding: 18px; }
+.money-big { margin: 0; font-size: 1.6rem; font-weight: 900; overflow-wrap: anywhere; }
+.money-big.warn, .money-pace.warn, .money-goal-text.warn { color: var(--danger); }
+.money-pace { margin: 0; color: var(--muted); font-weight: 700; }
+.money-pace[hidden] { display: none; }
+.money-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.money-tile.in strong { color: var(--green); }
+.money-in { color: var(--green); }
+.money-charts { display: grid; gap: 12px; margin-bottom: 18px; }
+.money-charts:empty { display: none; }
+.money-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.money-section-head .car-section-title { margin: 0; }
+.money-goals { display: grid; gap: 10px; margin-top: 8px; }
+.money-goal { display: grid; gap: 8px; padding: 14px; }
+.money-goal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.money-goal-name { min-width: 0; overflow-wrap: anywhere; }
+.money-goal-text { margin: 0; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+.money-bar { height: 12px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); overflow: hidden; }
+.money-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.money-goal-add { display: grid; gap: 8px; }
+.money-goal-add label { display: grid; gap: 4px; font-weight: 700; }
+.money-goal-add-actions { display: flex; align-items: center; gap: 10px; }
+.money-goal-add [aria-invalid="true"] { outline: 2px solid var(--danger); }
+.money-day { margin-bottom: 12px; }
+.money-day-title { margin: 0 0 6px; color: var(--muted); font-size: 0.85rem; font-weight: 800; }
+.money-note { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.money-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
+.money-actions button { padding-left: 8px; padding-right: 8px; }
+.money-auto { display: grid; gap: 6px; padding: 16px; margin-bottom: 90px; }
+.money-switch { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+.money-switch input { width: 22px; min-height: 22px; height: 22px; flex: none; }
+.money-auto .settings-note { margin: 0 0 10px 32px; color: var(--muted); font-size: 0.85rem; }
+.money-budget-fields { display: grid; gap: 10px; }
+.money-budget-fields label { display: grid; gap: 4px; font-weight: 700; }
+@media (max-width: 420px) {
+  .bottom-nav { width: calc(100% - 16px); gap: 2px; padding: 4px; }
+  .nav-item { font-size: 0.64rem; padding: 0; min-height: 50px; }
+  .money-big { font-size: 1.35rem; }
+}

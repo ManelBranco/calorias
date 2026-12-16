@@ -347,6 +347,48 @@
             <div id="carContent"></div>
           </div>
         </section>
+
+        <section class="view" id="moneyView" aria-labelledby="moneyTitle">
+          <div class="agenda-heading">
+            <div>
+              <p class="eyebrow">Dinheiro</p>
+              <h2 id="moneyTitle">As tuas contas</h2>
+            </div>
+          </div>
+          <div class="money-month" role="group" aria-label="Escolher o mês">
+            <button class="icon-button" id="moneyPrevMonth" data-key="money-prev" type="button" aria-label="Mês anterior">‹</button>
+            <strong id="moneyMonthLabel" aria-live="polite"></strong>
+            <button class="icon-button" id="moneyNextMonth" data-key="money-next" type="button" aria-label="Mês seguinte">›</button>
+          </div>
+          <article class="card money-headline" id="moneyHeadline">
+            <p class="money-big" id="moneyBig"></p>
+            <p class="money-pace" id="moneyPace" hidden></p>
+          </article>
+          <div class="money-tiles" id="moneyTiles"></div>
+          <div id="moneyCharts" class="money-charts"></div>
+          <section class="car-section" aria-labelledby="moneyGoalsTitle">
+            <div class="money-section-head">
+              <h3 class="car-section-title" id="moneyGoalsTitle">Objetivos</h3>
+              <button class="text-button" id="moneyAddGoalButton" data-key="money-goal-add" type="button">+ Objetivo</button>
+            </div>
+            <div id="moneyGoals" class="money-goals"></div>
+          </section>
+          <section class="car-section" aria-labelledby="moneyTxTitle">
+            <h3 class="car-section-title" id="moneyTxTitle">Movimentos do mês</h3>
+            <div id="moneyTxList"></div>
+          </section>
+          <div class="money-actions">
+            <button class="primary-button" id="moneyAddExpenseButton" data-key="money-add-expense" type="button">+ Despesa</button>
+            <button class="primary-button" id="moneyAddIncomeButton" data-key="money-add-income" type="button">+ Receita</button>
+            <button class="secondary-button" id="moneyBudgetButton" data-key="money-budget" type="button">Orçamento</button>
+          </div>
+          <section class="card money-auto" aria-label="Fontes automáticas">
+            <label class="money-switch"><input id="moneyAutoDiary" type="checkbox" /><span>Contar gastos do Diário</span></label>
+            <p class="settings-note">As compras com preço no Diário já contam em Alimentação. Desliga se as escreves à mão aqui.</p>
+            <label class="money-switch"><input id="moneyAutoCar" type="checkbox" /><span>Contar gastos do Carro</span></label>
+            <p class="settings-note">Os abastecimentos e despesas do Carro já contam em Transportes. Desliga se os escreves à mão aqui.</p>
+          </section>
+        </section>
       </main>
 
       <nav class="bottom-nav" aria-label="Navegação principal">
@@ -354,6 +396,7 @@
         <button class="nav-item" type="button" data-view="diaryView"><span aria-hidden="true">🍽️</span>Diário</button>
         <button class="nav-item" type="button" data-view="agendaView"><span aria-hidden="true">📅</span>Agenda</button>
         <button class="nav-item" type="button" data-view="carView"><span aria-hidden="true">🚗</span>Carro</button>
+        <button class="nav-item" type="button" data-view="moneyView"><span aria-hidden="true">💶</span>Dinheiro</button>
       </nav>
     </div>
 
@@ -738,6 +781,96 @@
           <p id="expenseError" class="entry-error" role="alert"></p>
           <div class="entry-actions">
             <button class="text-button entry-delete" id="expenseDeleteButton" type="button" hidden>Apagar</button>
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="moneyTxModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="moneyTxModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Dinheiro</p>
+            <h2 id="moneyTxModalTitle">Nova despesa</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+        </div>
+        <form id="moneyTxForm" class="entry-form" autocomplete="off" novalidate>
+          <div class="segmented-control" role="group" aria-label="Tipo de movimento">
+            <button type="button" id="moneyTxKindExpense" class="segment active" aria-pressed="true">Despesa</button>
+            <button type="button" id="moneyTxKindIncome" class="segment" aria-pressed="false">Receita</button>
+          </div>
+          <label>Valor (€)
+            <input id="moneyTxAmount" type="text" inputmode="decimal" placeholder="0,00" />
+          </label>
+          <div class="form-grid car-pair">
+            <label>Categoria
+              <select id="moneyTxCategory"></select>
+            </label>
+            <label>Data
+              <input id="moneyTxDate" type="date" />
+            </label>
+          </div>
+          <label><span>Nota <span class="entry-optional">(opcional)</span></span>
+            <input id="moneyTxNote" type="text" maxlength="200" />
+          </label>
+          <p id="moneyTxError" class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="text-button entry-delete" id="moneyTxDelete" type="button" hidden>Apagar</button>
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="moneyBudgetModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="moneyBudgetTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Dinheiro</p>
+            <h2 id="moneyBudgetTitle">Orçamento mensal</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+        </div>
+        <form id="moneyBudgetForm" class="entry-form" autocomplete="off" novalidate>
+          <p class="settings-note">Quanto queres gastar por mês em cada categoria. Deixa vazio para não ter limite.</p>
+          <div id="moneyBudgetFields" class="money-budget-fields"></div>
+          <p id="moneyBudgetError" class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="moneyGoalModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="moneyGoalModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Dinheiro</p>
+            <h2 id="moneyGoalModalTitle">Novo objetivo</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+        </div>
+        <form id="moneyGoalForm" class="entry-form" autocomplete="off" novalidate>
+          <label>Nome
+            <input id="moneyGoalName" type="text" maxlength="40" placeholder="Ex.: Viagem" />
+          </label>
+          <div class="form-grid car-pair">
+            <label>Meta (€)
+              <input id="moneyGoalTarget" type="text" inputmode="decimal" placeholder="0,00" />
+            </label>
+            <label>Já poupado (€)
+              <input id="moneyGoalSaved" type="text" inputmode="decimal" placeholder="0,00" />
+            </label>
+          </div>
+          <label><span>Data limite <span class="entry-optional">(opcional)</span></span>
+            <input id="moneyGoalDeadline" type="date" />
+          </label>
+          <p id="moneyGoalError" class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="text-button entry-delete" id="moneyGoalDelete" type="button" hidden>Apagar</button>
             <button class="primary-button" type="submit">Guardar</button>
           </div>
         </form>
