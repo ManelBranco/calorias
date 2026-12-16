@@ -114,12 +114,28 @@ function handleCarDelete() {
   if (!car) return;
   if (!window.confirm(`Apagar o carro "${carTitle(car)}" e todos os registos?`)) return;
   const removed = removeCar(car.id);
-  forgetCarPhoto(car.id);
   carDialog.close();
-  if (!removed.car) return;
+  if (!removed.car) {
+    forgetCarPhoto(car.id);
+    return;
+  }
+  // A foto só é esquecida quando já não dá para anular (expira, outro toast, ou página fechada).
+  let done = false;
+  const forget = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener("pagehide", forget);
+    forgetCarPhoto(car.id);
+  };
+  window.addEventListener("pagehide", forget);
   showToast("Carro apagado.", {
     actionLabel: "Anular",
-    onAction: () => restoreCar(removed),
+    onAction: () => {
+      done = true;
+      window.removeEventListener("pagehide", forget);
+      restoreCar(removed);
+    },
+    onClose: forget,
   });
 }
 

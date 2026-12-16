@@ -70,6 +70,11 @@ export async function deletePhoto(carId) {
   notify(carId);
 }
 
+export async function listPhotoIds() {
+  const keys = await run("readonly", (s) => s.getAllKeys());
+  return Array.isArray(keys) ? keys.filter((k) => typeof k === "string") : [];
+}
+
 export async function clearPhotos() {
   await run("readwrite", (s) => s.clear());
   notify(null);

@@ -120,7 +120,7 @@ async function sendQueue(userId) {
       await applyMutation(mutation);
     } catch (err) {
       if (isTransientError(err)) break; // Para aqui e mantém a ordem para a próxima tentativa.
-      console.warn("Mutação rejeitada pelo Supabase e descartada:", mutation, err);
+      console.warn("Mutação rejeitada pelo Supabase e descartada:", mutation.table, mutation.operation, err?.code || err?.message);
     }
     sent++;
   }

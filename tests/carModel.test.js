@@ -69,3 +69,12 @@ test("expense", () => {
 test("pricePerLiter", () => {
   assert.equal(pricePerLiter({ liters: 32, total: 56 }), 1.75);
 });
+
+test("arredondamento a 2 casas e mínimo 0,01", () => {
+  const base = { carId: "c1", date: "2026-02-10", odometer: 1000, liters: 30, total: 50 };
+  assert.equal(normalizeRefuel({ ...base, liters: 0.004 }), null);
+  assert.equal(normalizeRefuel({ ...base, total: 12.345 }).total, 12.35);
+  assert.equal(normalizeRefuel({ ...base, liters: 12.345 }).liters, 12.35);
+  assert.equal(normalizeExpense({ carId: "c1", date: "2026-02-10", category: "outros", amount: 0.004 }), null);
+  assert.equal(pricePerLiter(normalizeRefuel({ ...base, liters: 32, total: 56 })), 1.75);
+});

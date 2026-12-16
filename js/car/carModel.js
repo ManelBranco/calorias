@@ -67,6 +67,14 @@ function intIn(v, min, max) {
   return n !== null && Number.isInteger(n) && n >= min && n <= max ? n : null;
 }
 
+// Arredonda a 2 casas e exige >= 0,01 (0,00 seria rejeitado pela BD).
+function money2(v, max) {
+  const n = num(v);
+  if (n === null) return null;
+  const r = Math.round((n + Number.EPSILON) * 100) / 100;
+  return r >= 0.01 && r <= max ? r : null;
+}
+
 function numIn(v, minExclusive, max) {
   const n = num(v);
   return n !== null && n > minExclusive && n <= max ? n : null;
@@ -127,8 +135,8 @@ export function normalizeRefuel(raw) {
   if (!raw || typeof raw !== "object") return null;
   const date = validDate(raw.date);
   const odometer = intIn(raw.odometer, 0, 100000000);
-  const liters = numIn(raw.liters, 0, 200);
-  const total = numIn(raw.total, 0, 1000);
+  const liters = money2(raw.liters, 200);
+  const total = money2(raw.total, 1000);
   if (!date || odometer === null || liters === null || total === null) return null;
   if (typeof raw.carId !== "string" || !raw.carId) return null;
   return {
@@ -147,7 +155,7 @@ export function normalizeRefuel(raw) {
 export function normalizeExpense(raw) {
   if (!raw || typeof raw !== "object") return null;
   const date = validDate(raw.date);
-  const amount = numIn(raw.amount, 0, 100000);
+  const amount = money2(raw.amount, 100000);
   if (!date || amount === null) return null;
   if (typeof raw.category !== "string" || !Object.hasOwn(EXPENSE_CATEGORIES, raw.category)) return null;
   if (typeof raw.carId !== "string" || !raw.carId) return null;

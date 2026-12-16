@@ -97,8 +97,8 @@ async function handleSave() {
   $("#carPhotoSaveButton").disabled = true;
   setError("");
   try {
-    if (newFile) await setCarPhoto(carId, newFile);
-    updateCar(carId, { photoSettings: normalizePhotoSettings(draft) });
+    if (newFile) await setCarPhoto(carId, newFile, draft);
+    else updateCar(carId, { photoSettings: normalizePhotoSettings(draft) });
   } catch (err) {
     busy = false;
     $("#carPhotoSaveButton").disabled = false;
