@@ -13,6 +13,7 @@ import { init as initEntryModal } from "./agenda/entryModal.js";
 import { init as initListsUI } from "./agenda/listsUI.js";
 import { init as initSleepCard, setVisible as setSleepCardVisible } from "./agenda/sleepCard.js";
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
+import { init as initCarUI, showCar } from "./car/carUI.js";
 import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations, setSyncSession, isSyncSessionArmed } from "./supabase/dataService.js";
 
@@ -61,6 +62,7 @@ function bindShell() {
       if (state.agenda.settings.hasTimetable) refreshTimetable();
     }
     setSleepCardVisible(btn.dataset.view === "agendaView");
+    if (btn.dataset.view === "carView") showCar();
   }));
 
   document.querySelector("#goToDiaryButton").addEventListener("click", () => {
@@ -159,6 +161,7 @@ function startApp() {
   initListsUI();
   initCalendarUI();
   initSleepCard();
+  initCarUI();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {
