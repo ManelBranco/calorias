@@ -5,6 +5,7 @@ import { currencyFormatter } from "../utils.js";
 import { el, formatDate, formatMonth } from "../car/carFormat.js";
 
 export { el, formatDate };
+export { parseAmountText, parseMoneyText } from "./moneyAmount.js";
 export const eur = n => currencyFormatter.format(n);
 
 // "2027-03" -> "Março de 2027"
@@ -19,11 +20,9 @@ export function shiftMonth(ym, delta) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-// Texto -> número (aceita vírgula). Devolve NaN se estiver vazio ou mal escrito.
-export function parseAmountText(text) {
-  const s = String(text ?? "").trim().replace(/\s/g, "");
-  if (!/^\d+(?:[.,]\d+)?$/.test(s)) return NaN;
-  return Number(s.replace(",", "."));
-}
-
 export const amountToInput = n => String(n).replace(".", ",");
+
+// Data a sugerir ao juntar um movimento: hoje no mês atual, senão o dia 1 do mês mostrado.
+export function defaultDateFor(ym, today) {
+  return ym === today.slice(0, 7) ? today : `${ym}-01`;
+}

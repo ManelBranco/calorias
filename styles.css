@@ -1880,3 +1880,5 @@ html, body { overflow-x: hidden; }
   .nav-item { font-size: 0.64rem; padding: 0; min-height: 50px; }
   .money-big { font-size: 1.35rem; }
 }
+.refuel-modal .form-grid > label, #moneyGoalForm .form-grid > label { min-width: 0; }
+#moneyTxForm input, #moneyTxForm select, #moneyGoalForm input, #moneyBudgetForm input { min-width: 0; width: 100%; box-sizing: border-box; }

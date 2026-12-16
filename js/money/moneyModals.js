@@ -9,7 +9,7 @@ import {
 } from "./moneyState.js";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "./moneyModel.js";
 import { createDialog } from "../car/dialogs.js";
-import { el, parseAmountText, amountToInput } from "./moneyFormat.js";
+import { el, parseAmountText, parseMoneyText, amountToInput, defaultDateFor, formatDate } from "./moneyFormat.js";
 
 const $ = selector => document.querySelector(selector);
 const AMOUNT_MSG = "O valor tem de ser maior que 0 e até 1 000 000 €.";
@@ -48,8 +48,8 @@ function setKind(kind, category) {
 
 function readTx() {
   const amountInput = $("#moneyTxAmount");
-  const amount = parseAmountText(amountInput.value);
-  if (!(amount > 0 && amount <= 1000000)) return void setError("moneyTx", AMOUNT_MSG, amountInput);
+  const amount = parseMoneyText(amountInput.value);
+  if (Number.isNaN(amount)) return void setError("moneyTx", AMOUNT_MSG, amountInput);
   const date = $("#moneyTxDate").value;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return void setError("moneyTx", "Escolhe a data.", $("#moneyTxDate"));
   const note = $("#moneyTxNote").value.trim();
@@ -61,14 +61,18 @@ function submitTx(event) {
   event.preventDefault();
   const data = readTx();
   if (!data) return;
+  let saved;
   try {
-    if (txEditingId) updateTransaction(txEditingId, data);
-    else addTransaction(data);
+    saved = txEditingId ? updateTransaction(txEditingId, data) : addTransaction(data);
   } catch {
     return void setError("moneyTx", SAVE_MSG);
   }
   txDialog.close();
-  showToast(data.kind === "expense" ? "Despesa guardada." : "Receita guardada.");
+  if (!saved) return void showToast("Este movimento já não existe.");
+  const what = data.kind === "expense" ? "Despesa guardada" : "Receita guardada";
+  const month = state.money.month;
+  const off = data.date.slice(0, 7) !== todayLocal().slice(0, 7) || month !== todayLocal().slice(0, 7);
+  showToast(off ? `${what} em ${formatDate(data.date).slice(0, 5)}.` : `${what}.`);
 }
 
 function deleteTx() {
@@ -79,7 +83,7 @@ function deleteTx() {
   showToast("Movimento apagado.", { actionLabel: "Anular", onAction: () => restoreTransaction(removed) });
 }
 
-export function openTransactionModal({ tx, kind = "expense", date } = {}) {
+export function openTransactionModal({ tx, kind = "expense" } = {}) {
   const current = tx ? state.money.transactions.find(t => t.id === tx.id) || tx : null;
   if (!txDialog.open()) return;
   txEditingId = current ? current.id : null;
@@ -87,7 +91,7 @@ export function openTransactionModal({ tx, kind = "expense", date } = {}) {
   setError("moneyTx", "");
   setKind(current ? current.kind : kind, current?.category);
   $("#moneyTxModalTitle").textContent = current ? "Editar movimento" : (txKind === "expense" ? "Nova despesa" : "Nova receita");
-  $("#moneyTxDate").value = current?.date ?? date ?? todayLocal();
+  $("#moneyTxDate").value = current?.date ?? defaultDateFor(state.money.month, todayLocal());
   $("#moneyTxAmount").value = current ? amountToInput(current.amount) : "";
   $("#moneyTxNote").value = current?.note ?? "";
   $("#moneyTxDelete").hidden = !current;
@@ -104,12 +108,13 @@ let budgetDialog = null;
 function submitBudget(event) {
   event.preventDefault();
   const values = [];
+  // Primeiro valida todas as linhas; só guarda se estiverem todas certas.
   for (const c of EXPENSE_CATEGORIES) {
     const input = $(`#moneyBudget-${c.id}`);
     const text = input.value.trim();
     if (text === "") { values.push([c.id, null]); continue; }
-    const n = parseAmountText(text);
-    if (!(n > 0 && n <= 1000000)) return void setError("moneyBudget", `${c.label}: ${AMOUNT_MSG}`, input);
+    const n = parseMoneyText(text);
+    if (Number.isNaN(n)) return void setError("moneyBudget", `${c.label}: ${AMOUNT_MSG}`, input);
     values.push([c.id, n]);
   }
   try {
@@ -141,8 +146,8 @@ function readGoal() {
   const name = nameInput.value.trim();
   if (name.length < 1 || name.length > 40) return void setError("moneyGoal", "Escreve um nome com até 40 caracteres.", nameInput);
   const targetInput = $("#moneyGoalTarget");
-  const target = parseAmountText(targetInput.value);
-  if (!(target > 0 && target <= 1000000)) return void setError("moneyGoal", `Meta: ${AMOUNT_MSG}`, targetInput);
+  const target = parseMoneyText(targetInput.value);
+  if (Number.isNaN(target)) return void setError("moneyGoal", `Meta: ${AMOUNT_MSG}`, targetInput);
   const savedInput = $("#moneyGoalSaved");
   const savedText = savedInput.value.trim();
   const saved = savedText === "" ? 0 : parseAmountText(savedText);
@@ -154,14 +159,14 @@ function submitGoal(event) {
   event.preventDefault();
   const data = readGoal();
   if (!data) return;
+  let saved;
   try {
-    if (goalEditingId) updateGoal(goalEditingId, data);
-    else addGoal(data);
+    saved = goalEditingId ? updateGoal(goalEditingId, data) : addGoal(data);
   } catch {
     return void setError("moneyGoal", SAVE_MSG);
   }
   goalDialog.close();
-  showToast("Objetivo guardado.");
+  showToast(saved ? "Objetivo guardado." : "Este objetivo já não existe.");
 }
 
 function deleteGoal() {

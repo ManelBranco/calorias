@@ -8,7 +8,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "./moneyModel.js";
 import { autoExpenses, monthSummary, byCategory, paceSeries, lastMonths, goalProgress } from "./moneyCalc.js";
 import { setMoneyMonth, setAutoSource, addToGoal } from "./moneyState.js";
 import { openTransactionModal, openBudgetModal, openGoalModal, init as initModals } from "./moneyModals.js";
-import { el, eur, formatDate, monthLabel, shiftMonth, parseAmountText } from "./moneyFormat.js";
+import { el, eur, formatDate, monthLabel, shiftMonth, parseMoneyText } from "./moneyFormat.js";
 
 const $ = selector => document.querySelector(selector);
 
@@ -102,18 +102,21 @@ function buildAddForm(goal) {
   form.append(label, error, actions);
   form.addEventListener("submit", event => {
     event.preventDefault();
-    const n = parseAmountText(input.value);
+    const n = parseMoneyText(input.value);
     const fail = msg => { error.textContent = msg; input.setAttribute("aria-invalid", "true"); input.focus(); };
-    if (!(n > 0 && n <= 1000000)) return fail("O valor tem de ser maior que 0 e até 1 000 000 €.");
+    if (Number.isNaN(n)) return fail("O valor tem de ser maior que 0 e até 1 000 000 €.");
+    const current = state.money.goals.find(g => g.id === goal.id);
+    if (!current) { addingGoalId = null; showToast("Este objetivo já não existe."); return renderGoals(); }
+    if (current.saved + n > 1000000) return fail("Não dá para juntar tanto: o total poupado não pode passar 1 000 000 €.");
     try {
       addToGoal(goal.id, n);
     } catch {
-      return fail("Não dá para juntar tanto: o total poupado não pode passar 1 000 000 €.");
+      return fail("Não foi possível juntar. Confirma o valor.");
     }
     addingGoalId = null;
     showToast("Valor juntado ao objetivo.");
     renderGoals();
-    document.querySelector(`[data-key="goal-add-${goal.id}"]`)?.focus();
+    document.querySelector(`[data-key="goal-add-${CSS.escape(goal.id)}"]`)?.focus();
   });
   return form;
 }
@@ -147,7 +150,7 @@ function buildGoal(goal) {
   if (addingGoalId === goal.id) {
     card.append(buildAddForm(goal));
   } else {
-    const add = button("+ Adicionar", "secondary-button", () => { addingGoalId = goal.id; renderGoals(); $(`[data-key="goal-add-input-${goal.id}"]`)?.focus(); });
+    const add = button("+ Adicionar", "secondary-button", () => { addingGoalId = goal.id; renderGoals(); $(`[data-key="goal-add-input-${CSS.escape(goal.id)}"]`)?.focus(); });
     add.dataset.key = `goal-add-${goal.id}`;
     card.append(add);
   }
@@ -247,7 +250,7 @@ function renderTransactions(ym, autoList) {
 
 function render() {
   if (!$("#moneyView")) return;
-  shown = [state.money, state.items, state.car, state.agenda];
+  shown = [state.money, state.items, state.car, state.agenda.settings];
   const ym = state.money.month;
   const today = todayLocal();
   const auto = autoFlags();
@@ -278,7 +281,7 @@ function render() {
 
 function renderIfChanged() {
   if (!$("#moneyView").classList.contains("active")) return;
-  if (shown && shown[0] === state.money && shown[1] === state.items && shown[2] === state.car && shown[3] === state.agenda) return;
+  if (shown && shown[0] === state.money && shown[1] === state.items && shown[2] === state.car && shown[3] === state.agenda.settings) return;
   render();
 }
 
