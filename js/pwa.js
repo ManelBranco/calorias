@@ -4,9 +4,10 @@ import { showToast } from "./utils.js";
 export function initPwa() {
   if (!("serviceWorker" in navigator)) return;
 
+  const hadController = !!navigator.serviceWorker.controller;
   let reloading = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (reloading) return;
+    if (reloading || !hadController) return;
     reloading = true;
     window.location.reload();
   });

@@ -13,6 +13,7 @@ function loadScript(src) {
     }
     const script = document.createElement("script");
     script.src = src;
+    script.crossOrigin = "anonymous";
     script.onload = () => resolve();
     script.onerror = () => reject(new Error(`Falha ao carregar ${src}`));
     document.head.appendChild(script);

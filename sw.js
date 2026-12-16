@@ -65,7 +65,11 @@ self.addEventListener("install", event => {
       Promise.all(
         PRECACHE.map(url =>
           // CDN com SRI: pedido CORS (resposta opaca falharia a verificação).
-          cache.add(url.startsWith("https://") ? new Request(url, { mode: "cors", credentials: "omit" }) : url)
+          cache.add(
+            url.startsWith("https://")
+              ? new Request(url, { mode: "cors", credentials: "omit", cache: "reload" })
+              : new Request(url, { cache: "reload" })
+          )
         )
       )
     )
@@ -107,7 +111,7 @@ self.addEventListener("fetch", event => {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
-    const response = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
+    const response = await fetchWithTimeout(freshRequest(request), NETWORK_TIMEOUT_MS);
     if (response.ok) {
       cache.put(request, response.clone()).catch(() => {});
       return response;
@@ -127,6 +131,15 @@ async function networkFirst(request) {
       if (shell) return shell;
     }
     return Response.error();
+  }
+}
+
+// Ignora a cache HTTP (GitHub Pages usa max-age=600) para não misturar versões.
+function freshRequest(request) {
+  try {
+    return new Request(request, { cache: "no-cache" });
+  } catch {
+    return new Request(request.url, { cache: "no-cache", credentials: "same-origin" });
   }
 }
 
