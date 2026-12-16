@@ -1543,7 +1543,8 @@ html, body { overflow-x: hidden; }
 #agendaCalendar .car-event { --fc-event-bg-color: #b35c00; --fc-event-border-color: #b35c00; }
 #agendaCalendar .car-reminder { --fc-event-bg-color: #8a2d2d; --fc-event-border-color: #8a2d2d; }
 
-.list-item-due { color: var(--muted); font-size: 0.8rem; font-weight: 700; margin-left: 6px; white-space: nowrap; }
+.list-item-col { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.list-item-due { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
 .list-due-editor { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0 8px 30px; }
 .list-due-editor input { min-height: 38px; }
 
@@ -1668,7 +1669,8 @@ html, body { overflow-x: hidden; }
 .list-item-label input { width: 20px; height: 20px; flex: none; min-height: 0; padding: 0; }
 .list-item-text { min-width: 0; overflow-wrap: anywhere; }
 .list-item.done .list-item-text { color: var(--muted); text-decoration: line-through; }
-.list-item-delete { width: 40px; height: 40px; flex: none; border-radius: 10px; box-shadow: none; color: var(--muted); }
+.list-item-delete,
+.list-item-due-btn { width: 40px; height: 40px; flex: none; border-radius: 10px; box-shadow: none; color: var(--muted); }
 .list-add-form { display: flex; gap: 8px; align-items: center; }
 .list-add-form input { flex: 1; min-width: 0; }
 .list-add-form input[aria-invalid="true"] { border-color: var(--danger); }

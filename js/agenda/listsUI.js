@@ -137,7 +137,7 @@ function handleCreate(input) {
 function dueLabel(item) {
   if (!item.dueDate) return "";
   const [y, m, d] = item.dueDate.split("-").map(Number);
-  const weekday = new Date(y, m - 1, d).toLocaleDateString("pt-PT", { weekday: "short" }).replace(".", "");
+  const weekday = new Date(y, m - 1, d).toLocaleDateString("pt-PT", { weekday: "long" }).slice(0, 3).toLowerCase();
   const day = `${weekday} ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
   return item.dueTime ? `${day} ${item.dueTime}` : day;
 }
@@ -225,9 +225,11 @@ function buildItem(item) {
   box.checked = item.done;
   keyed(box, `check:${item.id}`);
   box.addEventListener("change", () => toggleListItem(item.id));
-  label.append(box, el("span", "list-item-text", item.text));
-  if (item.dueDate) label.append(el("span", "list-item-due", dueLabel(item)));
-  const dueBtn = keyed(button("🕒", "icon-button list-item-delete", () => openDueEditor(item), `Data de "${item.text}"`), `due-btn:${item.id}`);
+  const textCol = el("span", "list-item-col");
+  textCol.append(el("span", "list-item-text", item.text));
+  if (item.dueDate) textCol.append(el("span", "list-item-due", dueLabel(item)));
+  label.append(box, textCol);
+  const dueBtn = keyed(button("🕒", "icon-button list-item-due-btn", () => openDueEditor(item), `Data de "${item.text}"`), `due-btn:${item.id}`);
   dueBtn.setAttribute("aria-expanded", String(dueEditing?.id === item.id));
   const del = keyed(button("✕", "icon-button list-item-delete", () => removeListItem(item.id), `Apagar "${item.text}"`), `del:${item.id}`);
   li.append(label, dueBtn, del);
