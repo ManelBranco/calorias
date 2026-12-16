@@ -8,11 +8,13 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "./moneyModel.js";
 import { autoExpenses, monthSummary, byCategory, paceSeries, lastMonths, goalProgress } from "./moneyCalc.js";
 import { setMoneyMonth, setAutoSource, addToGoal } from "./moneyState.js";
 import { openTransactionModal, openBudgetModal, openGoalModal, init as initModals } from "./moneyModals.js";
+import { renderMoneyCharts } from "./moneyCharts.js";
 import { el, eur, formatDate, monthLabel, shiftMonth, parseMoneyText } from "./moneyFormat.js";
 
 const $ = selector => document.querySelector(selector);
 
 let shown = null;          // referências já desenhadas
+let categoryFilter = null; // categoria escolhida no gráfico
 let addingGoalId = null;   // objetivo com o formulário "+ Adicionar" aberto
 
 const CATEGORIES = new Map([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].map(c => [c.id, c]));
@@ -33,11 +35,10 @@ function autoFlags() {
   return { diary: s.moneyAutoDiary !== false, car: s.moneyAutoCar !== false };
 }
 
-// ---------- Ponto de entrada dos gráficos (Task 7) ----------
-
-// TODO(Task 7): desenhar os gráficos dentro de `container` (#moneyCharts).
-// data = { ym, today, isFuture, summary, categories, pace, months, budgets }
-export function renderMoneyCharts(container, data) { // eslint-disable-line no-unused-vars
+// Filtro da lista de movimentos pela categoria tocada no gráfico (só no ecrã).
+function setCategoryFilter(category) {
+  categoryFilter = category;
+  render();
 }
 
 // ---------- Topo ----------
@@ -222,7 +223,9 @@ function autoRow(a) {
 
 function renderTransactions(ym, autoList) {
   const root = $("#moneyTxList");
-  const manual = state.money.transactions.filter(t => t.date.slice(0, 7) === ym);
+  const only = categoryFilter;
+  const manual = state.money.transactions.filter(t => t.date.slice(0, 7) === ym && (!only || t.category === only));
+  if (only) autoList = autoList.filter(a => a.category === only);
   const days = new Map();
   const bucket = date => { if (!days.has(date)) days.set(date, { manual: [], auto: [] }); return days.get(date); };
   manual.forEach(t => bucket(t.date).manual.push(t));
@@ -269,12 +272,14 @@ function render() {
 
   const active = document.activeElement;
   const activeKey = active && $("#moneyTxList").contains(active) ? active.dataset.key : null;
+  const categories = byCategory(transactions, autoList, budgets, ym);
+  if (categoryFilter && !categories.some(c => c.category === categoryFilter)) categoryFilter = null;
   renderTransactions(ym, autoList);
   if (activeKey) $("#moneyTxList").querySelector(`[data-key="${CSS.escape(activeKey)}"]`)?.focus();
   renderGoals();
   renderMoneyCharts($("#moneyCharts"), {
     ym, today, isFuture, summary, pace, budgets,
-    categories: byCategory(transactions, autoList, budgets, ym),
+    categories, selected: categoryFilter, onSelect: setCategoryFilter,
     months: lastMonths(transactions, autoList, ym, 6),
   });
 }
@@ -291,6 +296,7 @@ export function showMoney() {
 }
 
 function changeMonth(delta) {
+  categoryFilter = null;
   setMoneyMonth(shiftMonth(state.money.month, delta));
   render();
 }

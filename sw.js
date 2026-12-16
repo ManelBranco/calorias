@@ -42,6 +42,7 @@ const PRECACHE = [
   "./js/money/moneyModals.js",
   "./js/money/moneyState.js",
   "./js/money/moneyUI.js",
+  "./js/money/moneyCharts.js",
   "./js/money/moneyAmount.js",
   "./js/money/moneyCalc.js",
   "./js/money/moneyFormat.js",
