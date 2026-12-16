@@ -127,15 +127,12 @@ button {
 }
 
 .brand-mark {
-  display: grid;
-  width: 56px;
-  height: 56px;
-  place-items: center;
-  border-radius: 18px;
-  background: linear-gradient(135deg, var(--primary), #336df1);
-  color: #fff;
-  font-weight: 900;
-  box-shadow: 0 16px 32px rgba(16, 67, 175, 0.28);
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 22%;
+  box-shadow: 0 10px 22px rgba(16, 67, 175, 0.28);
 }
 
 .eyebrow {

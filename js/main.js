@@ -3,6 +3,7 @@ import { init as initModalUI } from "./modalUI.js";
 import { init as initProfileUI } from "./profileUI.js";
 import { init as initDiaryUI } from "./diaryUI.js";
 import { init as initWeightUI } from "./weightUI.js";
+import { initPwa } from "./pwa.js";
 import { initToast, showToast, todayLocal } from "./utils.js";
 import { getSession, signOut } from "./auth.js";
 import { init as initAuthUI, showAuthScreen, hideAuthScreen } from "./authUI.js";
@@ -192,6 +193,7 @@ function startApp() {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+  initPwa();
   loadState();
   // Só no modo sem conta (dados nunca sincronizados): as listas por omissão
   // existem logo e, no login, reconcileDefaultLists junta-as às remotas.

@@ -2,9 +2,15 @@
 <html lang="pt-PT" data-theme="light">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://agmoetqqqucrtmzuuluv.supabase.co wss://agmoetqqqucrtmzuuluv.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Webapp em PT-PT para calcular TDEE, acompanhar macronutrientes, calorias diárias e gastos em alimentação." />
-    <title>Calorias & Orçamento</title>
+    <meta name="description" content="Prumo — a tua vida em ordem: calorias, agenda, carro e dinheiro." />
+    <title>Prumo</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#1043af" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.22/index.global.min.js" integrity="sha384-a9qx08ufzJ+0qbHzdqA+GYiSayQQB5BK2YGS/HQT9cxhQm+GhiXFj1ByVXa93ZRR" crossorigin="anonymous"></script>
@@ -14,10 +20,10 @@
     <div class="auth-screen" id="authScreen" hidden>
       <div class="card auth-card">
         <div class="brand">
-          <div class="brand-mark" aria-hidden="true">C€</div>
+          <svg width="40" height="40" aria-hidden="true" focusable="false" class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#1E56C8"/><path d="M36 66 V18 H54 a18 18 0 0 1 0 36 H46" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 27 a12 12 0 0 1 2 22" fill="none" stroke="#8FD3FF" stroke-width="7" stroke-linecap="round"/><path d="M36 70 C29 78 29 87 36 87 C43 87 43 78 36 70 Z" fill="#8FD3FF"/></svg>
           <div>
             <p class="eyebrow">Diário inteligente</p>
-            <h1>Calorias & Orçamento</h1>
+            <h1>Prumo</h1>
           </div>
         </div>
         <p>Inicia sessão para sincronizar os teus dados entre dispositivos.</p>
@@ -45,10 +51,10 @@
     <div class="app-shell" id="appShell" hidden>
       <header class="app-header">
         <div class="brand">
-          <div class="brand-mark" aria-hidden="true">C€</div>
+          <svg width="40" height="40" aria-hidden="true" focusable="false" class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#1E56C8"/><path d="M36 66 V18 H54 a18 18 0 0 1 0 36 H46" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 27 a12 12 0 0 1 2 22" fill="none" stroke="#8FD3FF" stroke-width="7" stroke-linecap="round"/><path d="M36 70 C29 78 29 87 36 87 C43 87 43 78 36 70 Z" fill="#8FD3FF"/></svg>
           <div>
             <p class="eyebrow">Diário inteligente</p>
-            <h1>Calorias & Orçamento</h1>
+            <h1>Prumo</h1>
           </div>
         </div>
 
