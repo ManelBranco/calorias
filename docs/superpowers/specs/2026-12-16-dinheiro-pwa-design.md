@@ -177,7 +177,9 @@ dentro dos padrões existentes.
     - `connect-src` só para o Supabase do projeto (https e wss), o Open Food Facts e os CDNs.
   - **Função `horario`:**
     - se `Deno.resolveDns` existir, resolve A e AAAA e recusa se algum IP for privado;
-    - limite de 1 pedido por utilizador a cada 30 s, através de `timetable_sources.last_fetch_at`,
+    - limite de 1 pedido por utilizador a cada 30 s, numa tabela separada, `timetable_fetch_log`, com a RPC atómica
+      `claim_timetable_fetch`, que só o `service_role` pode executar (o limite sobrevive a remover e
+      guardar de novo o link),
       com resposta `429 too_many_requests`;
     - continua a devolver só eventos lidos, nunca o corpo descarregado.
 - **Service worker:** guarda também em *cache-first* os pedidos GET a `esm.sh` e `unpkg.com`, que

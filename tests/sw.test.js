@@ -37,3 +37,7 @@ test("PRECACHE só tem caminhos relativos ou jsdelivr", () => {
     assert.ok(p.startsWith("./") || p.startsWith("https://cdn.jsdelivr.net/"), p);
   }
 });
+
+test("activate só apaga caches antigas desta app", () => {
+  assert.match(sw, /k\.startsWith\("calorias-shell-"\)\s*&&\s*k !== CACHE/);
+});

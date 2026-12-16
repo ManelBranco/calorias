@@ -6,8 +6,9 @@ export function initPwa() {
 
   const hadController = !!navigator.serviceWorker.controller;
   let reloading = false;
+  let userAsked = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (reloading || !hadController) return;
+    if (reloading || !(userAsked || hadController)) return;
     reloading = true;
     window.location.reload();
   });
@@ -15,7 +16,10 @@ export function initPwa() {
   const offerUpdate = waiting => {
     showToast("Nova versão disponível.", {
       actionLabel: "Atualizar",
-      onAction: () => waiting.postMessage("skipWaiting")
+      onAction: () => {
+        userAsked = true;
+        waiting.postMessage("skipWaiting");
+      }
     });
   };
 

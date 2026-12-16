@@ -1,7 +1,7 @@
 import { isSafeFeedUrl } from "../../supabase/functions/horario/safeUrl.js";
 
 // feedUrl.js
-// Normalização do link do calendário (sem imports: testável em Node).
+// Normalização do link do calendário (só importa safeUrl.js, sem dependências do browser: testável em Node).
 // O link é um segredo: nunca é registado nem mostrado.
 
 export const MAX_FEED_URL_LENGTH = 2000;
