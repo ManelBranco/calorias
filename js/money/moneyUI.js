@@ -224,6 +224,18 @@ function autoRow(a) {
 function renderTransactions(ym, autoList) {
   const root = $("#moneyTxList");
   const only = categoryFilter;
+  let note = $("#moneyFilterNote");
+  if (!note) {
+    note = el("p", "money-filter-note");
+    note.id = "moneyFilterNote";
+    root.before(note);
+  }
+  note.hidden = !only;
+  note.replaceChildren();
+  if (only) {
+    note.append(`A mostrar: ${CATEGORIES.get(only)?.label ?? only} · `, button("Mostrar tudo", "text-button", () => setCategoryFilter(null)));
+    note.lastChild.dataset.key = "filter-clear";
+  }
   const manual = state.money.transactions.filter(t => t.date.slice(0, 7) === ym && (!only || t.category === only));
   if (only) autoList = autoList.filter(a => a.category === only);
   const days = new Map();
@@ -232,7 +244,9 @@ function renderTransactions(ym, autoList) {
   autoList.forEach(a => bucket(a.date).auto.push(a));
   if (days.size === 0) {
     const box = el("div", "car-rows car-rows-empty");
-    box.append(el("p", "car-muted", "Ainda não há movimentos neste mês. Toca em \"+ Despesa\" ou \"+ Receita\" para começar."));
+    box.append(el("p", "car-muted", only
+      ? "Não há movimentos desta categoria neste mês."
+      : "Ainda não há movimentos neste mês. Toca em \"+ Despesa\" ou \"+ Receita\" para começar."));
     root.replaceChildren(box);
     return;
   }

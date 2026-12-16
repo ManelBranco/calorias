@@ -46,8 +46,9 @@ function empty(text) {
   return el("p", "money-chart-empty", text);
 }
 
-function table(headers, rows) {
+function table(key, headers, rows) {
   const details = el("details", "money-chart-table");
+  details.dataset.key = `table-${key}`;
   details.append(el("summary", "", "Ver como tabela"));
   const t = el("table");
   const head = el("tr");
@@ -104,20 +105,33 @@ const ROW = 58;
 function categoryChart(data, p) {
   const rows = data.categories;
   const box = card("Para onde foi o dinheiro", "Quanto gastaste em cada tipo de despesa. Toca numa barra para ver só esses movimentos.");
-  if (rows.length === 0) { box.append(empty("Ainda não há movimentos neste mês.")); return box; }
+  if (rows.every(r => r.amount <= 0)) { box.append(empty("Ainda não há despesas neste mês.")); return box; }
 
   const selected = rows.some(r => r.category === data.selected) ? data.selected : null;
   const summary = `Gastos por categoria: ${rows.map(r => `${r.label} ${eur(r.amount)}${r.limit !== null ? ` de ${eur(r.limit)}` : ""}${r.over ? ", acima do orçamento" : ""}`).join("; ")}.`;
   if (selected) {
     const clear = el("button", "text-button money-chart-clear", "Mostrar tudo");
     clear.type = "button";
+    clear.dataset.key = "chart-clear";
     clear.addEventListener("click", () => data.onSelect?.(null));
     box.append(clear);
   }
   const { wrap, canvas } = canvasBox(rows.length * ROW + 8, summary);
   box.append(wrap);
+  const chips = el("div", "money-chips");
+  chips.setAttribute("role", "group");
+  chips.setAttribute("aria-label", "Ver só uma categoria");
+  rows.filter(r => r.amount > 0).forEach(r => {
+    const b = el("button", "money-chip", `${r.icon} ${r.label}`);
+    b.type = "button";
+    b.dataset.key = `chip-${r.category}`;
+    b.setAttribute("aria-pressed", String(r.category === selected));
+    b.addEventListener("click", () => data.onSelect?.(r.category === selected ? null : r.category));
+    chips.append(b);
+  });
+  box.append(chips);
 
-  const colorOf = r => (r.over ? p.warn : p.in) + (selected && r.category !== selected ? "66" : "");
+  const colorOf = r => (r.over ? p.warn : p.out) + (selected && r.category !== selected ? "66" : "");
   const max = Math.max(1, ...rows.map(r => Math.max(r.amount, r.limit ?? 0)));
 
   const labels = {
@@ -142,7 +156,7 @@ function categoryChart(data, p) {
         ctx.fillText(text, Math.max(tx, chartArea.left), cy - 1);
         if (r.limit !== null) {
           ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily;
-          ctx.fillStyle = r.over ? p.warn : p.muted;
+          ctx.fillStyle = r.over ? p.text : p.muted;
           ctx.textAlign = "left";
           const full = r.over ? `de ${eur(r.limit)} · ⚠️ acima do orçamento` : `de ${eur(r.limit)}`;
           const fits = chartArea.left + 2 + ctx.measureText(full).width <= width - 2;
@@ -153,6 +167,9 @@ function categoryChart(data, p) {
     },
   };
 
+  const mctx = document.createElement("canvas").getContext("2d");
+  mctx.font = "700 13px " + getComputedStyle(document.body).fontFamily;
+  const padRight = Math.min(130, Math.ceil(Math.max(...rows.map(r => mctx.measureText(eur(r.amount)).width))) + 14);
   const opts = baseOptions(p);
   make(canvas, {
     type: "bar",
@@ -168,7 +185,8 @@ function categoryChart(data, p) {
     options: {
       ...opts,
       indexAxis: "y",
-      layout: { padding: { right: 78 } },
+      interaction: { mode: "nearest", axis: "y", intersect: false },
+      layout: { padding: { right: padRight } },
       onClick: (_e, els) => { if (els.length) data.onSelect?.(rows[els[0].index].category === selected ? null : rows[els[0].index].category); },
       onHover: (e, els) => { e.native.target.style.cursor = els.length ? "pointer" : "default"; },
       plugins: {
@@ -194,14 +212,9 @@ function categoryChart(data, p) {
   });
 
   const tableRows = rows.map(r => {
-    const name = el("td");
-    const b = el("button", "text-button", `${r.icon} ${r.label}`);
-    b.type = "button";
-    b.addEventListener("click", () => data.onSelect?.(r.category === selected ? null : r.category));
-    name.append(b);
-    return [name, eur(r.amount), r.limit === null ? "—" : eur(r.limit), r.over ? "⚠️ acima do orçamento" : r.limit === null ? "—" : "dentro do orçamento"];
+    return [`${r.icon} ${r.label}`, eur(r.amount), r.limit === null ? "—" : eur(r.limit), r.over ? "⚠️ acima do orçamento" : r.limit === null ? "—" : "dentro do orçamento"];
   });
-  box.append(table(["Categoria", "Gasto", "Orçamento", "Estado"], tableRows));
+  box.append(table("cat", ["Categoria", "Gasto", "Orçamento", "Estado"], tableRows));
   return box;
 }
 
@@ -212,7 +225,7 @@ function paceChart(data, p) {
   const box = card("Ritmo do mês", "Compara o que já gastaste com o gasto certinho que o teu orçamento permite até hoje.");
   const spentSoFar = pace.cumulative.length ? pace.cumulative[pace.cumulative.length - 1] : 0;
   if (data.isFuture || pace.cumulative.length === 0 || (spentSoFar === 0 && pace.ideal === null)) {
-    box.append(empty(data.isFuture ? "Este mês ainda não começou." : "Ainda não há movimentos neste mês."));
+    box.append(empty(data.isFuture ? "Este mês ainda não começou." : "Ainda não há despesas neste mês."));
     return box;
   }
   let phrase;
@@ -229,10 +242,10 @@ function paceChart(data, p) {
   box.append(wrap);
 
   const series = [{
-    label: "O que gastaste", data: pace.cumulative, borderColor: p.in, backgroundColor: p.in + "1a",
+    label: "O que gastaste", data: pace.cumulative, borderColor: p.out, backgroundColor: p.out + "1a",
     borderWidth: 2, fill: true, tension: 0, borderJoinStyle: "round", borderCapStyle: "round",
     pointRadius: pace.cumulative.map((_, i) => (i === days - 1 ? 4 : 0)), pointHoverRadius: 5,
-    pointBackgroundColor: p.in, pointBorderColor: p.surface, pointBorderWidth: 2,
+    pointBackgroundColor: p.out, pointBorderColor: p.surface, pointBorderWidth: 2,
   }];
   if (pace.ideal) {
     series.push({
@@ -263,7 +276,7 @@ function paceChart(data, p) {
   });
 
   const rows = pace.days.map((d, i) => [`Dia ${d}`, i < days ? eur(pace.cumulative[i]) : "—", pace.ideal ? eur(pace.ideal[i]) : "—"]);
-  box.append(table(["Dia", "Gasto acumulado", "Ritmo do orçamento"], rows.slice(0, n)));
+  box.append(table("pace", ["Dia", "Gasto acumulado", "Ritmo do orçamento"], rows.slice(0, n)));
   return box;
 }
 
@@ -305,13 +318,25 @@ function monthsChart(data, p) {
       },
     },
   });
-  box.append(table(["Mês", "Entrou", "Saiu"], months.map(m => [monthLabel(m.ym), eur(m.income), eur(m.expense)])));
+  box.append(table("months", ["Mês", "Entrou", "Saiu"], months.map(m => [monthLabel(m.ym), eur(m.income), eur(m.expense)])));
   return box;
 }
 
 // ---------- Entrada ----------
 
+function safe(build, title, data, p) {
+  try {
+    return build(data, p);
+  } catch {
+    const box = card(title, "Não foi possível desenhar este gráfico.");
+    box.append(empty("Tenta voltar a abrir o separador."));
+    return box;
+  }
+}
+
 function draw(container, data) {
+  const openKeys = [...container.querySelectorAll("details[open]")].map(d => d.dataset.key);
+  const focusKey = container.contains(document.activeElement) ? document.activeElement.dataset.key : null;
   destroyMoneyCharts();
   if (!window.Chart) { container.replaceChildren(); return; }
   const p = palette();
@@ -322,7 +347,13 @@ function draw(container, data) {
     container.replaceChildren(box);
     return;
   }
-  container.replaceChildren(categoryChart(data, p), paceChart(data, p), monthsChart(data, p));
+  container.replaceChildren(
+    safe(categoryChart, "Para onde foi o dinheiro", data, p),
+    safe(paceChart, "Ritmo do mês", data, p),
+    safe(monthsChart, "Últimos 6 meses", data, p),
+  );
+  container.querySelectorAll("details").forEach(d => { if (openKeys.includes(d.dataset.key)) d.open = true; });
+  if (focusKey) container.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
 }
 
 function watchTheme() {

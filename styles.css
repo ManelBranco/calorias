@@ -40,7 +40,7 @@
   --shadow: 0 22px 60px rgba(0, 0, 0, 0.34);
   --viz-1: #338ced;
   --viz-2: #e76624;
-  --viz-warn: #dc3c3d;
+  --viz-warn: #c2255c;
   --viz-grid: #253a59;
   --viz-axis: #3b5275;
 }
@@ -1866,7 +1866,11 @@ html, body { overflow-x: hidden; }
 .money-chart-caption { margin: 0; color: var(--muted); font-size: 0.88rem; font-weight: 600; }
 .money-chart-empty { margin: 4px 0; color: var(--muted); font-weight: 700; }
 .money-chart-status { margin: 0; font-weight: 800; }
-.money-chart-status.warn { color: var(--viz-warn); }
+.money-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.money-chip { min-height: 36px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.money-chip[aria-pressed="true"] { background: var(--surface-soft); border-color: var(--text); }
+.money-filter-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-weight: 800; }
+.money-filter-note[hidden] { display: none; }
 .money-chart-box { position: relative; width: 100%; min-width: 0; }
 .money-chart-clear { justify-self: start; }
 .money-chart-table summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; font-weight: 800; }
