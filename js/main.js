@@ -19,9 +19,27 @@ import { init as initMoneyUI, showMoney } from "./money/moneyUI.js";
 import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations, setSyncSession, isSyncSessionArmed } from "./supabase/dataService.js";
 
+let themeShown = false;
+
 function renderTheme() {
   document.documentElement.dataset.theme = state.theme;
-  document.querySelector("#themeIcon").textContent = state.theme === "dark" ? "☀️" : "🌙";
+  const icon = document.querySelector("#themeIcon");
+  const next = state.theme === "dark" ? "☀️" : "🌙";
+  if (icon.textContent === next) { themeShown = true; return; }
+  icon.textContent = next;
+  const first = !themeShown;
+  themeShown = true;
+  if (first) return;
+  // Troca de ícone com um leve desfoque, para a mudança não ser seca.
+  if (icon.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    icon.animate(
+      [
+        { filter: "blur(4px)", opacity: 0.3, transform: "scale(0.8)" },
+        { filter: "blur(0)", opacity: 1, transform: "scale(1)" }
+      ],
+      { duration: 220, easing: "ease-out" }
+    );
+  }
 }
 
 async function handleSignOut() {
