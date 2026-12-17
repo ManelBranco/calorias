@@ -53,6 +53,7 @@ const PRECACHE = [
   "./js/charts.js",
   "./js/diaryUI.js",
   "./js/macro.js",
+  "./js/icons.js",
   "./js/main.js",
   "./js/pwa.js",
   "./js/modalUI.js",

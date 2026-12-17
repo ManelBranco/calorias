@@ -12,8 +12,8 @@ export function el(tag, className, text) {
 const kmFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 0, useGrouping: "always" });
 export const formatKm = n => kmFormatter.format(n);
 
-export const formatLiters = n => new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 }).format(n);
-export const formatConsumption = n => new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
+export const formatLiters = n => new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2, useGrouping: "always" }).format(n);
+export const formatConsumption = n => new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" }).format(n);
 export const formatPrice = n => new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(n);
 
 const dateFormatter = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric" });

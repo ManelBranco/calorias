@@ -1,5 +1,6 @@
 import { loadState, state, onChange, setTheme, setUserId, getUserId, mergeRemoteState, resetLocalData, setCurrentDate, persistNow } from "./state.js";
 import { init as initModalUI } from "./modalUI.js";
+import { setIcon } from "./icons.js";
 import { init as initProfileUI } from "./profileUI.js";
 import { init as initDiaryUI } from "./diaryUI.js";
 import { init as initWeightUI } from "./weightUI.js";
@@ -19,19 +20,19 @@ import { init as initMoneyUI, showMoney } from "./money/moneyUI.js";
 import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations, setSyncSession, isSyncSessionArmed } from "./supabase/dataService.js";
 
-let themeShown = false;
+let themeShown = null;
 
 function renderTheme() {
   document.documentElement.dataset.theme = state.theme;
+  const next = state.theme === "dark" ? "sun" : "moon";
+  if (themeShown === next) return;
   const icon = document.querySelector("#themeIcon");
-  const next = state.theme === "dark" ? "☀️" : "🌙";
-  if (icon.textContent === next) { themeShown = true; return; }
-  icon.textContent = next;
-  const first = !themeShown;
-  themeShown = true;
+  setIcon(icon, next);
+  const first = themeShown === null;
+  themeShown = next;
   if (first) return;
   // Troca de ícone com um leve desfoque, para a mudança não ser seca.
-  if (icon.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (icon?.animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     icon.animate(
       [
         { filter: "blur(4px)", opacity: 0.3, transform: "scale(0.8)" },

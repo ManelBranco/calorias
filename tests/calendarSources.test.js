@@ -42,7 +42,7 @@ test("carEvents: abastecimento sem hora é dia inteiro, com hora tem hora", () =
   const [r1, r2] = carEvents({ cars: [car], refuels, expenses: [] }, []);
   assert.equal(r1.allDay, true);
   assert.equal(r1.id, "rf-r1");
-  assert.match(r1.title, /^⛽ 32,1 L · 55,85\s€$/);
+  assert.match(r1.title, /^Abastecimento 32,1 L · 55,85\s€$/);
   assert.deepEqual(r1.extendedProps, { source: "car", kind: "refuel", id: "r1" });
   assert.equal(r2.start, "2026-12-11T08:30");
   assert.equal(r2.editable, false);
@@ -58,12 +58,12 @@ test("carEvents: despesa e prazos", () => {
   const events = carEvents({ cars: [car], refuels: [], expenses }, reminders);
   assert.equal(events.length, 3);
   const [ex, insp, iuc] = events;
-  assert.match(ex.title, /^💶 Seguro · 120,00\s€$/);
+  assert.match(ex.title, /^Seguro · 120,00\s€$/);
   assert.equal(ex.id, "ex-x1");
   assert.equal(ex.allDay, true);
-  assert.equal(insp.title, "🔧 Inspeção (Clio)");
+  assert.equal(insp.title, "Inspeção (Clio)");
   assert.equal(insp.id, "rm-c1-inspecao");
   assert.equal(insp.allDay, true);
   assert.equal(insp.extendedProps.kind, "inspecao");
-  assert.equal(iuc.title, "🧾 IUC até fim do mês (Clio)");
+  assert.equal(iuc.title, "IUC até fim do mês (Clio)");
 });

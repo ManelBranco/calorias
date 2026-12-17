@@ -6,6 +6,7 @@ import { state, onChange, getUserId } from "../state.js";
 import { computeSleepPlan } from "./sleep.js";
 import { openDialog } from "./settingsUI.js";
 import { addDays, todayLocal } from "../utils.js";
+import { icon } from "../icons.js";
 
 const REFRESH_MS = 5 * 60 * 1000;
 // Abreviaturas fixas: o Intl devolve "terça" ou "ter." conforme o motor.
@@ -107,7 +108,7 @@ export function render() {
   }
 
   const head = el("p", "sleep-text");
-  head.append("😴 ", el("strong", "", model.head.strong), model.head.rest);
+  head.append(icon("moon"), el("strong", "", model.head.strong), model.head.rest);
   root.replaceChildren(head);
   if (model.first) root.append(el("p", "sleep-first", model.first));
 }

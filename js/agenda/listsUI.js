@@ -8,6 +8,7 @@ import {
   addListItem, toggleListItem, removeListItem, setListItemDue, clearDoneItems, restoreListItems,
 } from "./agendaState.js";
 import { showToast } from "../utils.js";
+import { icon } from "../icons.js";
 
 const NAME_MAX = 60;
 const ITEM_MAX = 200;
@@ -229,9 +230,11 @@ function buildItem(item) {
   textCol.append(el("span", "list-item-text", item.text));
   if (item.dueDate) textCol.append(el("span", "list-item-due", dueLabel(item)));
   label.append(box, textCol);
-  const dueBtn = keyed(button("🕒", "icon-button list-item-due-btn", () => openDueEditor(item), `Data de "${item.text}"`), `due-btn:${item.id}`);
+  const dueBtn = keyed(button("", "icon-button list-item-due-btn", () => openDueEditor(item), `Data de "${item.text}"`), `due-btn:${item.id}`);
+  dueBtn.append(icon("clock"));
   dueBtn.setAttribute("aria-expanded", String(dueEditing?.id === item.id));
-  const del = keyed(button("✕", "icon-button list-item-delete", () => removeListItem(item.id), `Apagar "${item.text}"`), `del:${item.id}`);
+  const del = keyed(button("", "icon-button list-item-delete", () => removeListItem(item.id), `Apagar "${item.text}"`), `del:${item.id}`);
+  del.append(icon("x"));
   li.append(label, dueBtn, del);
   if (dueEditing?.id === item.id) li.append(buildDueEditor(item));
   return li;
@@ -288,7 +291,7 @@ function buildList(list) {
   toggle.append(
     el("span", "list-name", list.name),
     el("span", "list-count", todo === 1 ? "1 por fazer" : `${todo} por fazer`),
-    el("span", "list-chevron", isOpen ? "▾" : "▸"),
+    icon(isOpen ? "chevron-down" : "chevron-right", "list-chevron"),
   );
   keyed(toggle, `toggle:${list.id}`);
   toggle.addEventListener("click", () => {

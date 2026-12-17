@@ -3,20 +3,20 @@
 // Sem imports, para poder ser testado com node --test.
 
 export const EXPENSE_CATEGORIES = [
-  { id: "alimentacao", label: "Alimentação", icon: "🛒" },
-  { id: "casa", label: "Casa", icon: "🏠" },
-  { id: "transportes", label: "Transportes", icon: "🚌" },
-  { id: "lazer", label: "Lazer", icon: "🎉" },
-  { id: "saude", label: "Saúde", icon: "💊" },
-  { id: "estudos", label: "Estudos", icon: "📚" },
-  { id: "compras", label: "Compras", icon: "🛍️" },
-  { id: "outros", label: "Outros", icon: "📦" },
+  { id: "alimentacao", label: "Alimentação", icon: "shopping-cart" },
+  { id: "casa", label: "Casa", icon: "house" },
+  { id: "transportes", label: "Transportes", icon: "bus" },
+  { id: "lazer", label: "Lazer", icon: "party-popper" },
+  { id: "saude", label: "Saúde", icon: "pill" },
+  { id: "estudos", label: "Estudos", icon: "book-open" },
+  { id: "compras", label: "Compras", icon: "shopping-bag" },
+  { id: "outros", label: "Outros", icon: "package" },
 ];
 
 export const INCOME_CATEGORIES = [
-  { id: "salario", label: "Salário/Mesada", icon: "💼" },
-  { id: "bolsa", label: "Bolsa", icon: "🎓" },
-  { id: "outros_receita", label: "Outros", icon: "➕" },
+  { id: "salario", label: "Salário/Mesada", icon: "briefcase" },
+  { id: "bolsa", label: "Bolsa", icon: "graduation-cap" },
+  { id: "outros_receita", label: "Outros", icon: "plus" },
 ];
 
 const MAX_AMOUNT = 1000000;

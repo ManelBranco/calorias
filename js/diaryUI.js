@@ -4,6 +4,7 @@ import { calculateMacroTargets, MACRO_COLORS } from "./macro.js";
 import { updateMacroDonut } from "./charts.js";
 import { numberFormatter, currencyFormatter, formatCalories, formatGrams, showToast, todayLocal, parseLocalDate, addDays } from "./utils.js";
 import { openModal } from "./modalUI.js";
+import { icon } from "./icons.js";
 
 function buildFoodItemNode(item) {
   const wrapper = document.createElement("div");
@@ -13,7 +14,8 @@ function buildFoodItemNode(item) {
   const info = document.createElement("div");
   const nameEl = document.createElement("strong");
   const isFav = state.favorites && state.favorites.some(f => f.name === item.name);
-  nameEl.textContent = isFav ? `⭐ ${item.name}` : item.name;
+  if (isFav) nameEl.append(icon("star", "icon-fav"));
+  nameEl.append(item.name);
   
   const calEl = document.createElement("span");
   calEl.textContent = formatCalories(item.calories);
@@ -116,7 +118,9 @@ function updateDateDisplay() {
   else if (diffDays === 1) title = "Amanhã";
   else title = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "short", year: "numeric" }).format(currentDate);
 
-  document.querySelector("#diaryTitle").textContent = title;
+  const titleEl = document.querySelector("#diaryTitle");
+  titleEl.textContent = title;
+  titleEl.classList.toggle("is-current", diffDays === 0);
 }
 
 function render() {

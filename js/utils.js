@@ -1,6 +1,6 @@
-export const currencyFormatter = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
-export const numberFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 0 });
-export const decimalFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1 });
+export const currencyFormatter = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", minimumFractionDigits: 2, useGrouping: "always" });
+export const numberFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 0, useGrouping: "always" });
+export const decimalFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1, useGrouping: "always" });
 
 let toastTimeout;
 let toastAction = null;

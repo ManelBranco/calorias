@@ -19,6 +19,7 @@ import {
 import {
   el, carTitle, formatKm, formatLiters, formatConsumption, formatPrice, formatDate, formatMonth,
 } from "./carFormat.js";
+import { icon as makeIcon } from "../icons.js";
 
 const $ = selector => document.querySelector(selector);
 const RECENT_REFUELS = 5;
@@ -51,7 +52,7 @@ function setHeroImage(url) {
   hero.style.backgroundImage = url ? `url("${url}")` : "";
   hero.classList.toggle("has-photo", !!url);
   hasPhoto = !!url;
-  $("#carPhotoButton").textContent = hasPhoto ? "📷 Mudar foto" : "📷 Adicionar foto";
+  $("#carPhotoLabel").textContent = hasPhoto ? "Mudar foto" : "Adicionar foto";
 }
 
 function setHeroPosition(car) {
@@ -121,14 +122,14 @@ function buildStats(car, refuels, expenses) {
 function reminderText(r) {
   switch (r.kind) {
     case "inspecao":
-      return { icon: "🔧", text: r.overdue ? `Inspeção — em atraso desde ${formatDate(r.date)}` : `Inspeção — até ${formatDate(r.date)}` };
+      return { icon: "wrench", text: r.overdue ? `Inspeção — em atraso desde ${formatDate(r.date)}` : `Inspeção — até ${formatDate(r.date)}` };
     case "iuc":
-      return { icon: "🧾", text: `IUC — ${formatMonth(r.date)}` };
+      return { icon: "receipt", text: `IUC — ${formatMonth(r.date)}` };
     case "seguro":
-      return { icon: "🛡️", text: `Seguro — renova a ${formatDate(r.date)}` };
+      return { icon: "shield", text: `Seguro — renova a ${formatDate(r.date)}` };
     default:
       return {
-        icon: "🛢️",
+        icon: "droplet",
         text: r.remainingKm >= 0
           ? `Mudança de óleo — faltam ${formatKm(r.remainingKm)} km`
           : `Mudança de óleo — passou há ${formatKm(-r.remainingKm)} km`,
@@ -152,9 +153,7 @@ function buildReminders(car, refuels, expenses) {
     const { icon, text } = reminderText(r);
     const row = el("li", `car-row${r.overdue ? " warn" : ""}`);
     const label = el("span", "car-row-main");
-    const iconEl = el("span", "car-row-icon", icon);
-    iconEl.setAttribute("aria-hidden", "true");
-    label.append(iconEl, el("span", "car-row-text", text));
+    label.append(makeIcon(icon, "car-row-icon"), el("span", "car-row-text", text));
     row.append(label);
     if (r.kind === "seguro") {
       const link = el("a", "car-link", "Verificar na ASF");
@@ -285,7 +284,8 @@ function render() {
   const activeKey = active && root.contains(active) ? active.dataset.key : null;
 
   renderHero(car);
-  const cta = button("⛽ Registar abastecimento", "primary-button full-width car-cta", () => openRefuelModal({ carId: car.id }));
+  const cta = button("Registar abastecimento", "primary-button full-width car-cta", () => openRefuelModal({ carId: car.id }));
+  cta.prepend(makeIcon("fuel"));
   cta.dataset.key = "car-cta";
   root.replaceChildren(buildStats(car, refuels, expenses), buildReminders(car, refuels, expenses), buildRefuels(refuels), buildExpenses(expenses), ...renderExtras(car, refuels, expenses), cta);
 

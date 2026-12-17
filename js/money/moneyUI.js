@@ -10,6 +10,7 @@ import { setMoneyMonth, setAutoSource, addToGoal } from "./moneyState.js";
 import { openTransactionModal, openBudgetModal, openGoalModal, init as initModals } from "./moneyModals.js";
 import { renderMoneyCharts } from "./moneyCharts.js";
 import { el, eur, formatDate, monthLabel, shiftMonth, parseMoneyText } from "./moneyFormat.js";
+import { icon as makeIcon } from "../icons.js";
 
 const $ = selector => document.querySelector(selector);
 
@@ -19,8 +20,8 @@ let addingGoalId = null;   // objetivo com o formulário "+ Adicionar" aberto
 
 const CATEGORIES = new Map([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].map(c => [c.id, c]));
 const AUTO_LABELS = {
-  diary: { icon: "🍽️", text: "Alimentação do Diário", view: "diaryView" },
-  car: { icon: "🚗", text: "Carro", view: "carView" },
+  diary: { icon: "utensils", text: "Alimentação do Diário", view: "diaryView" },
+  car: { icon: "car", text: "Carro", view: "carView" },
 };
 
 function button(label, className, onClick) {
@@ -44,15 +45,15 @@ function setCategoryFilter(category) {
 // ---------- Topo ----------
 
 function renderHeader(ym, summary, pace, isFuture) {
-  $("#moneyMonthLabel").textContent = monthLabel(ym);
+  const monthEl = $("#moneyMonthLabel");
+  monthEl.textContent = monthLabel(ym);
+  monthEl.classList.toggle("is-current", ym === todayLocal().slice(0, 7));
   const big = $("#moneyBig");
   const negative = summary.balance < 0;
   big.className = `money-big${negative ? " warn" : ""}`;
   big.replaceChildren();
   if (negative) {
-    const icon = el("span", "", "⚠️");
-    icon.setAttribute("aria-hidden", "true");
-    big.append(icon, ` Gastaste mais ${eur(-summary.balance)} do que recebeste`);
+    big.append(makeIcon("triangle-alert"), `Gastaste mais ${eur(-summary.balance)} do que recebeste`);
   } else {
     big.textContent = `Sobram ${eur(summary.balance)}`;
   }
@@ -68,11 +69,10 @@ function renderHeader(ym, summary, pace, isFuture) {
   line.hidden = false;
   const over = pace.diff > 0;
   line.className = `money-pace${over ? " warn" : ""}`;
-  line.textContent = pace.diff === 0
-    ? "Estás exatamente no ritmo do orçamento."
-    : over
-      ? `⚠️ Estás ${eur(pace.diff)} acima do ritmo do orçamento.`
-      : `✓ Estás ${eur(-pace.diff)} abaixo do ritmo do orçamento.`;
+  line.replaceChildren();
+  if (pace.diff === 0) line.textContent = "Estás exatamente no ritmo do orçamento";
+  else if (over) line.append(makeIcon("triangle-alert"), `Estás ${eur(pace.diff)} acima do ritmo do orçamento`);
+  else line.append(makeIcon("check"), `Estás ${eur(-pace.diff)} abaixo do ritmo do orçamento`);
 }
 
 function tile(label, value, kind) {
@@ -141,13 +141,14 @@ function buildGoal(goal) {
   const done = remaining === 0;
   const parts = [`${eur(goal.saved)} de ${eur(goal.target)} · ${Math.round(pct)}%`];
   card.append(head, bar, el("p", "money-goal-text", parts[0]));
-  const status = [];
-  if (done) status.push("✓ Objetivo atingido");
-  else status.push(`Faltam ${eur(remaining)}`);
-  if (goal.deadline) {
-    status.push(!done && goal.deadline < today ? `⚠️ prazo passou (${formatDate(goal.deadline)})` : `até ${formatDate(goal.deadline)}`);
-  }
-  card.append(el("p", `money-goal-text${!done && goal.deadline && goal.deadline < today ? " warn" : ""}`, status.join(" · ")));
+  const late = !done && goal.deadline && goal.deadline < today;
+  const status = [done ? "Objetivo atingido" : `Faltam ${eur(remaining)}`];
+  if (goal.deadline) status.push(late ? `prazo passou (${formatDate(goal.deadline)})` : `até ${formatDate(goal.deadline)}`);
+  const statusEl = el("p", `money-goal-text${late ? " warn" : ""}`);
+  if (done) statusEl.append(makeIcon("check"));
+  else if (late) statusEl.append(makeIcon("triangle-alert"));
+  statusEl.append(status.join(" · "));
+  card.append(statusEl);
   if (addingGoalId === goal.id) {
     card.append(buildAddForm(goal));
   } else {
@@ -187,8 +188,7 @@ function manualRow(tx) {
   row.dataset.key = `tx-${tx.id}`;
   row.addEventListener("click", () => openTransactionModal({ tx }));
   const main = el("span", "car-row-main");
-  const icon = el("span", "car-row-icon", cat?.icon ?? "•");
-  icon.setAttribute("aria-hidden", "true");
+  const icon = makeIcon(cat?.icon ?? "package", "car-row-icon");
   const text = el("span", "car-row-text", cat?.label ?? tx.category);
   if (tx.note) text.append(el("small", "money-note", tx.note));
   main.append(icon, text);
@@ -209,8 +209,7 @@ function autoRow(a) {
   row.setAttribute("aria-label", `${info.text}, automático, ${eur(a.amount)}. Abrir o separador de origem.`);
   row.addEventListener("click", () => document.querySelector(`[data-view="${info.view}"]`)?.click());
   const main = el("span", "car-row-main");
-  const icon = el("span", "car-row-icon", info.icon);
-  icon.setAttribute("aria-hidden", "true");
+  const icon = makeIcon(info.icon, "car-row-icon");
   const text = el("span", "car-row-text", info.text);
   text.append(el("small", "money-note", "Automático"));
   main.append(icon, text);

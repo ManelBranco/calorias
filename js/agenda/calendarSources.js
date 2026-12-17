@@ -9,8 +9,8 @@ const CATEGORY_LABELS = {
   reparacao: "Reparação", outro: "Outro",
 };
 
-const liters = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1 });
-const money = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+const liters = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1, useGrouping: "always" });
+const money = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", useGrouping: "always" });
 
 export function listItemEvents(listItems, lists) {
   const names = new Map((lists || []).map(l => [l.id, l.name]));
@@ -31,9 +31,9 @@ export function listItemEvents(listItems, lists) {
 }
 
 const REMINDER_TITLES = {
-  inspecao: model => `🔧 Inspeção (${model})`,
-  iuc: model => `🧾 IUC até fim do mês (${model})`,
-  seguro: model => `🛡️ Seguro (${model})`,
+  inspecao: model => `Inspeção (${model})`,
+  iuc: model => `IUC até fim do mês (${model})`,
+  seguro: model => `Seguro (${model})`,
 };
 
 // reminders: [{ carId, kind, date }] já calculados; sem data ficam de fora.
@@ -45,7 +45,7 @@ export function carEvents({ cars, refuels, expenses } = {}, reminders = []) {
     if (!carIds.has(r.carId)) continue;
     const base = {
       id: `rf-${r.id}`,
-      title: `⛽ ${liters.format(r.liters)} L · ${money.format(r.total)}`,
+      title: `Abastecimento ${liters.format(r.liters)} L · ${money.format(r.total)}`,
       classNames: ["car-event", "car-refuel"],
       editable: false,
       extendedProps: { source: "car", kind: "refuel", id: r.id },
@@ -56,7 +56,7 @@ export function carEvents({ cars, refuels, expenses } = {}, reminders = []) {
     if (!carIds.has(e.carId)) continue;
     out.push({
       id: `ex-${e.id}`,
-      title: `💶 ${CATEGORY_LABELS[e.category] ?? "Outro"} · ${money.format(e.amount)}`,
+      title: `${CATEGORY_LABELS[e.category] ?? "Outro"} · ${money.format(e.amount)}`,
       start: e.date,
       allDay: true,
       classNames: ["car-event", "car-expense"],

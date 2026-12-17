@@ -2,6 +2,7 @@ import { state, addItem, updateItem, MEALS, toggleFavorite } from "./state.js";
 import { searchFoodCombined, fetchProductByEan, handleApiError, nutrimentsPer100g, packageQuantityOf } from "./api.js";
 import * as scanner from "./scanner.js";
 import { parseDecimal, decimalToInput, showToast } from "./utils.js";
+import { icon } from "./icons.js";
 
 const $ = selector => document.querySelector(selector);
 
@@ -282,7 +283,7 @@ function bindForm() {
     }
     toggleFavorite(template);
     updateFavoriteButtonVisual(template.name);
-    showToast(isFavorite(template.name) ? "Adicionado aos Favoritos ⭐" : "Removido dos Favoritos 🤍");
+    showToast(isFavorite(template.name) ? "Adicionado aos favoritos" : "Removido dos favoritos");
   });
 
   $("#itemForm").addEventListener("submit", e => {
@@ -333,7 +334,7 @@ function renderHistoryPanel() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "pill history-pill";
-    button.textContent = `🕒 ${histItem.name}`;
+    button.append(icon("clock"), histItem.name);
     button.addEventListener("click", () => {
       fillForm({ ...histItem, quantity: histItem.quantity || 100 });
       currentProductPer100g = per100gFromItem({ ...histItem, quantity: histItem.quantity || 100 });
@@ -353,7 +354,6 @@ function isFavorite(name) {
 function updateFavoriteButtonVisual(foodName) {
   const favBtn = $("#favoriteToggleBtn");
   const fav = Boolean(foodName) && isFavorite(foodName);
-  favBtn.textContent = fav ? "⭐" : "🤍";
   favBtn.classList.toggle("is-favorite", fav);
   favBtn.setAttribute("aria-pressed", String(fav));
 }

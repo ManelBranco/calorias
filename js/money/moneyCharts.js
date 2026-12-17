@@ -5,12 +5,26 @@
 // As cores vêm das variáveis CSS (--viz-*), por isso acompanham o tema.
 
 import { el, eur, monthLabel } from "./moneyFormat.js";
+import { icon as makeIcon } from "../icons.js";
+
+// Pequeno triângulo de aviso desenhado no canvas (o ícone ao lado de "acima do orçamento").
+function warnMark(ctx, x, y, color) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x + 5, y - 5);
+  ctx.lineTo(x + 10, y + 4);
+  ctx.lineTo(x, y + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
 
 let charts = [];      // instâncias vivas (destruídas antes de redesenhar)
 let last = null;      // último pedido, para redesenhar quando o tema muda
 let watching = false;
 
-const compact = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const compact = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" });
 const compactBig = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 });
 const tickEur = v => (Math.abs(v) >= 10000 ? compactBig : compact).format(v);
 const monthShort = new Intl.DateTimeFormat("pt-PT", { month: "short" });
@@ -122,7 +136,8 @@ function categoryChart(data, p) {
   chips.setAttribute("role", "group");
   chips.setAttribute("aria-label", "Ver só uma categoria");
   rows.filter(r => r.amount > 0).forEach(r => {
-    const b = el("button", "money-chip", `${r.icon} ${r.label}`);
+    const b = el("button", "money-chip", r.label);
+    b.prepend(makeIcon(r.icon));
     b.type = "button";
     b.dataset.key = `chip-${r.category}`;
     b.setAttribute("aria-pressed", String(r.category === selected));
@@ -158,9 +173,12 @@ function categoryChart(data, p) {
           ctx.font = "600 11px " + getComputedStyle(document.body).fontFamily;
           ctx.fillStyle = r.over ? p.text : p.muted;
           ctx.textAlign = "left";
-          const full = r.over ? `de ${eur(r.limit)} · ⚠️ acima do orçamento` : `de ${eur(r.limit)}`;
-          const fits = chartArea.left + 2 + ctx.measureText(full).width <= width - 2;
-          ctx.fillText(fits ? full : "⚠️ acima do orçamento", chartArea.left + 2, cy + 20);
+          const full = r.over ? `de ${eur(r.limit)} · acima do orçamento` : `de ${eur(r.limit)}`;
+          const x0 = chartArea.left + 2 + (r.over ? 14 : 0);
+          const fits = x0 + ctx.measureText(full).width <= width - 2;
+          if (r.over) warnMark(ctx, chartArea.left + 2, cy + 16, p.warn);
+          ctx.fillStyle = r.over ? p.text : p.muted;
+          ctx.fillText(fits ? full : "acima do orçamento", x0, cy + 20);
         }
       });
       ctx.restore();
@@ -175,7 +193,7 @@ function categoryChart(data, p) {
     type: "bar",
     plugins: [labels],
     data: {
-      labels: rows.map(r => `${r.icon} ${r.label}`),
+      labels: rows.map(r => r.label),
       datasets: [{
         label: "Gasto", data: rows.map(r => r.amount),
         backgroundColor: rows.map(colorOf), borderRadius: 4, borderSkipped: "start",
@@ -200,7 +218,7 @@ function categoryChart(data, p) {
               const r = rows[item.dataIndex];
               return r.limit === null ? `Gasto: ${eur(r.amount)}` : `Gasto: ${eur(r.amount)} de ${eur(r.limit)}`;
             },
-            afterLabel: item => (rows[item.dataIndex].over ? "⚠️ acima do orçamento" : ""),
+            afterLabel: item => (rows[item.dataIndex].over ? "Acima do orçamento" : ""),
           },
         },
       },
@@ -212,7 +230,7 @@ function categoryChart(data, p) {
   });
 
   const tableRows = rows.map(r => {
-    return [`${r.icon} ${r.label}`, eur(r.amount), r.limit === null ? "—" : eur(r.limit), r.over ? "⚠️ acima do orçamento" : r.limit === null ? "—" : "dentro do orçamento"];
+    return [r.label, eur(r.amount), r.limit === null ? "—" : eur(r.limit), r.over ? "acima do orçamento" : r.limit === null ? "—" : "dentro do orçamento"];
   });
   box.append(table("cat", ["Categoria", "Gasto", "Orçamento", "Estado"], tableRows));
   return box;
@@ -231,13 +249,14 @@ function paceChart(data, p) {
   let phrase;
   if (pace.diff === null) phrase = "Define um orçamento para veres a linha do ritmo ideal.";
   else if (pace.diff === 0) phrase = "Estás exatamente no ritmo do orçamento.";
-  else phrase = pace.diff > 0 ? `⚠️ Vais ${eur(pace.diff)} acima do ritmo` : `Vais ${eur(-pace.diff)} abaixo do ritmo`;
+  else phrase = pace.diff > 0 ? `Vais ${eur(pace.diff)} acima do ritmo` : `Vais ${eur(-pace.diff)} abaixo do ritmo`;
   const status = el("p", `money-chart-status${pace.diff > 0 ? " warn" : ""}`, phrase);
+  if (pace.diff > 0) status.prepend(makeIcon("triangle-alert"));
   box.append(status);
 
   const n = pace.days.length;
   const days = pace.cumulative.length;
-  const summary = `Gasto acumulado do mês: ${eur(spentSoFar)} até ao dia ${days}. ${phrase.replace("⚠️ ", "")}.`;
+  const summary = `Gasto acumulado do mês: ${eur(spentSoFar)} até ao dia ${days}. ${phrase}.`;
   const { wrap, canvas } = canvasBox(210, summary);
   box.append(wrap);
 

@@ -15,6 +15,7 @@ import { createDialog } from "./dialogs.js";
 import { el, carTitle, formatKm, formatPrice } from "./carFormat.js";
 import { init as initPhotoModal, openCarPhotoModal } from "./photoModal.js";
 import { init as initExpenseModal, openExpenseModal } from "./expenseModal.js";
+import { icon } from "../icons.js";
 
 export { openCarPhotoModal, openExpenseModal };
 
@@ -179,7 +180,9 @@ function renderSwitchList() {
       if (isActive) btn.setAttribute("aria-current", "true");
       btn.append(el("span", "car-switch-name", carTitle(car)));
       if (car.plate) btn.append(el("span", "car-switch-plate", car.plate));
-      btn.append(el("span", "car-switch-check", isActive ? "✓" : ""));
+      const check = el("span", "car-switch-check");
+      if (isActive) check.append(icon("check"));
+      btn.append(check);
       btn.addEventListener("click", () => {
         setActiveCar(car.id);
         switchDialog.close();

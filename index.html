@@ -17,6 +17,45 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.22/locales/pt.global.min.js" integrity="sha384-wUSDYBou8cZhDX/eHwyYyCNUZMQiJ0rdxUr6dhNrpcZM+qFw9ADr/zVASMtcm3Zo" crossorigin="anonymous"></script>
   </head>
   <body>
+    <!-- Ícones de linha: Lucide (ISC), https://lucide.dev -->
+    <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-arrow-left-right" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4" /> <path d="M4 7h16" /> <path d="m16 21 4-4-4-4" /> <path d="M20 17H4" /></symbol>
+      <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol>
+      <symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol>
+      <symbol id="i-bus" viewBox="0 0 24 24"><path d="M8 6v6" /> <path d="M15 6v6" /> <path d="M2 12h19.6" /> <path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3" /> <circle cx="7" cy="18" r="2" /> <path d="M9 18h5" /> <circle cx="16" cy="18" r="2" /></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3" /> <path d="M16 2v3" /> <rect x="3" y="3" width="18" height="18" rx="2" /> <path d="M3 9h18" /></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /> <circle cx="12" cy="13" r="3" /></symbol>
+      <symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></symbol>
+      <symbol id="i-droplet" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7" /></symbol>
+      <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol>
+      <symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></symbol>
+      <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+      <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
+      <symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <polyline points="3.29 7 12 12 20.71 7" /> <path d="m7.5 4.27 9 5.15" /></symbol>
+      <symbol id="i-party-popper" viewBox="0 0 24 24"><path d="M10 2.015a3 3 0 0 1 .836 3.216" /> <path d="M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2" /> <path d="M15 2h.01" /> <path d="M21 16h.01" /> <path d="M22 11.764a3 3 0 0 0-4.246.247" /> <path d="M22 7h.01" /> <path d="M3.828 15.828 8.13 20.13" /> <path d="m5.46 11.462 7.001 7" /> <path d="M6 3h.01" /> <path d="M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z" /></symbol>
+      <symbol id="i-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7" /> <path d="m8.5 8.5 7 7" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M12 17V7" /> <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8" /> <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></symbol>
+      <symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol>
+      <symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol>
+      <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol>
+      <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol>
+      <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
+      <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+    </svg>
     <div class="auth-screen" id="authScreen" hidden>
       <div class="card auth-card">
         <div class="brand">
@@ -61,13 +100,13 @@
         <div class="header-actions">
           <span class="status-chip">PT-PT</span>
           <button class="icon-button" id="agendaSettingsButton" type="button" aria-label="Definições da Agenda">
-            <span aria-hidden="true">⚙️</span>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-settings"></use></svg>
           </button>
           <button class="icon-button" id="themeToggle" type="button" aria-label="Alternar tema">
-            <span id="themeIcon" aria-hidden="true">🌙</span>
+            <svg class="icon" id="themeIcon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg>
           </button>
           <button class="icon-button" id="signOutButton" type="button" aria-label="Terminar sessão" hidden>
-            <span aria-hidden="true">⎋</span>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-log-out"></use></svg>
           </button>
         </div>
       </header>
@@ -78,7 +117,7 @@
             <div>
               <p class="eyebrow">Perfil TDEE</p>
               <h2 id="profileTitle">Calcula calorias, macros e potencial físico</h2>
-              <p>Usa a equação de Mifflin-St Jeor, ajusta pela tua atividade e escolhe entre manutenção, cutting ou bulking.</p>
+              <p>Usa a equação de Mifflin-St Jeor, ajusta pela tua atividade e escolhe entre manter o peso, perder gordura ou ganhar massa.</p>
             </div>
             <button class="primary-button" id="goToDiaryButton" type="button">Abrir diário</button>
           </div>
@@ -140,7 +179,7 @@
             <article class="card potential-card">
               <div class="card-header">
                 <div>
-                  <p class="eyebrow">Maximum Muscular Potential</p>
+                  <p class="eyebrow">Potencial muscular máximo</p>
                   <h3>Quão definido poderias ficar?</h3>
                 </div>
                 <span class="pill">Estimativa natural</span>
@@ -198,7 +237,7 @@
 
             <section class="card shopping-card">
               <header class="card-header">
-                <h3>🛒 Lista de Compras (Próximos 7 dias)</h3>
+                <h3>Lista de compras dos próximos 7 dias</h3>
               </header>
               <div id="shoppingListContainer"></div>
             </section>
@@ -227,9 +266,9 @@
             <div class="diary-controls">
               
               <div class="date-navigator">
-                <button class="icon-button" id="prevDayBtn" type="button" aria-label="Dia anterior">◀</button>
+                <button class="icon-button" id="prevDayBtn" type="button" aria-label="Dia anterior"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg></button>
                 <h2 id="diaryTitle">Hoje</h2>
-                <button class="icon-button" id="nextDayBtn" type="button" aria-label="Dia seguinte">▶</button>
+                <button class="icon-button" id="nextDayBtn" type="button" aria-label="Dia seguinte"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></button>
               </div>
 
               <button class="secondary-button" id="clearDiaryButton" type="button">
@@ -258,7 +297,7 @@
             </article>
 
             <article class="card finance-card">
-              <div class="wallet-icon" aria-hidden="true">€</div>
+              <div class="wallet-icon" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-wallet"></use></svg></div>
               <div>
                 <p class="eyebrow">Carteira alimentar</p>
                 <h3 id="totalSpent">0,00 €</h3>
@@ -333,8 +372,8 @@
                 <circle cx="91" cy="43" r="6" fill="var(--surface)"/>
               </svg>
               <div class="car-hero-top">
-                <button class="car-pill" id="carSwitchButton" data-key="car-switch" type="button">⇄ Trocar carro</button>
-                <button class="car-pill" id="carPhotoButton" data-key="car-photo" type="button">📷 Adicionar foto</button>
+                <button class="car-pill" id="carSwitchButton" data-key="car-switch" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left-right"></use></svg>Trocar carro</button>
+                <button class="car-pill" id="carPhotoButton" data-key="car-photo" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-camera"></use></svg><span id="carPhotoLabel">Adicionar foto</span></button>
               </div>
               <div class="car-hero-title">
                 <div class="car-hero-text">
@@ -392,11 +431,11 @@
       </main>
 
       <nav class="bottom-nav" aria-label="Navegação principal">
-        <button class="nav-item active" type="button" data-view="profileView"><span aria-hidden="true">👤</span>Perfil TDEE</button>
-        <button class="nav-item" type="button" data-view="diaryView"><span aria-hidden="true">🍽️</span>Diário</button>
-        <button class="nav-item" type="button" data-view="agendaView"><span aria-hidden="true">📅</span>Agenda</button>
-        <button class="nav-item" type="button" data-view="carView"><span aria-hidden="true">🚗</span>Carro</button>
-        <button class="nav-item" type="button" data-view="moneyView"><span aria-hidden="true">💶</span>Dinheiro</button>
+        <button class="nav-item active" type="button" data-view="profileView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>Perfil TDEE</button>
+        <button class="nav-item" type="button" data-view="diaryView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-utensils"></use></svg>Diário</button>
+        <button class="nav-item" type="button" data-view="agendaView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Agenda</button>
+        <button class="nav-item" type="button" data-view="carView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-car"></use></svg>Carro</button>
+        <button class="nav-item" type="button" data-view="moneyView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-wallet"></use></svg>Dinheiro</button>
       </nav>
     </div>
 
@@ -407,14 +446,14 @@
             <p class="eyebrow">Agenda</p>
             <h2 id="agendaSettingsTitle">Definições da Agenda</h2>
           </div>
-          <button class="icon-button" id="closeAgendaSettingsButton" type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" id="closeAgendaSettingsButton" type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
 
         <div class="settings-block">
           <strong>Horário da escola</strong>
           <p id="timetableNeedsLogin" class="settings-note">Entra na tua conta para importar o horário</p>
           <div id="timetableLinked" hidden>
-            <p class="settings-ok">Horário ligado ✓</p>
+            <p class="settings-ok"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg>Horário ligado</p>
             <div class="settings-actions">
               <button class="secondary-button" id="replaceTimetableButton" type="button">Substituir</button>
               <button class="text-button" id="removeTimetableButton" type="button">Remover</button>
@@ -462,7 +501,7 @@
             <p class="eyebrow">Código de barras / entrada manual / TCA Local</p>
             <h2 id="modalTitle">Adicionar alimento</h2>
           </div>
-          <button class="icon-button" id="closeModalButton" type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" id="closeModalButton" type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
 
         <div class="search-panel">
@@ -500,7 +539,7 @@
             <label>Nome do alimento
               <input id="itemNameInput" type="text" required placeholder="Ex.: Peito de frango" />
             </label>
-            <button id="favoriteToggleBtn" type="button" class="icon-button" aria-label="Marcar como favorito" aria-pressed="false">🤍</button>
+            <button id="favoriteToggleBtn" type="button" class="icon-button" aria-label="Marcar como favorito" aria-pressed="false"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></button>
           </div>
 
           <div class="form-grid">
@@ -533,7 +572,7 @@
             <p class="eyebrow">Agenda</p>
             <h2 id="entryModalTitle">Nova entrada</h2>
           </div>
-          <button class="icon-button" id="closeEntryModalButton" type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" id="closeEntryModalButton" type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
 
         <form id="entryForm" class="entry-form" autocomplete="off" novalidate>
@@ -577,7 +616,7 @@
             <p class="eyebrow" id="classInfoType">Aula</p>
             <h2 id="classInfoTitle"></h2>
           </div>
-          <button class="icon-button" id="closeClassInfoButton" type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" id="closeClassInfoButton" type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
         <dl class="class-info-list">
           <dt>Sala</dt><dd id="classInfoRoom"></dd>
@@ -594,7 +633,7 @@
             <p class="eyebrow">Carro</p>
             <h2 id="carModalTitle">Novo carro</h2>
           </div>
-          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
         <form id="carForm" class="entry-form" autocomplete="off" novalidate>
           <div class="form-grid car-pair">
@@ -657,7 +696,7 @@
             <p class="eyebrow">Carro</p>
             <h2 id="carSwitchTitle">Trocar carro</h2>
           </div>
-          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
         <ul class="car-switch-list" id="carSwitchList"></ul>
         <button class="secondary-button full-width" id="carSwitchAddButton" type="button">+ Adicionar carro</button>
@@ -671,7 +710,7 @@
             <p class="eyebrow">Carro</p>
             <h2 id="carPhotoTitle">Foto do carro</h2>
           </div>
-          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
         <div class="entry-form">
           <input id="carPhotoFile" type="file" accept="image/*" hidden />
@@ -711,7 +750,7 @@
             <p class="eyebrow">Carro</p>
             <h2 id="refuelModalTitle">Registar abastecimento</h2>
           </div>
-          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
         <form id="refuelForm" class="entry-form" autocomplete="off" novalidate>
           <div class="form-grid car-pair">
@@ -758,7 +797,7 @@
             <p class="eyebrow">Carro</p>
             <h2 id="expenseModalTitle">Registar despesa</h2>
           </div>
-          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
         <form id="expenseForm" class="entry-form" autocomplete="off" novalidate>
           <div class="form-grid car-pair">
@@ -794,7 +833,7 @@
             <p class="eyebrow">Dinheiro</p>
             <h2 id="moneyTxModalTitle">Nova despesa</h2>
           </div>
-          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
         <form id="moneyTxForm" class="entry-form" autocomplete="off" novalidate>
           <div class="segmented-control" role="group" aria-label="Tipo de movimento">
@@ -831,7 +870,7 @@
             <p class="eyebrow">Dinheiro</p>
             <h2 id="moneyBudgetTitle">Orçamento mensal</h2>
           </div>
-          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
         <form id="moneyBudgetForm" class="entry-form" autocomplete="off" novalidate>
           <p class="settings-note">Quanto queres gastar por mês em cada categoria. Deixa vazio para não ter limite.</p>
@@ -851,7 +890,7 @@
             <p class="eyebrow">Dinheiro</p>
             <h2 id="moneyGoalModalTitle">Novo objetivo</h2>
           </div>
-          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
         <form id="moneyGoalForm" class="entry-form" autocomplete="off" novalidate>
           <label>Nome

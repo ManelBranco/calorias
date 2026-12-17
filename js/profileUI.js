@@ -4,6 +4,7 @@ import { calculateMacroTargets } from "./macro.js";
 import { updateSpendingChart, updateWeeklyAverageChart, setSpendingRange } from "./charts.js";
 import { numberFormatter, currencyFormatter, formatCalories, parseDecimal, escapeHtml } from "./utils.js";
 import { generateShoppingList, calculateDailyCaloriesLast7Days, calculateWeeklyStats } from "./calculations.js";
+import { iconHtml } from "./icons.js";
 
 function renderSelectOptions() {
   document.querySelector("#activitySelect").innerHTML = Object.entries(ACTIVITY_LEVELS)
@@ -60,14 +61,14 @@ function renderShoppingList() {
   const list = generateShoppingList(weeklyItems, state.favorites).filter(item => item.weeklyCost > 0);
 
   if (list.length === 0) {
-    container.innerHTML = "<p class='empty-state'>Marca alimentos como favoritos (⭐) e regista-os no diário para veres aqui uma previsão de compras.</p>";
+    container.innerHTML = "<p class='empty-state'>Marca alimentos como favoritos (estrela) e regista-os no diário para veres aqui uma previsão de compras.</p>";
     return;
   }
 
   const totalCost = list.reduce((sum, item) => sum + item.weeklyCost, 0);
   const rows = list.map(item => `
         <tr>
-          <td data-label="Alimento"><strong>⭐ ${escapeHtml(item.name)}</strong></td>
+          <td data-label="Alimento"><strong>${iconHtml("star", "icon-fav")}${escapeHtml(item.name)}</strong></td>
           <td data-label="Qtd. Necessária">${Math.round(item.weeklyQuantity)} g/ml</td>
           <td data-label="Custo Estimado">${currencyFormatter.format(item.weeklyCost)}</td>
         </tr>`).join("");

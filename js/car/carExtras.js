@@ -8,7 +8,7 @@ import { averageConsumption, consumptionSegments, monthlySpendSeries, tripCost }
 import { el, formatConsumption } from "./carFormat.js";
 
 const $ = selector => document.querySelector(selector);
-const litersFormatter = new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const litersFormatter = new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" });
 const priceInputFormatter = new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
 const monthLabel = new Intl.DateTimeFormat("pt-PT", { month: "short" });
 const dayLabel = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit" });

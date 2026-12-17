@@ -9,7 +9,7 @@ import {
 test("categorias do spec", () => {
   assert.equal(EXPENSE_CATEGORIES.length, 8);
   assert.equal(INCOME_CATEGORIES.length, 3);
-  assert.deepEqual(INCOME_CATEGORIES[0], { id: "salario", label: "Salário/Mesada", icon: "💼" });
+  assert.deepEqual(INCOME_CATEGORIES[0], { id: "salario", label: "Salário/Mesada", icon: "briefcase" });
 });
 
 test("normalizeTransaction", () => {

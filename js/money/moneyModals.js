@@ -39,7 +39,7 @@ function setKind(kind, category) {
   }
   const list = isExpense ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
   $("#moneyTxCategory").replaceChildren(...list.map(c => {
-    const option = el("option", "", `${c.icon} ${c.label}`);
+    const option = el("option", "", c.label);
     option.value = c.id;
     return option;
   }));
@@ -205,7 +205,7 @@ export function init() {
 
   $("#moneyBudgetFields").replaceChildren(...EXPENSE_CATEGORIES.map(c => {
     const label = el("label");
-    label.append(`${c.icon} ${c.label} (€)`);
+    label.append(`${c.label} (€)`);
     const input = el("input");
     input.id = `moneyBudget-${c.id}`;
     input.type = "text";
