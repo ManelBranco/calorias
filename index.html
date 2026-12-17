@@ -2,9 +2,15 @@
 <html lang="pt-PT" data-theme="light">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://agmoetqqqucrtmzuuluv.supabase.co wss://agmoetqqqucrtmzuuluv.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Webapp em PT-PT para calcular TDEE, acompanhar macronutrientes, calorias diárias e gastos em alimentação." />
-    <title>Calorias & Orçamento</title>
+    <meta name="description" content="Prumo — a tua vida em ordem: calorias, agenda, carro e dinheiro." />
+    <title>Prumo</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#1043af" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.22/index.global.min.js" integrity="sha384-a9qx08ufzJ+0qbHzdqA+GYiSayQQB5BK2YGS/HQT9cxhQm+GhiXFj1ByVXa93ZRR" crossorigin="anonymous"></script>
@@ -14,10 +20,10 @@
     <div class="auth-screen" id="authScreen" hidden>
       <div class="card auth-card">
         <div class="brand">
-          <div class="brand-mark" aria-hidden="true">C€</div>
+          <svg width="40" height="40" aria-hidden="true" focusable="false" class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#1E56C8"/><path d="M36 66 V18 H54 a18 18 0 0 1 0 36 H46" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 27 a12 12 0 0 1 2 22" fill="none" stroke="#8FD3FF" stroke-width="7" stroke-linecap="round"/><path d="M36 70 C29 78 29 87 36 87 C43 87 43 78 36 70 Z" fill="#8FD3FF"/></svg>
           <div>
-            <p class="eyebrow">Diário inteligente</p>
-            <h1>Calorias & Orçamento</h1>
+            <p class="eyebrow">A tua vida em ordem</p>
+            <h1>Prumo</h1>
           </div>
         </div>
         <p>Inicia sessão para sincronizar os teus dados entre dispositivos.</p>
@@ -45,10 +51,10 @@
     <div class="app-shell" id="appShell" hidden>
       <header class="app-header">
         <div class="brand">
-          <div class="brand-mark" aria-hidden="true">C€</div>
+          <svg width="40" height="40" aria-hidden="true" focusable="false" class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#1E56C8"/><path d="M36 66 V18 H54 a18 18 0 0 1 0 36 H46" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M57 27 a12 12 0 0 1 2 22" fill="none" stroke="#8FD3FF" stroke-width="7" stroke-linecap="round"/><path d="M36 70 C29 78 29 87 36 87 C43 87 43 78 36 70 Z" fill="#8FD3FF"/></svg>
           <div>
-            <p class="eyebrow">Diário inteligente</p>
-            <h1>Calorias & Orçamento</h1>
+            <p class="eyebrow">A tua vida em ordem</p>
+            <h1>Prumo</h1>
           </div>
         </div>
 
@@ -341,6 +347,48 @@
             <div id="carContent"></div>
           </div>
         </section>
+
+        <section class="view" id="moneyView" aria-labelledby="moneyTitle">
+          <div class="agenda-heading">
+            <div>
+              <p class="eyebrow">Dinheiro</p>
+              <h2 id="moneyTitle">As tuas contas</h2>
+            </div>
+          </div>
+          <div class="money-month" role="group" aria-label="Escolher o mês">
+            <button class="icon-button" id="moneyPrevMonth" data-key="money-prev" type="button" aria-label="Mês anterior">‹</button>
+            <strong id="moneyMonthLabel" aria-live="polite"></strong>
+            <button class="icon-button" id="moneyNextMonth" data-key="money-next" type="button" aria-label="Mês seguinte">›</button>
+          </div>
+          <article class="card money-headline" id="moneyHeadline">
+            <p class="money-big" id="moneyBig"></p>
+            <p class="money-pace" id="moneyPace" hidden></p>
+          </article>
+          <div class="money-tiles" id="moneyTiles"></div>
+          <div id="moneyCharts" class="money-charts"></div>
+          <section class="car-section" aria-labelledby="moneyGoalsTitle">
+            <div class="money-section-head">
+              <h3 class="car-section-title" id="moneyGoalsTitle">Objetivos</h3>
+              <button class="text-button" id="moneyAddGoalButton" data-key="money-goal-add" type="button">+ Objetivo</button>
+            </div>
+            <div id="moneyGoals" class="money-goals"></div>
+          </section>
+          <section class="car-section" aria-labelledby="moneyTxTitle">
+            <h3 class="car-section-title" id="moneyTxTitle">Movimentos do mês</h3>
+            <div id="moneyTxList"></div>
+          </section>
+          <div class="money-actions">
+            <button class="primary-button" id="moneyAddExpenseButton" data-key="money-add-expense" type="button">+ Despesa</button>
+            <button class="primary-button" id="moneyAddIncomeButton" data-key="money-add-income" type="button">+ Receita</button>
+            <button class="secondary-button" id="moneyBudgetButton" data-key="money-budget" type="button">Orçamento</button>
+          </div>
+          <section class="card money-auto" aria-label="Fontes automáticas">
+            <label class="money-switch"><input id="moneyAutoDiary" type="checkbox" /><span>Contar gastos do Diário</span></label>
+            <p class="settings-note">As compras com preço no Diário já contam em Alimentação. Desliga se as escreves à mão aqui.</p>
+            <label class="money-switch"><input id="moneyAutoCar" type="checkbox" /><span>Contar gastos do Carro</span></label>
+            <p class="settings-note">Os abastecimentos e despesas do Carro já contam em Transportes. Desliga se os escreves à mão aqui.</p>
+          </section>
+        </section>
       </main>
 
       <nav class="bottom-nav" aria-label="Navegação principal">
@@ -348,6 +396,7 @@
         <button class="nav-item" type="button" data-view="diaryView"><span aria-hidden="true">🍽️</span>Diário</button>
         <button class="nav-item" type="button" data-view="agendaView"><span aria-hidden="true">📅</span>Agenda</button>
         <button class="nav-item" type="button" data-view="carView"><span aria-hidden="true">🚗</span>Carro</button>
+        <button class="nav-item" type="button" data-view="moneyView"><span aria-hidden="true">💶</span>Dinheiro</button>
       </nav>
     </div>
 
@@ -372,7 +421,7 @@
             </div>
           </div>
           <form id="timetableForm" autocomplete="off" hidden>
-            <label>Link do calendário (InforEstudante)
+            <label>Link do calendário (iCal)
               <input id="timetableUrlInput" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cola aqui o link" />
             </label>
             <p id="timetableError" class="settings-error" role="alert"></p>
@@ -381,7 +430,13 @@
           <div class="settings-actions">
             <button class="secondary-button" id="refreshTimetableButton" type="button" hidden>Atualizar horário</button>
           </div>
+          <p class="settings-note">Google Calendar: Definições → o teu calendário → Endereço secreto em formato iCal. Outlook: Calendário → Partilhar → Publicar → ICS. Inforestudante: link de sincronização do horário.</p>
           <p id="timetableUpdated" class="settings-note"></p>
+        </div>
+
+        <div class="settings-block" id="iosInstallHint" hidden>
+          <p class="settings-note">Instalar no iPhone: no Safari, toca em Partilhar e depois em "Adicionar ao ecrã principal".</p>
+          <button class="text-button" id="dismissIosHintButton" type="button">Percebi</button>
         </div>
 
         <div class="settings-block">
@@ -726,6 +781,96 @@
           <p id="expenseError" class="entry-error" role="alert"></p>
           <div class="entry-actions">
             <button class="text-button entry-delete" id="expenseDeleteButton" type="button" hidden>Apagar</button>
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="moneyTxModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="moneyTxModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Dinheiro</p>
+            <h2 id="moneyTxModalTitle">Nova despesa</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+        </div>
+        <form id="moneyTxForm" class="entry-form" autocomplete="off" novalidate>
+          <div class="segmented-control" role="group" aria-label="Tipo de movimento">
+            <button type="button" id="moneyTxKindExpense" class="segment active" aria-pressed="true">Despesa</button>
+            <button type="button" id="moneyTxKindIncome" class="segment" aria-pressed="false">Receita</button>
+          </div>
+          <label>Valor (€)
+            <input id="moneyTxAmount" type="text" inputmode="decimal" placeholder="0,00" />
+          </label>
+          <div class="form-grid car-pair">
+            <label>Categoria
+              <select id="moneyTxCategory"></select>
+            </label>
+            <label>Data
+              <input id="moneyTxDate" type="date" />
+            </label>
+          </div>
+          <label><span>Nota <span class="entry-optional">(opcional)</span></span>
+            <input id="moneyTxNote" type="text" maxlength="200" />
+          </label>
+          <p id="moneyTxError" class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="text-button entry-delete" id="moneyTxDelete" type="button" hidden>Apagar</button>
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="moneyBudgetModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="moneyBudgetTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Dinheiro</p>
+            <h2 id="moneyBudgetTitle">Orçamento mensal</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+        </div>
+        <form id="moneyBudgetForm" class="entry-form" autocomplete="off" novalidate>
+          <p class="settings-note">Quanto queres gastar por mês em cada categoria. Deixa vazio para não ter limite.</p>
+          <div id="moneyBudgetFields" class="money-budget-fields"></div>
+          <p id="moneyBudgetError" class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="moneyGoalModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="moneyGoalModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Dinheiro</p>
+            <h2 id="moneyGoalModalTitle">Novo objetivo</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar">✕</button>
+        </div>
+        <form id="moneyGoalForm" class="entry-form" autocomplete="off" novalidate>
+          <label>Nome
+            <input id="moneyGoalName" type="text" maxlength="40" placeholder="Ex.: Viagem" />
+          </label>
+          <div class="form-grid car-pair">
+            <label>Meta (€)
+              <input id="moneyGoalTarget" type="text" inputmode="decimal" placeholder="0,00" />
+            </label>
+            <label>Já poupado (€)
+              <input id="moneyGoalSaved" type="text" inputmode="decimal" placeholder="0,00" />
+            </label>
+          </div>
+          <label><span>Data limite <span class="entry-optional">(opcional)</span></span>
+            <input id="moneyGoalDeadline" type="date" />
+          </label>
+          <p id="moneyGoalError" class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="text-button entry-delete" id="moneyGoalDelete" type="button" hidden>Apagar</button>
             <button class="primary-button" type="submit">Guardar</button>
           </div>
         </form>

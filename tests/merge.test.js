@@ -2,7 +2,7 @@ process.env.TZ = "Europe/Lisbon";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { mergeCollection, reconcileDefaultLists, mergeSettings, mergeCarData } = await import("../js/sync/merge.js");
+const { mergeCollection, reconcileDefaultLists, mergeSettings, mergeCarData, mergeMoneyData } = await import("../js/sync/merge.js");
 
 test("mergeCollection ownerIsNull: local não remoto é enviado e fica no merge", () => {
   const remote = [{ id: "a", v: "r" }];
@@ -151,4 +151,33 @@ test("mergeCarData ownerIsNull: filhos de carro inexistente não sobem", () => {
   const out = mergeCarData({ remote: emptyRemote(), local, ownerIsNull: true, pending: noPending() });
   assert.deepEqual(out.toUpload, { cars: [], refuels: [], expenses: [] });
   assert.deepEqual(out.refuels, []);
+});
+
+const noMoneyPending = () => ({ transactions: new Set(), budgets: new Set(), goals: new Set() });
+
+test("mergeMoneyData: orçamento local pendente vence o remoto (chave category)", () => {
+  const remote = { transactions: [], budgets: [{ category: "lazer", limit: 100 }], goals: [] };
+  const local = { transactions: [], budgets: [{ category: "lazer", limit: 150 }], goals: [] };
+  const pending = { ...noMoneyPending(), budgets: new Set(["lazer"]) };
+  const out = mergeMoneyData({ remote, local, ownerIsNull: false, pending });
+  assert.deepEqual(out.budgets, [{ category: "lazer", limit: 150 }]);
+});
+
+test("mergeMoneyData: orçamento remoto apagado desaparece se não está pendente", () => {
+  const remote = { transactions: [], budgets: [], goals: [] };
+  const local = { transactions: [], budgets: [{ category: "lazer", limit: 150 }], goals: [{ id: "g1" }] };
+  const out = mergeMoneyData({ remote, local, ownerIsNull: false, pending: noMoneyPending() });
+  assert.deepEqual(out.budgets, []);
+  assert.deepEqual(out.goals, []);
+  assert.deepEqual(out.toUpload, { transactions: [], budgets: [], goals: [] });
+});
+
+test("mergeMoneyData ownerIsNull: o que só existe localmente vai para a fila", () => {
+  const local = { transactions: [{ id: "t1" }], budgets: [{ category: "casa", limit: 5 }], goals: [{ id: "g1" }] };
+  const remote = { transactions: [], budgets: [{ category: "casa", limit: 9 }], goals: [] };
+  const out = mergeMoneyData({ remote, local, ownerIsNull: true, pending: noMoneyPending() });
+  assert.deepEqual(out.budgets, [{ category: "casa", limit: 9 }]);
+  assert.deepEqual(out.toUpload.transactions, [{ id: "t1" }]);
+  assert.deepEqual(out.toUpload.budgets, []);
+  assert.deepEqual(out.toUpload.goals, [{ id: "g1" }]);
 });

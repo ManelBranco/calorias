@@ -88,6 +88,8 @@ export function settingsToRow(settings, userId) {
     prep_minutes: settings.prepMinutes,
     free_day_bedtime: settings.freeDayBedtime ?? null,
     default_lists_created: !!settings.defaultListsCreated,
+    money_auto_diary: settings.moneyAutoDiary !== false,
+    money_auto_car: settings.moneyAutoCar !== false,
   };
 }
 
@@ -97,5 +99,8 @@ export function rowToSettings(row) {
     prepMinutes: Number(row.prep_minutes),
     freeDayBedtime: toHHMM(row.free_day_bedtime),
     defaultListsCreated: !!row.default_lists_created,
+    // Sem a coluna (linha antiga), as fontes automáticas ficam ligadas.
+    moneyAutoDiary: row.money_auto_diary !== false,
+    moneyAutoCar: row.money_auto_car !== false,
   };
 }

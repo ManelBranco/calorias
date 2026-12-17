@@ -3,6 +3,7 @@ import { init as initModalUI } from "./modalUI.js";
 import { init as initProfileUI } from "./profileUI.js";
 import { init as initDiaryUI } from "./diaryUI.js";
 import { init as initWeightUI } from "./weightUI.js";
+import { initPwa } from "./pwa.js";
 import { initToast, showToast, todayLocal } from "./utils.js";
 import { getSession, signOut } from "./auth.js";
 import { init as initAuthUI, showAuthScreen, hideAuthScreen } from "./authUI.js";
@@ -14,6 +15,7 @@ import { init as initListsUI } from "./agenda/listsUI.js";
 import { init as initSleepCard, setVisible as setSleepCardVisible } from "./agenda/sleepCard.js";
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
 import { init as initCarUI, showCar } from "./car/carUI.js";
+import { init as initMoneyUI, showMoney } from "./money/moneyUI.js";
 import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations, setSyncSession, isSyncSessionArmed } from "./supabase/dataService.js";
 
@@ -63,6 +65,7 @@ function bindShell() {
     }
     setSleepCardVisible(btn.dataset.view === "agendaView");
     if (btn.dataset.view === "carView") showCar();
+    if (btn.dataset.view === "moneyView") showMoney();
   }));
 
   document.querySelector("#goToDiaryButton").addEventListener("click", () => {
@@ -162,6 +165,7 @@ function startApp() {
   initCalendarUI();
   initSleepCard();
   initCarUI();
+  initMoneyUI();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {
@@ -192,6 +196,7 @@ function startApp() {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+  initPwa();
   loadState();
   // Só no modo sem conta (dados nunca sincronizados): as listas por omissão
   // existem logo e, no login, reconcileDefaultLists junta-as às remotas.

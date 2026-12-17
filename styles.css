@@ -17,6 +17,11 @@
   --radius: 24px;
   --radius-small: 16px;
   --transition: 180ms ease;
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-warn: #c62828;
+  --viz-grid: #e7e7e7;
+  --viz-axis: #c2c2c2;
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
@@ -33,6 +38,11 @@
   --muted: #9fb0c7;
   --border: #253a59;
   --shadow: 0 22px 60px rgba(0, 0, 0, 0.34);
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-warn: #c2255c;
+  --viz-grid: #253a59;
+  --viz-axis: #3b5275;
 }
 
 * {
@@ -127,15 +137,12 @@ button {
 }
 
 .brand-mark {
-  display: grid;
-  width: 56px;
-  height: 56px;
-  place-items: center;
-  border-radius: 18px;
-  background: linear-gradient(135deg, var(--primary), #336df1);
-  color: #fff;
-  font-weight: 900;
-  box-shadow: 0 16px 32px rgba(16, 67, 175, 0.28);
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 22%;
+  box-shadow: 0 10px 22px rgba(16, 67, 175, 0.28);
 }
 
 .eyebrow {
@@ -1509,7 +1516,7 @@ html, body { overflow-x: hidden; }
 .agenda-settings [aria-invalid="true"] { outline: 2px solid var(--danger); }
 
 /* --- Agenda: calendário --- */
-.bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 .agenda-heading {
   display: flex;
@@ -1840,3 +1847,64 @@ html, body { overflow-x: hidden; }
 .car-chart-title { margin: 0 0 8px; font-size: 0.95rem; }
 .car-chart-canvas { position: relative; height: 220px; }
 .car-chart-canvas[hidden], .car-chart[hidden], .car-trip .car-warning[hidden] { display: none; }
+
+/* --- Dinheiro --- */
+.money-month { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.money-month strong { flex: 1; text-align: center; font-size: 1.1rem; }
+.money-headline { display: grid; gap: 6px; margin-bottom: 12px; padding: 18px; }
+.money-big { margin: 0; font-size: 1.6rem; font-weight: 900; overflow-wrap: anywhere; }
+.money-big.warn, .money-pace.warn, .money-goal-text.warn { color: var(--danger); }
+.money-pace { margin: 0; color: var(--muted); font-weight: 700; }
+.money-pace[hidden] { display: none; }
+.money-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.money-tile.in strong { color: var(--green); }
+.money-in { color: var(--green); }
+.money-charts { display: grid; gap: 12px; margin-bottom: 18px; }
+.money-charts:empty { display: none; }
+.money-chart { display: grid; gap: 8px; padding: 16px 14px; min-width: 0; }
+.money-chart-title { margin: 0; font-size: 1.05rem; }
+.money-chart-caption { margin: 0; color: var(--muted); font-size: 0.88rem; font-weight: 600; }
+.money-chart-empty { margin: 4px 0; color: var(--muted); font-weight: 700; }
+.money-chart-status { margin: 0; font-weight: 800; }
+.money-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.money-chip { min-height: 36px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.money-chip[aria-pressed="true"] { background: var(--surface-soft); border-color: var(--text); }
+.money-filter-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font-weight: 800; }
+.money-filter-note[hidden] { display: none; }
+.money-chart-box { position: relative; width: 100%; min-width: 0; }
+.money-chart-clear { justify-self: start; }
+.money-chart-table summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; font-weight: 800; }
+.money-chart-table table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 0.82rem; }
+.money-chart-table th, .money-chart-table td { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.money-chart-table th { color: var(--muted); }
+.money-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.money-section-head .car-section-title { margin: 0; }
+.money-goals { display: grid; gap: 10px; margin-top: 8px; }
+.money-goal { display: grid; gap: 8px; padding: 14px; }
+.money-goal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.money-goal-name { min-width: 0; overflow-wrap: anywhere; }
+.money-goal-text { margin: 0; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+.money-bar { height: 12px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); overflow: hidden; }
+.money-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.money-goal-add { display: grid; gap: 8px; }
+.money-goal-add label { display: grid; gap: 4px; font-weight: 700; }
+.money-goal-add-actions { display: flex; align-items: center; gap: 10px; }
+.money-goal-add [aria-invalid="true"] { outline: 2px solid var(--danger); }
+.money-day { margin-bottom: 12px; }
+.money-day-title { margin: 0 0 6px; color: var(--muted); font-size: 0.85rem; font-weight: 800; }
+.money-note { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.money-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0; }
+.money-actions button { padding-left: 8px; padding-right: 8px; }
+.money-auto { display: grid; gap: 6px; padding: 16px; margin-bottom: 90px; }
+.money-switch { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+.money-switch input { width: 22px; min-height: 22px; height: 22px; flex: none; }
+.money-auto .settings-note { margin: 0 0 10px 32px; color: var(--muted); font-size: 0.85rem; }
+.money-budget-fields { display: grid; gap: 10px; }
+.money-budget-fields label { display: grid; gap: 4px; font-weight: 700; }
+@media (max-width: 420px) {
+  .bottom-nav { width: calc(100% - 16px); gap: 2px; padding: 4px; }
+  .nav-item { font-size: 0.64rem; padding: 0; min-height: 50px; }
+  .money-big { font-size: 1.35rem; }
+}
+.refuel-modal .form-grid > label, #moneyGoalForm .form-grid > label { min-width: 0; }
+#moneyTxForm input, #moneyTxForm select, #moneyGoalForm input, #moneyBudgetForm input { min-width: 0; width: 100%; box-sizing: border-box; }

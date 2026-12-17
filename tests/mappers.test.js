@@ -85,11 +85,25 @@ test("settingsToRow não leva hasTimetable; rowToSettings corta segundos", () =>
   const row = settingsToRow(settings, "u1");
   assert.deepEqual(row, {
     user_id: "u1", sleep_minutes: 450, prep_minutes: 45, free_day_bedtime: "23:30", default_lists_created: true,
+    money_auto_diary: true, money_auto_car: true,
   });
   assert.equal("hasTimetable" in row, false);
   assert.equal("has_timetable" in row, false);
   const back = rowToSettings({ ...row, free_day_bedtime: "23:30:00", updated_at: "x" });
   assert.equal(back.freeDayBedtime, "23:30");
-  assert.deepEqual(back, { sleepMinutes: 450, prepMinutes: 45, freeDayBedtime: "23:30", defaultListsCreated: true });
+  assert.deepEqual(back, { sleepMinutes: 450, prepMinutes: 45, freeDayBedtime: "23:30", defaultListsCreated: true, moneyAutoDiary: true, moneyAutoCar: true });
   assert.equal(rowToSettings({ ...row, free_day_bedtime: null }).freeDayBedtime, null);
+});
+
+test("settings: sem as colunas money_auto_* o valor é true; false é respeitado", () => {
+  const bare = { sleep_minutes: 480, prep_minutes: 60, free_day_bedtime: null, default_lists_created: false };
+  const s = rowToSettings(bare);
+  assert.equal(s.moneyAutoDiary, true);
+  assert.equal(s.moneyAutoCar, true);
+  const off = rowToSettings({ ...bare, money_auto_diary: false, money_auto_car: false });
+  assert.equal(off.moneyAutoDiary, false);
+  assert.equal(off.moneyAutoCar, false);
+  const row = settingsToRow({ sleepMinutes: 480, prepMinutes: 60, moneyAutoDiary: false }, "u1");
+  assert.equal(row.money_auto_diary, false);
+  assert.equal(row.money_auto_car, true);
 });

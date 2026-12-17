@@ -3,7 +3,7 @@
 
 import { state, onChange, syncUserId, SETTINGS_LIMITS } from "../state.js";
 import { updateSettings } from "./agendaState.js";
-import { refreshTimetable, saveTimetableUrl, removeTimetableUrl, isValidTimetableUrl } from "./timetable.js";
+import { refreshTimetable, saveTimetableUrl, removeTimetableUrl, isValidTimetableUrl, normalizeFeedUrl } from "./timetable.js";
 import { showToast } from "../utils.js";
 
 const $ = selector => document.querySelector(selector);
@@ -31,7 +31,19 @@ function fillSleepOptions() {
   select.replaceChildren(...options);
 }
 
+const IOS_HINT_KEY = "prumo-ios-hint-dismissed";
+
+function shouldShowIosHint() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installed = navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(IOS_HINT_KEY) === "1"; } catch { /* sem armazenamento */ }
+  return ios && !installed && !dismissed;
+}
+
 function renderSettings() {
+  $("#iosInstallHint").hidden = !shouldShowIosHint();
   const { settings, timetable } = state.agenda;
   $("#sleepMinutesSelect").value = String(settings.sleepMinutes);
   // Não mexe num campo que o utilizador está a escrever.
@@ -52,6 +64,7 @@ function toastForResult(result, prefix = "") {
   const { fetchedAt } = state.agenda.timetable;
   if (result === "updated") return showToast("Horário atualizado.");
   if (result === "no_timetable") return showToast("Ainda não ligaste o horário.");
+  if (result === "rate_limited") return showToast("Tenta de novo daqui a pouco.");
   const base = `${prefix}Não foi possível atualizar o horário.`;
   showToast(fetchedAt ? `${base} A mostrar o de ${formatStamp(fetchedAt)}.` : `${base} Ainda não há horário guardado.`);
 }
@@ -72,7 +85,9 @@ async function handleSaveUrl(event) {
   const input = $("#timetableUrlInput");
   if (!isValidTimetableUrl(input.value)) {
     setInvalid(input, true);
-    $("#timetableError").textContent = "O link tem de ser o do calendário do InforEstudante (começa por https://inforestudante.ipleiria.pt/).";
+    $("#timetableError").textContent = normalizeFeedUrl(input.value)
+      ? "Este link não é de um calendário público na internet."
+      : "O link tem de ser um link de calendário iCal (começa por https:// ou webcal://).";
     return;
   }
   setInvalid(input, false);
@@ -177,6 +192,11 @@ export function init() {
     replacing = true;
     renderSettings();
     $("#timetableUrlInput").focus();
+  });
+  $("#dismissIosHintButton").addEventListener("click", () => {
+    try { localStorage.setItem(IOS_HINT_KEY, "1"); } catch { /* sem armazenamento */ }
+    renderSettings();
+    $("#closeAgendaSettingsButton").focus();
   });
   $("#removeTimetableButton").addEventListener("click", handleRemove);
   $("#refreshTimetableButton").addEventListener("click", handleRefresh);

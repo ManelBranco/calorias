@@ -2,8 +2,9 @@
 // O link vive em `timetable_sources` (sem acesso para a app), por isso lê-se com a service role.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { parseIcs } from "./ics.js";
+import { isSafeFeedUrl, isPrivateIp } from "./safeUrl.js";
 
-const PREFIXO = "https://inforestudante.ipleiria.pt/";
+const MAX_SALTOS = 3;
 const MAX_BYTES = 2 * 1024 * 1024;
 
 const CORS = {
@@ -43,6 +44,17 @@ async function lerCorpo(res) {
   return new TextDecoder().decode(todos);
 }
 
+// Resolve o host e recusa se algum IP for privado (quando o runtime o permite).
+async function dnsSeguro(link) {
+  if (typeof Deno?.resolveDns !== "function") return true;
+  const host = new URL(link).hostname.replace(/^\[|\]$/g, "");
+  const ips = [];
+  for (const tipo of ["A", "AAAA"]) {
+    try { ips.push(...(await Deno.resolveDns(host, tipo))); } catch { /* sem registos deste tipo */ }
+  }
+  return ips.length > 0 && !ips.some(isPrivateIp);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: CORS });
 
@@ -66,24 +78,51 @@ Deno.serve(async (req) => {
     console.error("horario: erro a ler a fonte");
     return json(502, { error: "upstream_failed" });
   }
-  if (!fonte?.url) return json(404, { error: "no_timetable" });
-  if (typeof fonte.url !== "string" || !fonte.url.startsWith(PREFIXO)) {
+  if (!fonte?.url || typeof fonte.url !== "string" || !isSafeFeedUrl(fonte.url)) {
     return json(404, { error: "no_timetable" });
   }
+  // Limite de pedidos atómico; se falhar, não se pede o feed.
+  const { data: permitido, error: limiteError } = await admin.rpc("claim_timetable_fetch", { p_user: userData.user.id });
+  if (limiteError) {
+    console.error("horario: erro no limite de pedidos");
+    return json(502, { error: "upstream_failed" });
+  }
+  if (permitido !== true) return json(429, { error: "too_many_requests" });
 
   try {
-    // Sem seguir redirecionamentos: evita sair do domínio validado.
-    const res = await fetch(fonte.url, { signal: AbortSignal.timeout(10000), redirect: "manual" });
-    if (res.status !== 200) {
-      console.error("horario: HTTP", res.status);
-      return json(502, { error: "upstream_failed" });
+    let atual = fonte.url;
+    for (let salto = 0; salto <= MAX_SALTOS; salto++) {
+      if (!(await dnsSeguro(atual))) {
+        console.error("horario: destino recusado");
+        return json(502, { error: "upstream_failed" });
+      }
+      // Sem seguir redirecionamentos automaticamente: cada salto é validado.
+      const res = await fetch(atual, { signal: AbortSignal.timeout(10000), redirect: "manual" });
+      if (res.status >= 300 && res.status < 400) {
+        await res.body?.cancel();
+        const destino = res.headers.get("location");
+        let proximo = null;
+        try { proximo = destino ? new URL(destino, atual).href : null; } catch { /* inválido */ }
+        if (!proximo || !isSafeFeedUrl(proximo)) {
+          console.error("horario: redirect bloqueado");
+          return json(502, { error: "upstream_failed" });
+        }
+        atual = proximo;
+        continue;
+      }
+      if (res.status !== 200) {
+        console.error("horario: HTTP", res.status);
+        return json(502, { error: "upstream_failed" });
+      }
+      const texto = await lerCorpo(res);
+      if (texto === null) {
+        console.error("horario: corpo demasiado grande");
+        return json(502, { error: "upstream_failed" });
+      }
+      return json(200, { events: parseIcs(texto), fetchedAt: new Date().toISOString() });
     }
-    const texto = await lerCorpo(res);
-    if (texto === null) {
-      console.error("horario: corpo demasiado grande");
-      return json(502, { error: "upstream_failed" });
-    }
-    return json(200, { events: parseIcs(texto), fetchedAt: new Date().toISOString() });
+    console.error("horario: demasiados redirects");
+    return json(502, { error: "upstream_failed" });
   } catch (_e) {
     console.error("horario: falha ao obter o feed");
     return json(502, { error: "upstream_failed" });
