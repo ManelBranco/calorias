@@ -1,3 +1,5 @@
+@font-face { font-family: Geist; src: url("./fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
 :root {
   color-scheme: light;
   --primary: #1043af;
@@ -11,7 +13,7 @@
   --macro-surface: #fff7e6;
   --macro-border: rgb(150 105 20 / 0.28);
   --text: #102033;
-  --muted: #64748b;
+  --muted: #55657c;
   --border: rgb(16 32 51 / 0.12);
   --shadow: 0 1px 2px rgb(16 32 51 / 0.04), 0 8px 24px rgb(16 32 51 / 0.06);
   --radius: 24px;
@@ -23,7 +25,7 @@
   --viz-grid: #e7e7e7;
   --viz-axis: #c2c2c2;
   font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Geist, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
 }
 
@@ -2350,3 +2352,79 @@ html, body { overflow-x: clip; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root, [data-theme="dark"] { --glass: var(--surface); --glass-tint: var(--primary); }
 }
+
+/* ==== Letra ====
+   Geist em tudo; a data, os títulos e os números vão mais fortes e juntos. */
+h2,
+.metric-card strong,
+.potential-grid strong,
+.macro-row strong,
+.calorie-card h3 span:last-child,
+.finance-card h3,
+.diary-macro-item strong,
+.car-stat strong,
+.money-big,
+.tile-value,
+.water-count strong { font-weight: 700; letter-spacing: -0.04em; }
+h1, h3 { letter-spacing: -0.02em; }
+h2 { line-height: 1.08; }
+.tile-value { font-size: 1.65rem; }
+.water-count strong { font-size: 2rem; }
+
+.today-hero h2 #todayWeekday { font-size: 1.05rem; letter-spacing: 0; }
+.today-hero h2 strong { margin: 2px 0 0 -5px; font-size: clamp(6rem, 32vw, 8rem); font-weight: 700; line-height: 0.92; letter-spacing: -0.06em; }
+.today-hero h2 #todayMonth { font-size: clamp(1.7rem, 8.6vw, 2.2rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.045em; }
+
+/* ==== Cartões de vidro ====
+   A luz azul fica por trás e os cartões deixam-na passar. Como o fundo já é
+   suave, não levam desfoque: menos trabalho para o telemóvel. */
+:root {
+  --card: linear-gradient(160deg, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.46));
+  --card-inner: rgb(255 255 255 / 0.5);
+  --card-shadow: 0 1px 2px rgb(16 32 51 / 0.04), 0 10px 28px rgb(16 50 120 / 0.1);
+  --glow-1: rgb(58 124 240 / 0.34);
+  --glow-2: rgb(120 200 255 / 0.42);
+  --glow-3: rgb(16 67 175 / 0.2);
+}
+[data-theme="dark"] {
+  --card: linear-gradient(160deg, rgb(120 170 250 / 0.17), rgb(70 110 180 / 0.07));
+  --card-inner: rgb(143 184 255 / 0.08);
+  --card-shadow: 0 10px 28px rgb(0 0 0 / 0.24);
+  --glow-1: rgb(30 86 200 / 0.5);
+  --glow-2: rgb(40 130 210 / 0.26);
+  --glow-3: rgb(16 67 175 / 0.42);
+}
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100lvh;
+  background:
+    radial-gradient(90vmax 60vmax at 100% 0%, var(--glow-1), transparent 70%),
+    radial-gradient(70vmax 50vmax at -10% 48%, var(--glow-2), transparent 70%),
+    radial-gradient(80vmax 50vmax at 100% 100%, var(--glow-3), transparent 70%);
+  pointer-events: none;
+}
+.hero-card, .card, .metric-card, .metric-card.highlight, .finance-card, .chart-box, .today-tile, .car-trip {
+  border-color: var(--glass-edge);
+  background: var(--card);
+  box-shadow: var(--glass-shine), var(--card-shadow);
+}
+.car-rows, .car-stat, .list-item, .food-item, .diary-macro-item, .potential-grid div, #diaryView .date-navigator, .capture textarea { background: var(--card-inner); }
+
+/* O dia: vidro a cheio no azul da marca, com a luz a entrar por cima */
+.today-hero {
+  border: 1px solid rgb(143 211 255 / 0.22);
+  background: radial-gradient(120% 90% at 92% 0%, #2b66dc, transparent 62%), linear-gradient(165deg, #1549bd, #0b2f7c);
+  box-shadow: var(--glass-tint-shine), 0 14px 34px rgb(11 47 124 / 0.3);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, [data-theme="dark"] { --card: var(--surface); --card-inner: var(--surface-soft); }
+  body::before { display: none; }
+}
+
+/* O aviso encosta ao centro: sem isto só podia usar metade do ecrã */
+.toast { width: max-content; }

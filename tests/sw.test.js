@@ -27,7 +27,7 @@ test("PRECACHE inclui todos os .js de js/", () => {
 });
 
 test("PRECACHE inclui a shell", () => {
-  for (const p of ["./", "./index.html", "./styles.css", "./manifest.webmanifest", "./icons/icon.svg"]) {
+  for (const p of ["./", "./index.html", "./styles.css", "./fonts/geist.woff2", "./manifest.webmanifest", "./icons/icon.svg"]) {
     assert.ok(items.includes(p), `falta ${p}`);
   }
 });

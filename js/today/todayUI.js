@@ -67,6 +67,7 @@ function renderHero(now, plan) {
   $("#todayWeekday").textContent = WEEKDAYS[now.getDay()];
   $("#todayDay").textContent = String(now.getDate());
   $("#todayMonth").textContent = `de ${MONTHS[now.getMonth()]}`;
+  $("#todayDate").setAttribute("aria-label", `${WEEKDAYS[now.getDay()]}, ${now.getDate()} de ${MONTHS[now.getMonth()]}`);
 
   let lead = "Dia livre";
   let text = "Escreve em baixo o que queres fazer";
