@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayPlan, progress, nextUp, activityByDay, streak, yearRows } from "../js/today/todayModel.js";
+import { dayPlan, progress, nextUp, activityByDay, yearRows } from "../js/today/todayModel.js";
 import { addDays } from "../js/utils.js";
 
 const now = new Date(2026, 11, 19, 15, 0);
@@ -35,21 +35,6 @@ test("plano do dia: ordem, aulas feitas sozinhas e só hoje", () => {
 test("dia vazio", () => {
   assert.deepEqual(progress(dayPlan({ now })), { done: 0, total: 0, share: 0 });
   assert.equal(nextUp([], now), null);
-});
-
-test("sequência: seguidos, hoje por registar e folga", () => {
-  assert.equal(streak(new Map(), today).count, 0);
-  assert.equal(streak(daysFrom([0, 1, 2]), today).count, 3);
-  assert.equal(streak(daysFrom([1, 2, 3]), today).count, 3);
-  assert.equal(streak(daysFrom([0, 1, 3, 4]), today).count, 4);
-});
-
-test("sequência: duas falhas seguidas ou na mesma semana quebram", () => {
-  assert.equal(streak(daysFrom([0, 1, 4, 5]), today).count, 2);
-  assert.equal(streak(daysFrom([0, 2, 4, 5]), today).count, 2);
-  assert.equal(streak(daysFrom([0, 2, 3, 4, 5, 6, 7, 9]), today).count, 8);
-  assert.equal(streak(daysFrom([3, 4, 5]), today).count, 0);
-  assert.equal(streak(daysFrom([2, 3, 4]), today).count, 3);
 });
 
 test("atividade: conta tipos diferentes e ignora o futuro", () => {

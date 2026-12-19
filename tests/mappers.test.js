@@ -86,12 +86,13 @@ test("settingsToRow não leva hasTimetable; rowToSettings corta segundos", () =>
   assert.deepEqual(row, {
     user_id: "u1", sleep_minutes: 450, prep_minutes: 45, free_day_bedtime: "23:30", default_lists_created: true,
     money_auto_diary: true, money_auto_car: true,
+    water_goal: 8, glass_ml: 250, streak_water: true, streak_food: true,
   });
   assert.equal("hasTimetable" in row, false);
   assert.equal("has_timetable" in row, false);
   const back = rowToSettings({ ...row, free_day_bedtime: "23:30:00", updated_at: "x" });
   assert.equal(back.freeDayBedtime, "23:30");
-  assert.deepEqual(back, { sleepMinutes: 450, prepMinutes: 45, freeDayBedtime: "23:30", defaultListsCreated: true, moneyAutoDiary: true, moneyAutoCar: true });
+  assert.deepEqual(back, { sleepMinutes: 450, prepMinutes: 45, freeDayBedtime: "23:30", defaultListsCreated: true, moneyAutoDiary: true, moneyAutoCar: true, waterGoal: 8, glassMl: 250, streakWater: true, streakFood: true });
   assert.equal(rowToSettings({ ...row, free_day_bedtime: null }).freeDayBedtime, null);
 });
 

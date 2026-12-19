@@ -1,0 +1,269 @@
+// goalsUI.js
+// Ecrã Hoje: a chama, os hábitos e a janela dos objetivos. Tudo com DOM/textContent.
+
+import { state, onChange } from "../state.js";
+import { updateSettings } from "../agenda/agendaState.js";
+import { createDialog } from "../car/dialogs.js";
+import { icon } from "../icons.js";
+import { el } from "../money/moneyFormat.js";
+import { todayLocal, parseLocalDate, addDays, numberFormatter, showToast } from "../utils.js";
+import { streakInfo, lastDays, isHabitOn, RESTORES_PER_MONTH, EVERY_DAY } from "./streakModel.js";
+import {
+  saveHabit, removeHabit, restoreHabit, toggleHabit, setRest, recoverStreak, todaysGoals, evaluateToday,
+} from "./habitsState.js";
+import { resizeGlass } from "./waterState.js";
+
+const $ = selector => document.querySelector(selector);
+const DAY_LETTERS = ["D", "S", "T", "Q", "Q", "S", "S"];
+const DAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const STATUS_LABELS = { complete: "concluído", rest: "descanso", restored: "recuperado", open: "por concluir", off: "falhado" };
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const plural = (n, one, many) => `${numberFormatter.format(n)} ${n === 1 ? one : many}`;
+
+const shown = {};
+function paint(root, name, model, build) {
+  const key = JSON.stringify(model);
+  if (shown[name] === key) return;
+  shown[name] = key;
+  const active = document.activeElement;
+  const focusKey = active && root.contains(active) ? active.dataset.key : null;
+  root.replaceChildren(...build(model));
+  if (focusKey) root.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
+}
+
+// ---------- Chama ----------
+
+const MISSING = {
+  tasks: n => plural(n, "tarefa", "tarefas"),
+  habits: n => plural(n, "hábito", "hábitos"),
+  water: n => plural(n, "copo de água", "copos de água"),
+  food: () => "registar uma refeição",
+};
+
+function joinList(parts) {
+  return parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}`;
+}
+
+function flameNote(info, goals) {
+  if (info.completeToday) return "Tudo feito por hoje";
+  if (info.restToday) return "Dia de descanso, a chama fica acesa";
+  const open = goals.filter(g => g.done < g.total);
+  const only = open.length === 1 && open[0].total - open[0].done === 1;
+  return `${only || open[0]?.kind === "food" ? "Falta" : "Faltam"} ${joinList(open.map(g => MISSING[g.kind](g.total - g.done)))}`;
+}
+
+// Grava o dia e festeja se foi agora que ficou completo.
+export function checkToday() {
+  if (!evaluateToday()) return;
+  const info = streakInfo(state.streakDays, todayLocal());
+  showToast(info.count > 1 ? `Chama acesa! ${plural(info.count, "dia", "dias")} seguidos` : "Chama acesa! Volta amanhã para a manter");
+  const flame = $("#flameIcon");
+  if (!flame.animate || reducedMotion()) return;
+  flame.animate(
+    [{ transform: "scale(0.6)" }, { transform: "scale(1.28) rotate(-5deg)" }, { transform: "scale(0.94) rotate(3deg)" }, { transform: "scale(1)" }],
+    { duration: 700, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" }
+  );
+}
+
+function missedLabel(dates, today) {
+  if (dates.length === 1) {
+    return dates[0] === addDays(today, -1) ? "Ontem falhaste o dia." : `Falhaste ${DAY_NAMES[parseLocalDate(dates[0]).getDay()]}.`;
+  }
+  return `Falhaste ${dates.length} dias.`;
+}
+
+export function renderFlame(today) {
+  const info = streakInfo(state.streakDays, today);
+  const card = $("#flameCard");
+  card.classList.toggle("is-lit", info.litToday);
+  $("#flameCount").textContent = numberFormatter.format(info.count);
+  $("#flameUnit").textContent = info.count === 1 ? "dia seguido" : "dias seguidos";
+  $("#flameNote").textContent = flameNote(info, todaysGoals());
+
+  const rest = $("#restButton");
+  rest.hidden = info.completeToday;
+  rest.textContent = info.restToday ? "Tirar descanso" : "Hoje descanso";
+  rest.setAttribute("aria-pressed", String(info.restToday));
+
+  paint($("#flameWeek"), "week", [today, lastDays(state.streakDays, today)], ([, days]) => days.map(({ date, status }) => {
+    const li = el("li", `is-${status}`);
+    const dow = parseLocalDate(date).getDay();
+    const mark = el("i");
+    if (status === "complete") mark.append(icon("check"));
+    else if (status === "rest") mark.append(icon("moon"));
+    else if (status === "restored") mark.append(icon("heart"));
+    const letter = el("span", "", DAY_LETTERS[dow]);
+    letter.setAttribute("aria-hidden", "true");
+    li.append(mark, letter, el("span", "sr-only", `${DAY_NAMES[dow]}: ${STATUS_LABELS[status]}`));
+    return li;
+  }));
+
+  const box = $("#flameRecover");
+  const { recover } = info;
+  box.hidden = !recover;
+  if (recover) {
+    const cost = recover.dates.length;
+    $("#recoverText").textContent = recover.possible
+      ? `${missedLabel(recover.dates, today)} Recupera a chama de ${plural(recover.count, "dia", "dias")}: usa ${cost} das ${RESTORES_PER_MONTH} recuperações do mês (${info.restoresLeft === 1 ? "resta 1" : `restam ${info.restoresLeft}`}).`
+      : `${missedLabel(recover.dates, today)} Já não tens recuperações que cheguem este mês.`;
+    $("#recoverButton").hidden = !recover.possible;
+  }
+}
+
+// ---------- Hábitos ----------
+
+function daysLabel(days) {
+  if (days === EVERY_DAY) return "Todos os dias";
+  if (days === 62) return "Dias úteis";
+  if (days === 65) return "Fim de semana";
+  return [1, 2, 3, 4, 5, 6, 0].filter(d => days & (1 << d)).map(d => DAY_NAMES[d].slice(0, 3)).join(", ");
+}
+
+function habitRow({ habit, on, done }, today) {
+  const li = el("li", `plan-row habit-row${done ? " is-done" : ""}${on ? "" : " is-off"}`);
+  const name = el("button", "plan-text habit-name", habit.name);
+  name.type = "button";
+  name.dataset.key = `edit-${habit.id}`;
+  name.append(el("small", "", daysLabel(habit.days)), el("span", "sr-only", "Editar"));
+  name.addEventListener("click", () => openHabit(habit));
+  li.append(name);
+  if (on) {
+    const b = el("button", "plan-check");
+    b.type = "button";
+    b.dataset.key = `check-${habit.id}`;
+    b.setAttribute("aria-pressed", String(done));
+    b.setAttribute("aria-label", `${habit.name}: feito`);
+    b.append(icon("check"));
+    b.addEventListener("click", () => toggleHabit(habit.id, today));
+    li.append(b);
+  }
+  return li;
+}
+
+export function renderHabits(today) {
+  const done = new Set(state.habitChecks.filter(c => c.date === today && c.done).map(c => c.habitId));
+  const rows = state.habits
+    .map(habit => ({ habit, on: isHabitOn(habit, today), done: done.has(habit.id) }))
+    .sort((a, b) => b.on - a.on || a.habit.position - b.habit.position);
+  paint($("#habitList"), "habits", [today, rows], () => rows.map(r => habitRow(r, today)));
+  $("#habitEmpty").hidden = rows.length > 0;
+}
+
+let habitDialog = null;
+let editing = null;
+
+function openHabit(habit = null, name = "") {
+  editing = habit;
+  $("#habitModalTitle").textContent = habit ? "Editar hábito" : "Novo hábito";
+  $("#habitName").value = habit?.name ?? name;
+  const days = habit?.days ?? EVERY_DAY;
+  document.querySelectorAll("#habitDays button").forEach(b => b.setAttribute("aria-pressed", String((days & (1 << Number(b.dataset.day))) !== 0)));
+  $("#habitError").textContent = "";
+  $("#habitDelete").hidden = !habit;
+  habitDialog.open($("#habitName"));
+}
+
+function submitHabit(event) {
+  event.preventDefault();
+  const name = $("#habitName").value;
+  const days = [...document.querySelectorAll('#habitDays [aria-pressed="true"]')].reduce((m, b) => m | (1 << Number(b.dataset.day)), 0);
+  if (!name.trim()) { $("#habitError").textContent = "Dá um nome ao hábito."; return $("#habitName").focus(); }
+  if (!days) { $("#habitError").textContent = "Escolhe pelo menos um dia."; return undefined; }
+  try {
+    saveHabit({ id: editing?.id, name, days });
+  } catch {
+    $("#habitError").textContent = "Já tens 20 hábitos. Apaga um para juntares outro.";
+    return undefined;
+  }
+  habitDialog.close();
+  return undefined;
+}
+
+function deleteHabit() {
+  const removed = editing && removeHabit(editing.id);
+  habitDialog.close();
+  if (removed) showToast("Hábito apagado", { actionLabel: "Anular", onAction: () => restoreHabit(removed) });
+}
+
+// ---------- Objetivos (água e o que conta para a chama) ----------
+
+let goalsDialog = null;
+const liters = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 });
+
+function renderGoalsForm() {
+  const { waterGoal, glassMl, streakWater, streakFood } = state.agenda.settings;
+  $("#waterGoalValue").textContent = plural(waterGoal, "copo", "copos");
+  $("#waterGoalTotal").textContent = `São ${liters.format((waterGoal * glassMl) / 1000)} L por dia`;
+  $("#waterGoalLess").disabled = waterGoal <= 1;
+  $("#waterGoalMore").disabled = waterGoal >= 40;
+  document.querySelectorAll("#glassSizes button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.ml) === glassMl)));
+  if (document.activeElement !== $("#glassMlInput")) $("#glassMlInput").value = String(glassMl);
+  $("#streakWaterInput").checked = streakWater;
+  $("#streakFoodInput").checked = streakFood;
+}
+
+function changeGoal(delta) {
+  updateSettings({ waterGoal: state.agenda.settings.waterGoal + delta });
+  renderGoalsForm();
+}
+
+// Mantém os litros do dia: com copos maiores, o objetivo passa a ter menos copos.
+function changeGlass(ml) {
+  const { waterGoal, glassMl } = state.agenda.settings;
+  if (ml === glassMl) return;
+  updateSettings({ glassMl: ml, waterGoal: Math.min(40, Math.max(1, Math.round((waterGoal * glassMl) / ml))) });
+  resizeGlass(todayLocal(), ml);
+  renderGoalsForm();
+}
+
+export function openGoals() {
+  renderGoalsForm();
+  goalsDialog.open($("#waterGoalMore"));
+}
+
+// ---------- Arranque ----------
+
+export function init() {
+  onChange(checkToday);
+  habitDialog = createDialog("habitModal", { fallbackFocus: "#newHabitButton" });
+  goalsDialog = createDialog("goalsModal");
+
+  $("#restButton").addEventListener("click", () => {
+    const { restToday } = streakInfo(state.streakDays, todayLocal());
+    setRest(!restToday);
+    if (!restToday) showToast("Bom descanso. A chama fica acesa", { actionLabel: "Anular", onAction: () => setRest(false) });
+  });
+  $("#recoverButton").addEventListener("click", () => {
+    if (recoverStreak()) showToast(`Chama recuperada: ${plural(streakInfo(state.streakDays, todayLocal()).count, "dia", "dias")}`);
+  });
+  $("#flameGoalsButton").addEventListener("click", openGoals);
+  $("#waterEdit").addEventListener("click", openGoals);
+
+  $("#newHabitButton").addEventListener("click", () => openHabit());
+  $("#habitIdeas").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) openHabit(null, b.textContent);
+  });
+  $("#habitForm").addEventListener("submit", submitHabit);
+  $("#habitDelete").addEventListener("click", deleteHabit);
+  $("#habitDays").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+  });
+
+  $("#waterGoalLess").addEventListener("click", () => changeGoal(-1));
+  $("#waterGoalMore").addEventListener("click", () => changeGoal(1));
+  $("#glassSizes").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) { changeGlass(Number(b.dataset.ml)); $("#glassMlInput").value = b.dataset.ml; }
+  });
+  $("#glassMlInput").addEventListener("change", e => {
+    const ml = Number(e.target.value);
+    const valid = Number.isInteger(ml) && ml >= 50 && ml <= 1000;
+    e.target.setAttribute("aria-invalid", String(!valid));
+    if (valid) changeGlass(Math.round(ml / 10) * 10);
+  });
+  $("#streakWaterInput").addEventListener("change", e => updateSettings({ streakWater: e.target.checked }));
+  $("#streakFoodInput").addEventListener("change", e => updateSettings({ streakFood: e.target.checked }));
+}
+

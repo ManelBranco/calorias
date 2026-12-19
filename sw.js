@@ -1,6 +1,6 @@
 // Service worker do Prumo: shell offline, rede primeiro para ficheiros da app.
 // Nunca toca em pedidos que não sejam GET nem no Supabase / Open Food Facts.
-const CACHE = "calorias-shell-v5";
+const CACHE = "calorias-shell-v6";
 const NETWORK_TIMEOUT_MS = 4000;
 const CDN_PREFIXES = ["https://cdn.jsdelivr.net/", "https://esm.sh/", "https://unpkg.com/"];
 
@@ -57,6 +57,7 @@ const PRECACHE = [
   "./js/icons.js",
   "./js/main.js",
   "./js/pwa.js",
+  "./js/push.js",
   "./js/modalUI.js",
   "./js/profileUI.js",
   "./js/scanner.js",
@@ -68,11 +69,18 @@ const PRECACHE = [
   "./js/sync/merge.js",
   "./js/sync/outbox.js",
   "./js/tdee.js",
+  "./js/today/goalsUI.js",
+  "./js/today/habitsState.js",
+  "./js/today/morningModel.js",
   "./js/today/quickCapture.js",
+  "./js/today/streakModel.js",
   "./js/today/todayModel.js",
   "./js/today/todayUI.js",
+  "./js/today/voice.js",
   "./js/today/waterModel.js",
   "./js/today/waterState.js",
+  "./js/today/weekModel.js",
+  "./js/today/weekUI.js",
   "./js/utils.js",
   "./js/weightUI.js",
   "https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js",
@@ -108,6 +116,28 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("message", event => {
   if (event.data === "skipWaiting") self.skipWaiting();
+});
+
+// Resumo da manhã. Tem de mostrar sempre uma notificação (regra do iPhone).
+self.addEventListener("push", event => {
+  let message = {};
+  try { message = event.data?.json() ?? {}; } catch { /* texto inválido */ }
+  event.waitUntil(self.registration.showNotification(message.title || "Prumo", {
+    body: message.body || "O teu dia está pronto.",
+    icon: "./icons/icon-192.png",
+    tag: "resumo-da-manha",
+    lang: "pt-PT",
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
+      const open = windows.find(w => w.url.startsWith(self.registration.scope));
+      return open ? open.focus() : self.clients.openWindow("./");
+    })
+  );
 });
 
 self.addEventListener("fetch", event => {

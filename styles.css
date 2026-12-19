@@ -2428,3 +2428,95 @@ body::before {
 
 /* O aviso encosta ao centro: sem isto só podia usar metade do ecrã */
 .toast { width: max-content; }
+
+/* ==== Chama, hábitos, voz e semana ==== */
+:root { --flame-text: #b23a06; --flame-soft: rgb(255 122 41 / 0.12); }
+[data-theme="dark"] { --flame-text: #ffb27a; --flame-soft: rgb(255 140 60 / 0.16); }
+.flame-card { display: grid; gap: 14px; align-content: start; }
+.flame-main { display: flex; align-items: center; gap: 14px; }
+.flame { flex: none; width: 64px; height: 64px; transform-origin: 50% 90%; }
+.flame-outer { fill: var(--year-0); stroke: var(--muted); stroke-opacity: 0.35; stroke-width: 0.6; }
+.flame-inner { fill: var(--card-inner); }
+.is-lit .flame-outer { fill: #ff7a1f; stroke: none; }
+.is-lit .flame-inner { fill: #ffd977; }
+.is-lit .flame { filter: drop-shadow(0 6px 14px rgb(255 110 30 / 0.4)); }
+.flame-text { min-width: 0; }
+.flame-count { margin: 0; color: var(--text); font-weight: 500; line-height: 1.1; }
+.flame-count strong { margin-right: 2px; font-size: 2.6rem; font-weight: 700; letter-spacing: -0.04em; }
+.flame-note { margin: 2px 0 0; font-size: 0.9rem; line-height: 1.35; }
+.flame-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.flame-week li { position: relative; display: grid; gap: 4px; justify-items: center; color: var(--muted); font-size: 0.75rem; }
+.flame-week i { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: var(--year-0); color: var(--muted); }
+.flame-week .icon { width: 15px; height: 15px; stroke-width: 2.6; }
+.flame-week .is-complete i { background: #ff7a1f; color: #3a1400; }
+.flame-week .is-rest i, .flame-week .is-restored i { background: var(--flame-soft); color: var(--flame-text); }
+.flame-week .is-open i { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+.flame-week li:last-child { color: var(--text); font-weight: 600; }
+.flame-recover { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--flame-soft); }
+.flame-recover[hidden], .flame-actions [hidden], .week-teaser[hidden], .habit-empty[hidden], .morning-options[hidden], .settings-actions [hidden] { display: none; }
+.flame-recover p { margin: 0; color: var(--text); font-size: 0.9rem; line-height: 1.45; }
+.flame-recover .primary-button { min-height: 44px; justify-self: start; }
+.flame-actions { display: flex; justify-content: space-between; gap: 8px; margin: -6px -10px -8px; }
+.flame-actions .text-button { min-height: 44px; padding: 0 10px; font-size: 0.9rem; }
+.flame-actions .text-button:last-child { margin-left: auto; }
+
+.today .today-habits { padding-bottom: 8px; }
+.today-habits .today-head .text-button, .today-year .text-button { min-height: 44px; margin: -6px -10px -6px 0; padding: 0 10px; font-size: 0.9rem; }
+.today-year .today-head { display: flex; }
+.habit-name { min-height: 48px; border: 0; background: transparent; font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
+.habit-row.is-off .habit-name { color: var(--muted); font-weight: 400; }
+.habit-empty p { margin: 4px 0 10px; }
+.habit-ideas { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
+.habit-ideas button, .pick-row button, .day-picker button { min-height: 44px; border: 1px solid var(--border); background: var(--card-inner); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.habit-ideas button, .pick-row button { padding: 0 16px; border-radius: 999px; }
+.pick-field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pick-field legend { margin-bottom: 8px; padding: 0; color: var(--text); font-weight: 500; }
+.pick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.day-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 44px)); gap: 6px; justify-content: space-between; }
+.day-picker button { padding: 0; border-radius: 14px; font-weight: 600; }
+.pick-row [aria-pressed="true"], .day-picker [aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
+
+.goal-stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.goal-stepper p { display: grid; margin: 0; text-align: center; }
+.goal-stepper strong { color: var(--text); font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; }
+.goal-stepper span { color: var(--muted); font-size: 0.9rem; }
+.agenda-settings .settings-block .entry-done-row { display: flex; min-height: 44px; margin: 0; }
+.agenda-settings .morning-options { margin-top: 0; }
+.water-text .text-button { min-height: 44px; margin: -8px 0 -14px -10px; padding: 0 10px; font-size: 0.85rem; }
+
+.capture-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.capture-heard { margin: 0; color: var(--link); line-height: 1.4; overflow-wrap: anywhere; }
+.capture-heard:empty { display: none; }
+#captureMic.is-listening { background: var(--primary); color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  #captureMic.is-listening { animation: listening 1.4s ease-out infinite; }
+  @keyframes listening { from { box-shadow: 0 0 0 0 rgb(77 131 220 / 0.55); } to { box-shadow: 0 0 0 16px rgb(77 131 220 / 0); } }
+}
+
+.week-teaser { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.week-teaser strong, .week-teaser small { display: block; }
+.week-teaser strong { font-weight: 600; }
+.week-teaser small { color: var(--muted); font-size: 0.88rem; }
+.week-lead { margin: 12px 0 4px; color: var(--text); font-size: 1.05rem; font-weight: 600; }
+.week-stats { margin: 0 0 16px; padding: 0; list-style: none; }
+.week-stats li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 0 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.week-stats li:first-child { border-top: 0; }
+.week-stats .icon { grid-row: span 2; color: var(--link); }
+.week-stats strong { color: var(--text); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em; }
+.week-stats small { color: var(--muted); font-size: 0.9rem; font-weight: 500; letter-spacing: 0; }
+.week-stats span { color: var(--muted); font-size: 0.9rem; }
+.week-share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.week-privacy { margin: 10px 0 0; color: var(--muted); font-size: 0.85rem; text-align: center; }
+
+@media (min-width: 861px) {
+  .today.active { grid-template-areas: "hero capture" "week week" "flame stack" "plan stack" "habits stack" "year year"; grid-template-rows: auto auto auto auto 1fr auto; }
+  .today.active:has(.week-teaser[hidden]) { grid-template-areas: "hero capture" "flame stack" "plan stack" "habits stack" "year year"; grid-template-rows: auto auto auto 1fr auto; }
+  .today-hero { grid-area: hero; }
+  .week-teaser { grid-area: week; }
+  .flame-card { grid-area: flame; }
+  .capture { grid-area: capture; }
+  .today-plan { grid-area: plan; }
+  .today-habits { grid-area: habits; align-self: start; }
+  .today-stack { grid-area: stack; }
+  .today-year { grid-area: year; }
+}

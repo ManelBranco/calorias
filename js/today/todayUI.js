@@ -19,9 +19,12 @@ import { el, eur, formatDate } from "../money/moneyFormat.js";
 import { formatKm } from "../car/carFormat.js";
 import { icon } from "../icons.js";
 import { parseCapture } from "./quickCapture.js";
-import { WATER_GOAL, GLASS_LITERS, MAX_GLASSES, glassesOn } from "./waterModel.js";
+import { MAX_GLASSES, glassesOn } from "./waterModel.js";
 import { addGlasses } from "./waterState.js";
-import { dayPlan, progress, nextUp, activityByDay, streak, yearRows } from "./todayModel.js";
+import { dayPlan, progress, nextUp, activityByDay, yearRows } from "./todayModel.js";
+import { init as initGoals, renderFlame, renderHabits } from "./goalsUI.js";
+import { init as initWeek, renderTeaser } from "./weekUI.js";
+import { canListen, startListening, spokenToText } from "./voice.js";
 
 const $ = selector => document.querySelector(selector);
 const REFRESH_MS = 60 * 1000;
@@ -218,12 +221,16 @@ const litersFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 
 
 function renderWater(today) {
   const n = glassesOn(state.water, today);
-  const left = WATER_GOAL - n;
+  const { waterGoal, glassMl } = state.agenda.settings;
+  const ml = state.water.find(d => d.date === today)?.ml ?? glassMl;
+  const drunk = `${litersFormatter.format((n * ml) / 1000)} L`;
+  const left = waterGoal - n;
+  $("#waterGoalText").textContent = waterGoal === 1 ? "1 copo" : `${waterGoal} copos`;
   $("#waterCount").textContent = String(n);
   $("#waterNote").textContent = left > 0
-    ? `${litersFormatter.format(n * GLASS_LITERS)} L, ${left === 1 ? "falta 1 copo" : `faltam ${left} copos`}`
-    : `${litersFormatter.format(n * GLASS_LITERS)} L, já chega por hoje`;
-  $("#waterGlass").style.setProperty("--level", String(Math.min(1, n / WATER_GOAL)));
+    ? `${drunk}, ${left === 1 ? "falta 1 copo" : `faltam ${left} copos`}`
+    : `${drunk}, já chega por hoje`;
+  $("#waterGlass").style.setProperty("--level", String(Math.min(1, n / waterGoal)));
   $("#waterLess").disabled = n === 0;
   $("#waterMore").disabled = n >= MAX_GLASSES;
 }
@@ -261,15 +268,9 @@ function renderYear(today) {
     items: state.items, entries: state.agenda.entries, transactions: state.money.transactions,
     refuels: state.car.refuels, carExpenses: state.car.expenses, weights: state.weightHistory, water: state.water,
   }, today);
-  const { count, loggedToday } = streak(days, today);
   const year = today.slice(0, 4);
   const logged = [...days.keys()].filter(d => d.startsWith(year)).length;
   const total = `${logged} ${logged === 1 ? "dia" : "dias"} com registos em ${year}`;
-
-  $("#todayStreak").textContent = count === 0 ? "A tua sequência começa hoje" : count === 1 ? "1 dia seguido" : `${numberFormatter.format(count)} dias seguidos`;
-  $("#todayStreakNote").textContent = loggedToday || count === 0
-    ? "Regista algo por dia, com uma folga por semana"
-    : "Regista algo hoje para continuares";
 
   const rows = yearRows(days, today);
   const grid = $("#todayYear");
@@ -386,6 +387,52 @@ function submitCapture() {
   });
 }
 
+// ---------- Falar ----------
+
+const KEYBOARD_HINT = "Usa o microfone do teclado para ditar";
+let stopListening = null;
+
+function setListening(stop) {
+  stopListening = stop;
+  const mic = $("#captureMic");
+  mic.classList.toggle("is-listening", !!stop);
+  mic.setAttribute("aria-pressed", String(!!stop));
+  $("#captureHeard").textContent = stop ? "Estou a ouvir…" : "";
+}
+
+function listen() {
+  const input = $("#captureInput");
+  if (stopListening) return stopListening();
+  if (!canListen()) {
+    input.focus();
+    return showToast(KEYBOARD_HINT);
+  }
+  try {
+    setListening(startListening({
+      onPartial: text => { $("#captureHeard").textContent = text; },
+      onDone: text => {
+        setListening(null);
+        const lines = spokenToText(text);
+        if (!lines) return;
+        input.value = input.value.trim() ? `${input.value.trimEnd()}\n${lines}` : lines;
+        renderPreview();
+      },
+      onError: code => {
+        setListening(null);
+        if (code === "aborted") return;
+        if (code === "no-speech") return showToast("Não ouvi nada. Toca e fala outra vez");
+        if (code === "network") return showToast("Falar precisa de internet");
+        input.focus();
+        showToast(code === "not-allowed" ? `O microfone está bloqueado. ${KEYBOARD_HINT}` : KEYBOARD_HINT);
+      },
+    }));
+  } catch {
+    setListening(null);
+    showToast(KEYBOARD_HINT);
+  }
+  return undefined;
+}
+
 // ---------- Ciclo de vida ----------
 
 function render() {
@@ -395,7 +442,10 @@ function render() {
   const { entries, listItems, lists, timetable } = state.agenda;
   const plan = dayPlan({ now, events: timetable.events, entries, listItems, lists });
   renderHero(now, plan);
+  renderTeaser(today);
+  renderFlame(today);
   renderPlan(plan);
+  renderHabits(today);
   renderWater(today);
   renderTiles(now, today);
   renderYear(today);
@@ -405,12 +455,14 @@ function render() {
 export function setVisible(visible) {
   clearInterval(timer);
   timer = null;
-  if (!visible) return;
+  if (!visible) { stopListening?.(); return; }
   render();
   timer = setInterval(render, REFRESH_MS);
 }
 
 export function init() {
+  initGoals();
+  initWeek();
   onChange(render);
   const input = $("#captureInput");
   input.addEventListener("input", renderPreview);
@@ -428,6 +480,7 @@ export function init() {
   $("#todayAgendaButton").addEventListener("click", () => openView("agendaView"));
   $("#waterMore").addEventListener("click", () => changeWater(1));
   $("#waterLess").addEventListener("click", () => changeWater(-1));
+  $("#captureMic").addEventListener("click", listen);
   bindYear();
   renderPreview();
   setVisible(isActive());

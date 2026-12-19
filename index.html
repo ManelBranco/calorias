@@ -41,6 +41,9 @@
       <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol>
       <symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <polyline points="3.29 7 12 12 20.71 7" /> <path d="m7.5 4.27 9 5.15" /></symbol>
       <symbol id="i-party-popper" viewBox="0 0 24 24"><path d="M10 2.015a3 3 0 0 1 .836 3.216" /> <path d="M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2" /> <path d="M15 2h.01" /> <path d="M21 16h.01" /> <path d="M22 11.764a3 3 0 0 0-4.246.247" /> <path d="M22 7h.01" /> <path d="M3.828 15.828 8.13 20.13" /> <path d="m5.46 11.462 7.001 7" /> <path d="M6 3h.01" /> <path d="M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z" /></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 19v3" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><rect x="9" y="2" width="6" height="13" rx="3" /></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13" /><path d="m16 6-4-4-4 4" /><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /></symbol>
+      <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></symbol>
       <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
       <symbol id="i-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7" /> <path d="m8.5 8.5 7 7" /></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
@@ -104,7 +107,7 @@
           <button class="icon-button" type="button" data-view="profileView" aria-label="Perfil e objetivos">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
           </button>
-          <button class="icon-button" id="agendaSettingsButton" type="button" aria-label="Definições da Agenda">
+          <button class="icon-button" id="agendaSettingsButton" type="button" aria-label="Definições">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-settings"></use></svg>
           </button>
           <button class="icon-button" id="themeToggle" type="button" aria-label="Alternar tema">
@@ -129,8 +132,36 @@
             </div>
           </article>
 
+          <button class="card week-teaser" id="weekTeaser" type="button" hidden>
+            <span><strong>A tua semana está pronta</strong><small id="weekTeaserText"></small></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg>
+          </button>
+
+          <section class="card flame-card" id="flameCard" aria-labelledby="flameTitle">
+            <div class="flame-main">
+              <svg class="flame" id="flameIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="flame-outer" d="M12.6 1.600c.5 3.600 2.400 5.300 4.100 7.200 1.600 1.800 3 3.700 3 6.400 0 4.200-3.400 7.200-7.700 7.200s-7.700-3-7.700-7.100c0-2.400 1-4.300 2.400-5.900.3 1.500 1 2.500 2.100 3-.3-4.100.7-8.200 3.800-10.800z" /><path class="flame-inner" d="M12.200 12.200c.3 1.700 1.200 2.400 2 3.300.6.700 1 1.400 1 2.300 0 1.900-1.400 3.200-3.200 3.200s-3.200-1.300-3.200-3.200c0-2.200 2-3.100 3.400-5.600z" /></svg>
+              <div class="flame-text">
+                <h3 id="flameTitle" class="sr-only">Chama</h3>
+                <p class="flame-count"><strong id="flameCount">0</strong> <span id="flameUnit"></span></p>
+                <p class="flame-note" id="flameNote" aria-live="polite"></p>
+              </div>
+            </div>
+            <ol class="flame-week" id="flameWeek" aria-label="Últimos 7 dias"></ol>
+            <div class="flame-recover" id="flameRecover" hidden>
+              <p id="recoverText"></p>
+              <button class="primary-button" id="recoverButton" type="button">Recuperar</button>
+            </div>
+            <div class="flame-actions">
+              <button class="text-button" id="restButton" type="button" aria-pressed="false">Hoje descanso</button>
+              <button class="text-button" id="flameGoalsButton" type="button">Objetivos</button>
+            </div>
+          </section>
+
           <form class="card capture" id="captureForm">
-            <label for="captureInput">O que tens na cabeça?</label>
+            <div class="capture-head">
+              <label for="captureInput">O que tens na cabeça?</label>
+              <button class="glass-button" id="captureMic" type="button" aria-pressed="false" aria-label="Falar em vez de escrever"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-mic"></use></svg></button>
+            </div>
+            <p class="capture-heard" id="captureHeard" role="status"></p>
             <textarea id="captureInput" rows="2" maxlength="4000" placeholder="Uma coisa por linha" autocomplete="off"></textarea>
             <ul class="capture-preview" id="capturePreview" aria-live="polite"></ul>
             <div class="capture-foot">
@@ -151,6 +182,22 @@
             <ul class="plan-list" id="todayPlan"></ul>
           </article>
 
+          <article class="card today-habits">
+            <div class="today-head">
+              <h3>Hábitos</h3>
+              <button class="text-button" id="newHabitButton" type="button">Novo</button>
+            </div>
+            <div class="habit-empty" id="habitEmpty">
+              <p>O que queres fazer todos os dias?</p>
+              <div class="habit-ideas" id="habitIdeas" role="group" aria-label="Ideias">
+                <button type="button">Treinar</button>
+                <button type="button">Ler 10 minutos</button>
+                <button type="button">Meditar</button>
+              </div>
+            </div>
+            <ul class="plan-list" id="habitList"></ul>
+          </article>
+
           <div class="today-stack">
             <section class="card water" aria-labelledby="waterTitle">
               <div class="water-glass" id="waterGlass" aria-hidden="true">
@@ -159,8 +206,9 @@
               </div>
               <div class="water-text">
                 <h3 id="waterTitle">Água</h3>
-                <p class="water-count" aria-live="polite"><strong id="waterCount">0</strong> de 8 copos</p>
+                <p class="water-count" aria-live="polite"><strong id="waterCount">0</strong> de <span id="waterGoalText">8 copos</span></p>
                 <p class="water-note" id="waterNote"></p>
+                <button class="text-button" id="waterEdit" type="button" aria-label="Mudar o objetivo e o tamanho do copo">Mudar</button>
               </div>
               <div class="water-buttons">
                 <button class="glass-button" id="waterLess" type="button" aria-label="Tirar um copo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-minus"></use></svg></button>
@@ -172,8 +220,8 @@
 
           <article class="card today-year">
             <div class="today-head">
-              <h3 id="todayStreak"></h3>
-              <p id="todayStreakNote"></p>
+              <h3>O teu ano</h3>
+              <button class="text-button" id="weekButton" type="button">Resumo da semana</button>
             </div>
             <div class="year-grid" id="todayYear" role="img"></div>
             <p class="year-note" id="todayYearNote"></p>
@@ -511,8 +559,8 @@
       <section class="modal agenda-settings" role="dialog" aria-modal="true" aria-labelledby="agendaSettingsTitle">
         <div class="modal-header">
           <div>
-            <p class="eyebrow">Agenda</p>
-            <h2 id="agendaSettingsTitle">Definições da Agenda</h2>
+            <p class="eyebrow">Horário, sono e notificações</p>
+            <h2 id="agendaSettingsTitle">Definições</h2>
           </div>
           <button class="icon-button" id="closeAgendaSettingsButton" type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
@@ -558,6 +606,26 @@
             <input id="freeBedtimeInput" type="time" />
           </label>
           <p class="settings-note">Deixa a hora de deitar vazia para não a definir.</p>
+        </div>
+
+        <div class="settings-block">
+          <strong>Resumo da manhã</strong>
+          <p class="settings-note" id="morningNote"></p>
+          <div class="settings-block morning-options" id="morningOptions" hidden>
+            <label>Quando
+              <select id="morningMode">
+                <option value="fixed">A uma hora certa</option>
+                <option value="wake">Quando devo acordar</option>
+              </select>
+            </label>
+            <label><span id="morningTimeLabel">Hora</span>
+              <input id="morningTime" type="time" required />
+            </label>
+          </div>
+          <div class="settings-actions">
+            <button class="primary-button" id="morningToggle" type="button" hidden>Ligar</button>
+            <button class="text-button" id="morningTest" type="button" hidden>Enviar um teste</button>
+          </div>
         </div>
       </section>
     </div>
@@ -981,6 +1049,94 @@
             <button class="primary-button" type="submit">Guardar</button>
           </div>
         </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="habitModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Hoje</p>
+            <h2 id="habitModalTitle">Novo hábito</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <form id="habitForm" class="entry-form" autocomplete="off" novalidate>
+          <label>Nome
+            <input id="habitName" type="text" maxlength="60" placeholder="Ex.: Ler 10 minutos" />
+          </label>
+          <fieldset class="pick-field">
+            <legend>Em que dias</legend>
+            <div class="day-picker" id="habitDays">
+              <button type="button" data-day="1" aria-pressed="true" aria-label="Segunda">S</button>
+              <button type="button" data-day="2" aria-pressed="true" aria-label="Terça">T</button>
+              <button type="button" data-day="3" aria-pressed="true" aria-label="Quarta">Q</button>
+              <button type="button" data-day="4" aria-pressed="true" aria-label="Quinta">Q</button>
+              <button type="button" data-day="5" aria-pressed="true" aria-label="Sexta">S</button>
+              <button type="button" data-day="6" aria-pressed="true" aria-label="Sábado">S</button>
+              <button type="button" data-day="0" aria-pressed="true" aria-label="Domingo">D</button>
+            </div>
+          </fieldset>
+          <p id="habitError" class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="text-button entry-delete" id="habitDelete" type="button" hidden>Apagar</button>
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="goalsModal" aria-hidden="true">
+      <section class="modal agenda-settings" role="dialog" aria-modal="true" aria-labelledby="goalsModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Hoje</p>
+            <h2 id="goalsModalTitle">Objetivos do dia</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <div class="settings-block">
+          <strong>Água</strong>
+          <div class="goal-stepper">
+            <button class="glass-button" id="waterGoalLess" type="button" aria-label="Menos um copo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-minus"></use></svg></button>
+            <p aria-live="polite"><strong id="waterGoalValue"></strong><span id="waterGoalTotal"></span></p>
+            <button class="glass-button is-tinted" id="waterGoalMore" type="button" aria-label="Mais um copo"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg></button>
+          </div>
+          <fieldset class="pick-field">
+            <legend>Tamanho do copo</legend>
+            <div class="pick-row" id="glassSizes">
+              <button type="button" data-ml="200" aria-pressed="false">200 ml</button>
+              <button type="button" data-ml="250" aria-pressed="false">250 ml</button>
+              <button type="button" data-ml="330" aria-pressed="false">330 ml</button>
+              <button type="button" data-ml="500" aria-pressed="false">500 ml</button>
+            </div>
+          </fieldset>
+          <label>Outro tamanho (50 a 1000 ml)
+            <input id="glassMlInput" type="number" min="50" max="1000" step="10" inputmode="numeric" />
+          </label>
+        </div>
+        <div class="settings-block">
+          <strong>O que acende a chama</strong>
+          <p class="settings-note">As tarefas e os hábitos do dia contam sempre. As aulas não contam.</p>
+          <label class="entry-done-row"><input id="streakWaterInput" type="checkbox" /> Beber a água toda</label>
+          <label class="entry-done-row"><input id="streakFoodInput" type="checkbox" /> Registar uma refeição</label>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="weekModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="weekModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow" id="weekRange"></p>
+            <h2 id="weekModalTitle">A tua semana</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <p class="week-lead" id="weekLead"></p>
+        <ul class="week-stats" id="weekStats"></ul>
+        <button class="primary-button week-share" id="weekShare" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-share"></use></svg>Partilhar imagem</button>
+        <p class="settings-note week-privacy">A imagem não mostra dinheiro nem calorias.</p>
       </section>
     </div>
 

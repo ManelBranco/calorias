@@ -90,6 +90,10 @@ export function settingsToRow(settings, userId) {
     default_lists_created: !!settings.defaultListsCreated,
     money_auto_diary: settings.moneyAutoDiary !== false,
     money_auto_car: settings.moneyAutoCar !== false,
+    water_goal: settings.waterGoal ?? 8,
+    glass_ml: settings.glassMl ?? 250,
+    streak_water: settings.streakWater !== false,
+    streak_food: settings.streakFood !== false,
   };
 }
 
@@ -102,5 +106,9 @@ export function rowToSettings(row) {
     // Sem a coluna (linha antiga), as fontes automáticas ficam ligadas.
     moneyAutoDiary: row.money_auto_diary !== false,
     moneyAutoCar: row.money_auto_car !== false,
+    waterGoal: Number(row.water_goal) || 8,
+    glassMl: Number(row.glass_ml) || 250,
+    streakWater: row.streak_water !== false,
+    streakFood: row.streak_food !== false,
   };
 }

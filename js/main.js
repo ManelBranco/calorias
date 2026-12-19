@@ -18,6 +18,8 @@ import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from
 import { init as initCarUI, showCar } from "./car/carUI.js";
 import { init as initMoneyUI, showMoney } from "./money/moneyUI.js";
 import { init as initTodayUI, setVisible as setTodayVisible } from "./today/todayUI.js";
+import { checkToday } from "./today/goalsUI.js";
+import { init as initPush, disablePush, resumePush } from "./push.js";
 import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations, setSyncSession, isSyncSessionArmed } from "./supabase/dataService.js";
 
@@ -54,6 +56,8 @@ async function handleSignOut() {
     );
     if (!leave) return;
   }
+  // Este aparelho deixa de receber o resumo da manhã desta conta.
+  await disablePush();
   // Só depois do envio final deixa de haver sessão armada.
   setSyncSession(null);
   try {
@@ -137,6 +141,7 @@ async function runConnect(userId) {
   if (state.ownerId && state.ownerId !== userId) {
     invalidateTimetableRequests();
     resetLocalData();
+    disablePush();
     clearLocalPhotos().catch(() => {});
   }
   setUserId(userId);
@@ -149,6 +154,8 @@ async function runConnect(userId) {
     // Merge feito: a partir daqui o envio (temporizador, visibilidade, online) é seguro.
     setSyncSession(userId);
     failureToastShown = false;
+    checkToday();
+    resumePush();
     await flushOutbox(userId);
     syncCarPhotos();
     // Só do cliente: se há horário ligado (nunca o link) e depois atualiza a cópia.
@@ -173,6 +180,7 @@ function handleDayChange() {
   if (today === lastKnownToday) return;
   if (state.currentDate === lastKnownToday) setCurrentDate(today);
   lastKnownToday = today;
+  checkToday();
 }
 
 // Há utilizador com sessão mas o merge do login ainda não aconteceu: tenta de novo.
@@ -200,6 +208,7 @@ function startApp() {
   initCarUI();
   initMoneyUI();
   initTodayUI();
+  initPush();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {
@@ -212,6 +221,7 @@ function startApp() {
     } else {
       retryConnectIfNeeded();
       handleDayChange();
+      resumePush();
       setTodayVisible(document.querySelector("#todayView").classList.contains("active"));
       // O cartão do sono pode estar desatualizado (o intervalo para em segundo plano).
       if (agendaActive()) {

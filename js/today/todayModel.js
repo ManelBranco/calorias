@@ -84,26 +84,6 @@ export function activityByDay({ items = [], entries = [], transactions = [], ref
   return days;
 }
 
-// Dias registados seguidos, com uma folga por cada 7 dias. Hoje ainda por registar não quebra.
-export function streak(days, today) {
-  let date = days.has(today) ? today : addDays(today, -1);
-  let count = 0;
-  let sinceRest = Infinity;
-  for (;;) {
-    if (days.has(date)) {
-      count += 1;
-      sinceRest += 1;
-    } else {
-      // Uma folga só vale se houver dias registados antes dela.
-      if (count === 0 && date !== addDays(today, -1)) break;
-      if (sinceRest < 6 || !days.has(addDays(date, -1))) break;
-      sinceRest = 0;
-    }
-    date = addDays(date, -1);
-  }
-  return { count, loggedToday: days.has(today) };
-}
-
 // Uma linha por mês, uma casa por dia. level: 0 vazio, 1–3 conforme o que foi registado; null no futuro.
 export function yearRows(days, today) {
   const year = Number(today.slice(0, 4));

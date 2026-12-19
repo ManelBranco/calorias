@@ -1,5 +1,5 @@
 // settingsUI.js
-// Diálogo "Definições da Agenda": ligação ao horário e definições do sono.
+// Diálogo "Definições": ligação ao horário e definições do sono.
 
 import { state, onChange, syncUserId, SETTINGS_LIMITS } from "../state.js";
 import { updateSettings } from "./agendaState.js";

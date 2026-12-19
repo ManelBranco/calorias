@@ -9,8 +9,20 @@ import { normalizeWaterDay, glassesOn, rowToWater } from "./waterModel.js";
 // Soma (ou tira) copos a um dia. Devolve quantos ficaram.
 export function addGlasses(date, delta) {
   const current = glassesOn(state.water, date);
-  const day = normalizeWaterDay({ date, glasses: current + delta });
+  const day = normalizeWaterDay({ date, glasses: current + delta, ml: state.agenda.settings.glassMl });
   if (!day || day.glasses === current) return current;
+  return saveDay(day);
+}
+
+// Com outro tamanho de copo, o que já foi bebido hoje passa para copos do novo tamanho.
+export function resizeGlass(date, ml) {
+  const day = state.water.find(d => d.date === date);
+  if (!day || day.ml === ml) return;
+  saveDay(normalizeWaterDay({ date, glasses: (day.glasses * day.ml) / ml, ml }));
+}
+
+function saveDay(day) {
+  const { date } = day;
   mutate(s => ({ ...s, water: [...s.water.filter(d => d.date !== date), day] }));
   const userId = syncUserId();
   if (userId) syncWaterUpsert(day, userId);
