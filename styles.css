@@ -2451,6 +2451,7 @@ body::before {
 .flame-week .is-complete i { background: #ff7a1f; color: #3a1400; }
 .flame-week .is-rest i, .flame-week .is-restored i { background: var(--flame-soft); color: var(--flame-text); }
 .flame-week .is-open i { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+.flame-week .is-off i { background: transparent; box-shadow: inset 0 0 0 1.5px rgb(127 145 175 / 0.5); }
 .flame-week li:last-child { color: var(--text); font-weight: 600; }
 .flame-recover { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--flame-soft); }
 .flame-recover[hidden], .flame-actions [hidden], .week-teaser[hidden], .habit-empty[hidden], .morning-options[hidden], .settings-actions [hidden] { display: none; }
