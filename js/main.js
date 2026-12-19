@@ -83,6 +83,11 @@ function bindShell() {
       if (on) n.setAttribute("aria-current", "page");
       else n.removeAttribute("aria-current");
     });
+    // A cápsula de vidro desliza até ao separador aberto (o Perfil não está na barra).
+    const nav = document.querySelector("#bottomNav");
+    const index = [...nav.querySelectorAll(".nav-item")].findIndex(n => n.dataset.view === btn.dataset.view);
+    nav.classList.toggle("no-active", index < 0);
+    if (index >= 0) nav.style.setProperty("--i", String(index));
     window.scrollTo(0, 0);
     // Depois de a vista ficar visível (o calendário precisa de dimensões).
     if (btn.dataset.view === "agendaView") {

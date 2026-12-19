@@ -66,7 +66,7 @@ export function nextUp(items, now) {
 }
 
 // Dia -> o que foi registado nesse dia ("comida", "dinheiro", ...). Dias futuros não contam.
-export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [] }, today) {
+export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [], water = [] }, today) {
   const days = new Map();
   const add = (date, kind) => {
     const d = typeof date === "string" ? date.slice(0, 10) : "";
@@ -80,6 +80,7 @@ export function activityByDay({ items = [], entries = [], transactions = [], ref
   refuels.forEach(r => add(r.date, "carro"));
   carExpenses.forEach(e => add(e.date, "carro"));
   weights.forEach(w => add(w.date, "peso"));
+  water.forEach(w => { if (w.glasses > 0) add(w.date, "água"); });
   return days;
 }
 

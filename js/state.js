@@ -13,6 +13,8 @@ import { mergeRemoteAgenda } from "./agenda/agendaState.js";
 import { mergeRemoteCar } from "./car/carState.js";
 import { normalizeTransaction, normalizeBudget, normalizeGoal } from "./money/moneyModel.js";
 import { mergeRemoteMoney } from "./money/moneyState.js";
+import { validateWater } from "./today/waterModel.js";
+import { mergeRemoteWater } from "./today/waterState.js";
 import { normalizeCar, normalizeRefuel, normalizeExpense } from "./car/carModel.js";
 
 export const ACTIVITY_LEVELS = {
@@ -98,6 +100,7 @@ function emptyState(theme) {
     agenda: emptyAgenda(),
     car: emptyCar(),
     money: emptyMoney(),
+    water: [], // copos de água por dia: { date, glasses }
   };
 }
 
@@ -357,6 +360,7 @@ export function loadState() {
     agenda: validateAgenda(saved.agenda),
     car: validateCar(saved.car),
     money: validateMoney(saved.money),
+    water: validateWater(saved.water),
   };
 }
 
@@ -533,8 +537,9 @@ export function mergeRemoteState(remote, userId) {
   const car = mergeRemoteCar(remote, userId, ownerIsNull);
   // E o dinheiro (movimentos, orçamentos, objetivos), igualmente antes do commit.
   const money = mergeRemoteMoney(remote, userId, ownerIsNull);
+  const water = mergeRemoteWater(remote, userId, ownerIsNull);
   commit({
     ...state, items, weightHistory: sortByDate(weightHistory), profile,
-    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, money: { ...state.money, ...money }, ownerId: userId,
+    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, money: { ...state.money, ...money }, water, ownerId: userId,
   });
 }

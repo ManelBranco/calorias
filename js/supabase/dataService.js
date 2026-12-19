@@ -6,6 +6,7 @@
 import { supabase } from "./supabaseClient.js";
 import { readJSON, writeJSON } from "../storage.js";
 import { profileToRow, entryToRow, listToRow, listItemToRow, settingsToRow } from "./mappers.js";
+import { waterToRow } from "../today/waterModel.js";
 import { carToRow, refuelToRow, expenseToRow } from "../car/carModel.js";
 import { transactionToRow, budgetToRow, goalToRow } from "../money/moneyModel.js";
 import { remapQueue } from "../sync/outbox.js";
@@ -93,6 +94,7 @@ export const UPSERT_CONFLICT = {
   money_transactions: "id",
   money_budgets: "user_id,category",
   money_goals: "id",
+  water_days: "user_id,log_date",
 };
 
 // Coluna que identifica a linha a apagar (por omissão, id). Os orçamentos não
@@ -281,10 +283,14 @@ export function syncGoalDelete(id, userId) {
   enqueueMutation(userId, "money_goals", "delete", { id });
 }
 
+export function syncWaterUpsert(day, userId) {
+  enqueueMutation(userId, "water_days", "upsert", { ...waterToRow(day, userId), updated_at: new Date().toISOString() });
+}
+
 // ---------- Leitura inicial (usada uma vez no arranque, online) ----------
 
 export async function fetchRemoteState(userId) {
-  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals] = await Promise.all([
+  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals, waterDays] = await Promise.all([
     supabase.from("items").select("*").eq("user_id", userId),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("weight_history").select("*").eq("user_id", userId),
@@ -298,11 +304,12 @@ export async function fetchRemoteState(userId) {
     supabase.from("money_transactions").select("*").eq("user_id", userId),
     supabase.from("money_budgets").select("*").eq("user_id", userId),
     supabase.from("money_goals").select("*").eq("user_id", userId),
+    supabase.from("water_days").select("log_date, glasses").eq("user_id", userId),
   ]);
   const error = items.error || profile.error || weightHistory.error
     || agendaEntries.error || lists.error || listItems.error || settings.error
     || cars.error || refuels.error || expenses.error
-    || moneyTx.error || moneyBudgets.error || moneyGoals.error;
+    || moneyTx.error || moneyBudgets.error || moneyGoals.error || waterDays.error;
   if (error) throw error;
   return {
     items: items.data,
@@ -318,5 +325,6 @@ export async function fetchRemoteState(userId) {
     moneyTransactions: moneyTx.data,
     moneyBudgets: moneyBudgets.data,
     moneyGoals: moneyGoals.data,
+    waterDays: waterDays.data,
   };
 }

@@ -2208,3 +2208,145 @@ body { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   .plumb-line::before, .plumb-drop { transition: none; }
 }
+
+/* ==== Vidro ====
+   Só para o que flutua por cima do conteúdo e para os botões.
+   Os cartões ficam opacos, para o texto se ler sempre bem. */
+:root {
+  --glass: rgb(255 255 255 / 0.5);
+  --glass-tint: rgb(16 67 175 / 0.78);
+  --glass-soft: rgb(16 67 175 / 0.09);
+  --glass-edge: rgb(16 32 51 / 0.1);
+  --glass-shine: inset 0 1px 0 rgb(255 255 255 / 0.9), inset 1px 0 0 rgb(255 255 255 / 0.4), inset 0 -1px 1px rgb(255 255 255 / 0.5);
+  --glass-tint-shine: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 1px 0 0 rgb(255 255 255 / 0.14), inset 0 -1px 1px rgb(143 211 255 / 0.4);
+  --glass-lift: 0 1px 2px rgb(16 32 51 / 0.06), 0 6px 18px rgb(16 32 51 / 0.12);
+  --glass-filter: blur(10px) saturate(1.8);
+}
+[data-theme="dark"] {
+  --glass: rgb(34 60 98 / 0.46);
+  --glass-tint: rgb(30 86 200 / 0.72);
+  --glass-soft: rgb(143 184 255 / 0.12);
+  --glass-edge: rgb(190 220 255 / 0.14);
+  --glass-shine: inset 0 1px 0 rgb(214 234 255 / 0.3), inset 1px 0 0 rgb(214 234 255 / 0.08), inset 0 -1px 1px rgb(143 211 255 / 0.14);
+  --glass-tint-shine: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 1px 0 0 rgb(255 255 255 / 0.1), inset 0 -1px 1px rgb(143 211 255 / 0.4);
+  --glass-lift: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 18px rgb(0 0 0 / 0.28);
+}
+
+.glass-button,
+.header-actions .icon-button,
+.app-shell .bottom-nav,
+.floating-action-button,
+.car-hero.has-photo .car-pill {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  box-shadow: var(--glass-shine), var(--glass-lift);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+.glass-button, .header-actions .icon-button { border-radius: 50%; color: var(--text); }
+.glass-button { display: grid; flex: none; width: 48px; height: 48px; padding: 0; place-items: center; }
+.glass-button .icon { width: 20px; height: 20px; stroke-width: 2; }
+.glass-button.is-tinted, .floating-action-button {
+  border-color: transparent;
+  background: var(--glass-tint);
+  box-shadow: var(--glass-tint-shine), var(--glass-lift);
+  color: #fff;
+}
+.glass-button:disabled { opacity: 0.45; cursor: default; }
+.car-hero.has-photo .car-pill { border-color: rgb(255 255 255 / 0.35); background: rgb(255 255 255 / 0.66); color: #102033; }
+
+/* Botões dentro da página: a mesma luz, sem desfoque (não há nada por trás) */
+.primary-button, .secondary-button { border-radius: 999px; }
+.primary-button { border: 0; background: var(--primary); box-shadow: var(--glass-tint-shine), 0 2px 6px rgb(16 32 51 / 0.12); }
+.secondary-button, [data-theme="dark"] .secondary-button { border: 1px solid var(--glass-edge); background: var(--glass-soft); box-shadow: var(--glass-shine); }
+.capture-examples button { border-radius: 999px; }
+
+.glass-button, .primary-button, .secondary-button, .floating-action-button, .header-actions .icon-button, .car-pill {
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity var(--transition), background var(--transition);
+}
+.glass-button:active:not(:disabled), .primary-button:active, .secondary-button:active,
+.floating-action-button:active, .header-actions .icon-button:active, .car-pill:active { transform: scale(0.94); }
+
+/* Barra de baixo: uma cápsula que desliza até ao separador aberto */
+.app-shell .bottom-nav { --pad: 5px; --gap: 2px; --n: 5; isolation: isolate; gap: var(--gap); padding: var(--pad); border-radius: 999px; }
+.app-shell .bottom-nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--pad);
+  width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n));
+  border-radius: 999px;
+  background: var(--glass-tint);
+  box-shadow: var(--glass-tint-shine);
+  transform: translateX(calc(var(--i, 0) * (100% + var(--gap))));
+  transition: transform 420ms cubic-bezier(0.3, 1.3, 0.5, 1), opacity var(--transition);
+}
+.app-shell .bottom-nav.no-active::before { opacity: 0; }
+.app-shell .nav-item { border-radius: 999px; background: transparent; color: var(--text); }
+.app-shell .nav-item:hover { transform: none; }
+.app-shell .nav-item.active { color: #fff; }
+.app-shell .nav-item.active::after { top: 7px; right: calc(50% - 20px); }
+@media (min-width: 861px) { .app-shell .nav-item.active::after { top: 8px; right: 12px; } }
+
+/* Os botões do topo ficam a flutuar; a marca sobe com a página */
+html { scroll-padding-top: calc(env(safe-area-inset-top) + 64px); }
+.app-header { display: contents; }
+.app-header .brand { width: fit-content; min-height: 44px; margin-bottom: -44px; }
+.app-header .header-actions {
+  position: sticky;
+  z-index: 9;
+  top: calc(env(safe-area-inset-top) + 8px);
+  width: fit-content;
+  min-height: 44px;
+  margin: 0 0 16px auto;
+}
+@media (min-width: 861px) { .app-header .header-actions { margin-bottom: 28px; } }
+
+/* "hidden" criava uma zona de scroll própria e impedia o sticky */
+html, body { overflow-x: clip; }
+
+/* Copo de água */
+.today-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
+.water { display: flex; align-items: center; gap: 16px; }
+.water-text { flex: 1; min-width: 0; }
+.water-text h3 { color: var(--muted); font-size: 0.88rem; font-weight: 500; }
+.water-count { margin: 2px 0 0; color: var(--text); font-size: 0.88rem; line-height: 1.3; }
+.water-count strong { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; }
+.water-note { margin: 0; font-size: 0.82rem; line-height: 1.35; }
+.water-buttons { display: flex; gap: 8px; }
+.water-glass { position: relative; flex: none; width: 52px; height: 72px; }
+.glass-body {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 6px 6px 14px 14px;
+  background: var(--glass-soft);
+  box-shadow: inset 0 0 0 1.5px var(--glass-edge), inset 5px 0 0 -2px rgb(255 255 255 / 0.35);
+  clip-path: polygon(0 0, 100% 0, 89% 100%, 11% 100%);
+}
+.glass-water {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc((1 - var(--level, 0) * 0.88) * 100%));
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
+}
+.glass-surface { position: absolute; inset: 0 -30% -20%; border-top: 3px solid #c9eaff; background: linear-gradient(#7cc4fb, #2f7fe0); transform-origin: 50% 0; }
+.glass-drop { position: absolute; top: 0; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 0 50% 50% 50%; background: var(--drop); opacity: 0; rotate: 45deg; }
+
+@media (max-width: 350px) {
+  .water { gap: 10px; }
+  .glass-button { width: 44px; height: 44px; }
+}
+@media (min-width: 861px) { .today-stack { gap: 16px; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .bottom-nav::before, .glass-water, .glass-button, .primary-button, .secondary-button { transition: none; }
+}
+/* Quem pede menos transparência, ou um browser sem desfoque, recebe fundos opacos */
+@media (prefers-reduced-transparency: reduce) {
+  :root, [data-theme="dark"] { --glass: var(--surface); --glass-tint: var(--primary); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, [data-theme="dark"] { --glass: var(--surface); --glass-tint: var(--primary); }
+}

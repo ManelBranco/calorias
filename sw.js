@@ -70,6 +70,8 @@ const PRECACHE = [
   "./js/today/quickCapture.js",
   "./js/today/todayModel.js",
   "./js/today/todayUI.js",
+  "./js/today/waterModel.js",
+  "./js/today/waterState.js",
   "./js/utils.js",
   "./js/weightUI.js",
   "https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js",

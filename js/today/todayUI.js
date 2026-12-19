@@ -19,6 +19,8 @@ import { el, eur, formatDate } from "../money/moneyFormat.js";
 import { formatKm } from "../car/carFormat.js";
 import { icon } from "../icons.js";
 import { parseCapture } from "./quickCapture.js";
+import { WATER_GOAL, GLASS_LITERS, MAX_GLASSES, glassesOn } from "./waterModel.js";
+import { addGlasses } from "./waterState.js";
 import { dayPlan, progress, nextUp, activityByDay, streak, yearRows } from "./todayModel.js";
 
 const $ = selector => document.querySelector(selector);
@@ -209,6 +211,42 @@ function renderTiles(now, today) {
   paint($("#todayTiles"), "tiles", [foodTile(today), moneyTile(today), sleepTile(now), carTile(today)], models => models.map(tile));
 }
 
+// ---------- Água ----------
+
+const litersFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 });
+
+function renderWater(today) {
+  const n = glassesOn(state.water, today);
+  const left = WATER_GOAL - n;
+  $("#waterCount").textContent = String(n);
+  $("#waterNote").textContent = left > 0
+    ? `${litersFormatter.format(n * GLASS_LITERS)} L, ${left === 1 ? "falta 1 copo" : `faltam ${left} copos`}`
+    : `${litersFormatter.format(n * GLASS_LITERS)} L, já chega por hoje`;
+  $("#waterGlass").style.setProperty("--level", String(Math.min(1, n / WATER_GOAL)));
+  $("#waterLess").disabled = n === 0;
+  $("#waterMore").disabled = n >= MAX_GLASSES;
+}
+
+// Ao juntar um copo cai uma gota e a água abana; só acontece com o toque.
+function splash() {
+  const glass = $("#waterGlass");
+  if (!glass.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  glass.querySelector(".glass-drop").animate(
+    [{ transform: "translateY(-14px)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: "translateY(52px)", opacity: 1 }],
+    { duration: 320, easing: "cubic-bezier(0.55, 0, 1, 0.45)" }
+  );
+  glass.querySelector(".glass-surface").animate(
+    [0, 5, -4, 2.5, -1, 0].map(deg => ({ transform: `rotate(${deg}deg)` })),
+    { duration: 900, delay: 260, easing: "ease-out" }
+  );
+}
+
+function changeWater(delta) {
+  const today = todayLocal();
+  const before = glassesOn(state.water, today);
+  if (addGlasses(today, delta) > before) splash();
+}
+
 // ---------- O ano em dias ----------
 
 function describeDay(date) {
@@ -220,7 +258,7 @@ function describeDay(date) {
 function renderYear(today) {
   days = activityByDay({
     items: state.items, entries: state.agenda.entries, transactions: state.money.transactions,
-    refuels: state.car.refuels, carExpenses: state.car.expenses, weights: state.weightHistory,
+    refuels: state.car.refuels, carExpenses: state.car.expenses, weights: state.weightHistory, water: state.water,
   }, today);
   const { count, loggedToday } = streak(days, today);
   const year = today.slice(0, 4);
@@ -357,6 +395,7 @@ function render() {
   const plan = dayPlan({ now, events: timetable.events, entries, listItems, lists });
   renderHero(now, plan);
   renderPlan(plan);
+  renderWater(today);
   renderTiles(now, today);
   renderYear(today);
 }
@@ -386,6 +425,8 @@ export function init() {
     input.focus();
   });
   $("#todayAgendaButton").addEventListener("click", () => openView("agendaView"));
+  $("#waterMore").addEventListener("click", () => changeWater(1));
+  $("#waterLess").addEventListener("click", () => changeWater(-1));
   bindYear();
   renderPreview();
   setVisible(isActive());
