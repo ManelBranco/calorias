@@ -17,6 +17,7 @@ import { init as initSleepCard, setVisible as setSleepCardVisible } from "./agen
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
 import { init as initCarUI, showCar } from "./car/carUI.js";
 import { init as initMoneyUI, showMoney } from "./money/moneyUI.js";
+import { init as initTodayUI, setVisible as setTodayVisible } from "./today/todayUI.js";
 import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations, setSyncSession, isSyncSessionArmed } from "./supabase/dataService.js";
 
@@ -75,7 +76,14 @@ function bindShell() {
 
   document.querySelectorAll("[data-view]").forEach(btn => btn.addEventListener("click", () => {
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === btn.dataset.view));
-    document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n === btn));
+    // O Perfil abre-se no cabeçalho; os outros na barra de baixo.
+    document.querySelectorAll("[data-view]").forEach(n => {
+      const on = n.dataset.view === btn.dataset.view;
+      n.classList.toggle("active", on);
+      if (on) n.setAttribute("aria-current", "page");
+      else n.removeAttribute("aria-current");
+    });
+    window.scrollTo(0, 0);
     // Depois de a vista ficar visível (o calendário precisa de dimensões).
     if (btn.dataset.view === "agendaView") {
       showCalendar();
@@ -83,6 +91,7 @@ function bindShell() {
       if (state.agenda.settings.hasTimetable) refreshTimetable();
     }
     setSleepCardVisible(btn.dataset.view === "agendaView");
+    setTodayVisible(btn.dataset.view === "todayView");
     if (btn.dataset.view === "carView") showCar();
     if (btn.dataset.view === "moneyView") showMoney();
   }));
@@ -185,6 +194,7 @@ function startApp() {
   initSleepCard();
   initCarUI();
   initMoneyUI();
+  initTodayUI();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {
@@ -193,9 +203,11 @@ function startApp() {
       flushPendingSettings();
       flushOutbox(getUserId());
       setSleepCardVisible(false);
+      setTodayVisible(false);
     } else {
       retryConnectIfNeeded();
       handleDayChange();
+      setTodayVisible(document.querySelector("#todayView").classList.contains("active"));
       // O cartão do sono pode estar desatualizado (o intervalo para em segundo plano).
       if (agendaActive()) {
         setSleepCardVisible(true);

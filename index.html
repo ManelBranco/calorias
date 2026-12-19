@@ -99,6 +99,9 @@
 
         <div class="header-actions">
           <span class="status-chip">PT-PT</span>
+          <button class="icon-button" type="button" data-view="profileView" aria-label="Perfil e objetivos">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
+          </button>
           <button class="icon-button" id="agendaSettingsButton" type="button" aria-label="Definições da Agenda">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-settings"></use></svg>
           </button>
@@ -112,10 +115,56 @@
       </header>
 
       <main>
-        <section class="view active" id="profileView" aria-labelledby="profileTitle">
+        <section class="view active today" id="todayView" aria-labelledby="todayDate">
+          <article class="today-hero">
+            <div class="today-when">
+              <h2 id="todayDate"><span id="todayWeekday"></span> <strong id="todayDay"></strong> <span id="todayMonth"></span></h2>
+              <p class="today-next"><span id="todayLead"></span><strong id="todayNext"></strong></p>
+            </div>
+            <div class="plumb" id="todayPlumb" role="img" hidden>
+              <span class="plumb-line"><span id="todayMarks"></span><svg class="plumb-drop" viewBox="0 0 16 24" aria-hidden="true" focusable="false"><path d="M8 1C3.4 8 1 11.600 1 15.600A7 7 0 0 0 15 15.600C15 11.600 12.600 8 8 1Z" /></svg></span>
+              <span class="plumb-count" id="todayCount" aria-hidden="true"></span>
+            </div>
+          </article>
+
+          <form class="card capture" id="captureForm">
+            <label for="captureInput">O que tens na cabeça?</label>
+            <textarea id="captureInput" rows="2" maxlength="4000" placeholder="Uma coisa por linha" autocomplete="off"></textarea>
+            <ul class="capture-preview" id="capturePreview" aria-live="polite"></ul>
+            <div class="capture-foot">
+              <div class="capture-examples" id="captureExamples" role="group" aria-label="Exemplos">
+                <button type="button">dentista terça 16h</button>
+                <button type="button">almoço 7,50€</button>
+                <button type="button">comprar leite</button>
+              </div>
+              <button class="primary-button" id="captureButton" type="submit" hidden>Arrumar</button>
+            </div>
+          </form>
+
+          <article class="card today-plan">
+            <div class="today-head">
+              <h3>Plano de hoje</h3>
+              <button class="text-button" id="todayAgendaButton" type="button">Ver agenda</button>
+            </div>
+            <ul class="plan-list" id="todayPlan"></ul>
+          </article>
+
+          <div class="today-tiles" id="todayTiles"></div>
+
+          <article class="card today-year">
+            <div class="today-head">
+              <h3 id="todayStreak"></h3>
+              <p id="todayStreakNote"></p>
+            </div>
+            <div class="year-grid" id="todayYear" role="img"></div>
+            <p class="year-note" id="todayYearNote"></p>
+          </article>
+        </section>
+
+        <section class="view" id="profileView" aria-labelledby="profileTitle">
           <div class="hero-card">
             <div>
-              <p class="eyebrow">Perfil TDEE</p>
+              <p class="eyebrow">Perfil</p>
               <h2 id="profileTitle">Calcula calorias, macros e potencial físico</h2>
               <p>Usa a equação de Mifflin-St Jeor, ajusta pela tua atividade e escolhe entre manter o peso, perder gordura ou ganhar massa.</p>
             </div>
@@ -431,7 +480,7 @@
       </main>
 
       <nav class="bottom-nav" aria-label="Navegação principal">
-        <button class="nav-item active" type="button" data-view="profileView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>Perfil TDEE</button>
+        <button class="nav-item active" type="button" data-view="todayView" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-droplet"></use></svg>Hoje</button>
         <button class="nav-item" type="button" data-view="diaryView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-utensils"></use></svg>Diário</button>
         <button class="nav-item" type="button" data-view="agendaView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Agenda</button>
         <button class="nav-item" type="button" data-view="carView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-car"></use></svg>Carro</button>
