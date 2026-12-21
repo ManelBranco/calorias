@@ -1,7 +1,7 @@
 // habitsState.js
 // Hábitos, marcas e chama: aplica-se primeiro localmente e vai para a fila da conta (se houver).
 
-import { state, mutate, syncUserId, getUserId, createId } from "../state.js";
+import { state, mutate, syncUserId, getUserId, createId, isDemo } from "../state.js";
 import {
   syncHabitUpsert, syncHabitDelete, syncCheckUpsert, syncStreakDay,
   getPendingKeys, getPendingRows, isSyncSessionArmed, CHECK_HISTORY_DAYS,
@@ -94,6 +94,8 @@ export function todaysGoals(now = new Date()) {
 // Devolve true quando o dia acabou de ficar completo.
 // Com sessão, espera pelo merge do login: antes disso os dados locais podem estar atrasados.
 export function evaluateToday() {
+  // Na demonstração a chama mostra só o que foi escrito no painel.
+  if (isDemo) return false;
   const userId = getUserId() ?? state.ownerId;
   if (userId && !isSyncSessionArmed(userId) && navigator.onLine) return false;
   const today = todayLocal();

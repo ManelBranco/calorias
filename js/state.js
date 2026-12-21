@@ -87,7 +87,14 @@ function emptyMoney() {
 }
 
 const DEFAULT_PROFILE = { gender: "male", age: 30, weight: 78, height: 178, activity: "moderate", goal: "maintain", macroPlan: "moderate" };
-const STORAGE_KEY = "calorias-orcamento-state-v2";
+const REAL_KEY = "calorias-orcamento-state-v2";
+// Modo demonstração (para gravar vídeos): dados inventados noutra chave, só neste separador.
+export const DEMO_KEY = "prumo-demo-state";
+export const DEMO_FLAG = "prumo-demo";
+// Dados novos para a demonstração: entram só no arranque (ao sair, a página ainda grava os antigos).
+export const DEMO_NEXT = "prumo-demo-next";
+export const isDemo = (() => { try { return sessionStorage.getItem(DEMO_FLAG) === "1"; } catch { return false; } })();
+const STORAGE_KEY = isDemo ? DEMO_KEY : REAL_KEY;
 
 function emptyState(theme) {
   return {
@@ -108,6 +115,7 @@ function emptyState(theme) {
     habitChecks: [],
     streakDays: [], // a chama: { date, complete, rest, restored }
     morning: normalizeMorning(null), // resumo da manhã: só deste aparelho, nunca vai para a fila
+    welcomed: false, // já viu as boas-vindas (só deste aparelho)
   };
 }
 
@@ -353,6 +361,13 @@ function validateMoney(raw) {
 
 export function loadState() {
   const fallbackTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  if (isDemo) {
+    const next = readJSON(DEMO_NEXT);
+    if (next) writeJSON(DEMO_KEY, next);
+    localStorage.removeItem(DEMO_NEXT);
+  } else {
+    localStorage.removeItem(DEMO_KEY);
+  }
   const saved = readJSON(STORAGE_KEY);
   if (!saved || typeof saved !== "object") {
     state = emptyState(fallbackTheme);
@@ -376,6 +391,8 @@ export function loadState() {
     habitChecks: validArray(saved.habitChecks, normalizeCheck),
     streakDays: validArray(saved.streakDays, normalizeStreakDay),
     morning: normalizeMorning(saved.morning),
+    // Quem já usava a app antes das boas-vindas não as vê.
+    welcomed: saved.welcomed !== false,
   };
 }
 
@@ -413,6 +430,10 @@ export function resetProfile() {
   commit({ ...state, profile });
   const userId = syncUserId();
   if (userId) syncProfileDebounced(profile, userId);
+}
+
+export function setWelcomed() {
+  commit({ ...state, welcomed: true });
 }
 
 export function setTheme(theme) {
@@ -557,5 +578,7 @@ export function mergeRemoteState(remote, userId) {
   commit({
     ...state, items, weightHistory: sortByDate(weightHistory), profile,
     agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, money: { ...state.money, ...money }, water, ...habits, ownerId: userId,
+    // Conta que já tinha perfil: não é nova, não precisa das boas-vindas.
+    welcomed: state.welcomed || !!remote.profile,
   });
 }

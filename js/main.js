@@ -1,4 +1,4 @@
-import { loadState, state, onChange, setTheme, setUserId, getUserId, mergeRemoteState, resetLocalData, setCurrentDate, persistNow } from "./state.js";
+import { isDemo, loadState, state, onChange, setTheme, setUserId, getUserId, mergeRemoteState, resetLocalData, setCurrentDate, persistNow } from "./state.js";
 import { init as initModalUI } from "./modalUI.js";
 import { setIcon } from "./icons.js";
 import { init as initProfileUI } from "./profileUI.js";
@@ -18,6 +18,8 @@ import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from
 import { init as initCarUI, showCar } from "./car/carUI.js";
 import { init as initMoneyUI, showMoney } from "./money/moneyUI.js";
 import { init as initTodayUI, setVisible as setTodayVisible } from "./today/todayUI.js";
+import { init as initWelcome, maybeWelcome } from "./welcome.js";
+import { init as initAdmin, checkAdmin } from "./admin/adminUI.js";
 import { checkToday } from "./today/goalsUI.js";
 import { init as initPush, disablePush, resumePush } from "./push.js";
 import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
@@ -156,6 +158,7 @@ async function runConnect(userId) {
     failureToastShown = false;
     checkToday();
     resumePush();
+    checkAdmin();
     await flushOutbox(userId);
     syncCarPhotos();
     // Só do cliente: se há horário ligado (nunca o link) e depois atualiza a cópia.
@@ -209,6 +212,8 @@ function startApp() {
   initMoneyUI();
   initTodayUI();
   initPush();
+  initWelcome();
+  initAdmin();
 
   // Sincroniza ao sair/esconder a app (best effort) e verifica a mudança de dia ao voltar.
   document.addEventListener("visibilitychange", () => {
@@ -251,6 +256,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!state.ownerId) ensureDefaultLists();
   startApp();
 
+  // Demonstração: dados inventados, sem conta nem envios.
+  if (isDemo) {
+    hideAuthScreen();
+    return;
+  }
+
   let session = null;
   try {
     session = await getSession();
@@ -262,11 +273,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   initAuthUI(async authSession => {
     hideAuthScreen();
     if (authSession?.user) await connectToSupabase(authSession.user.id);
+    maybeWelcome();
   });
 
   if (session?.user) {
     hideAuthScreen();
     await connectToSupabase(session.user.id);
+    maybeWelcome();
   } else {
     showAuthScreen();
   }

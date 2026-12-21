@@ -229,6 +229,13 @@
         </section>
 
         <section class="view" id="profileView" aria-labelledby="profileTitle">
+          <button class="card admin-entry" id="adminEntry" type="button" data-view="adminView" hidden>
+            <span><strong>Painel de admin</strong><small>Números da app e demonstração para vídeos</small></span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg>
+          </button>
+          <div class="card admin-entry" id="demoEntry" hidden>
+            <span><strong>Modo demonstração</strong><small>Estes dados são inventados</small></span>
+            <button class="text-button" type="button" data-view="adminView">Editar</button>
+          </div>
           <div class="hero-card">
             <div>
               <p class="eyebrow">Perfil</p>
@@ -543,6 +550,96 @@
             <label class="money-switch"><input id="moneyAutoCar" type="checkbox" /><span>Contar gastos do Carro</span></label>
             <p class="settings-note">Os abastecimentos e despesas do Carro já contam em Transportes. Desliga se os escreves à mão aqui.</p>
           </section>
+        </section>
+        <section class="view admin" id="adminView" aria-labelledby="adminTitle">
+          <div class="admin-head">
+            <h2 id="adminTitle">Painel</h2>
+            <button class="glass-button" data-view="profileView" type="button" aria-label="Voltar ao perfil"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg></button>
+          </div>
+
+          <div id="adminStatsBlock">
+            <article class="card">
+              <div class="today-head">
+                <h3>Pessoas</h3>
+                <button class="text-button" id="adminRefresh" type="button">Atualizar</button>
+              </div>
+              <p class="settings-note" id="adminStatus" role="status"></p>
+              <div id="adminStats" hidden>
+                <ul class="admin-tiles" id="adminUsers"></ul>
+                <h4 class="admin-sub">Pessoas ativas nos últimos 30 dias</h4>
+                <div id="adminChart"></div>
+                <p class="admin-legend"><i></i> dia com contas novas</p>
+                <h4 class="admin-sub">O que usam</h4>
+                <ul class="admin-features" id="adminFeatures"></ul>
+                <p class="settings-note" id="adminTotals"></p>
+                <h4 class="admin-sub">Contas</h4>
+                <div class="admin-table">
+                  <table>
+                    <thead><tr><th scope="col">Email</th><th scope="col">Desde</th><th scope="col">Última vez</th><th scope="col">Alimentos</th><th scope="col">Chama</th></tr></thead>
+                    <tbody id="adminPeople"></tbody>
+                  </table>
+                </div>
+                <p class="settings-note" id="adminUpdated"></p>
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <h3>Demonstração para vídeos</h3>
+            <p class="settings-note">Abre a app com dados inventados, só neste separador. Nada vai para a tua conta. Para voltar, abre o Perfil e toca em "Sair da demonstração".</p>
+            <form class="entry-form demo-form" id="demoForm" autocomplete="off" novalidate>
+              <div class="form-grid car-pair">
+              <label>Dias de chama
+                <input name="flameDays" type="text" inputmode="numeric" data-min="0" data-max="999" />
+              </label>
+                <label class="entry-done-row demo-check"><input name="todayDone" type="checkbox" /> Hoje já concluído</label>
+              </div>
+              <div class="form-grid car-pair">
+              <label>Copos bebidos
+                <input name="glasses" type="text" inputmode="numeric" data-min="0" data-max="60" />
+              </label>
+              <label>Objetivo de copos
+                <input name="waterGoal" type="text" inputmode="numeric" data-min="1" data-max="40" />
+              </label>
+              </div>
+              <div class="form-grid car-pair">
+              <label>Calorias comidas
+                <input name="eatenCalories" type="text" inputmode="numeric" data-min="0" data-max="9999" />
+              </label>
+              <label>Objetivo de calorias
+                <input name="goalCalories" type="text" inputmode="numeric" data-min="1200" data-max="4500" />
+              </label>
+              </div>
+              <div class="form-grid car-pair">
+              <label>Recebido no mês (€)
+                <input name="income" type="text" inputmode="decimal" data-min="0" data-max="99999" />
+              </label>
+              <label>Gasto no mês (€)
+                <input name="spent" type="text" inputmode="decimal" data-min="0" data-max="99999" />
+              </label>
+              </div>
+              <label>Hábitos (um por linha)
+                <textarea name="habits" rows="3"></textarea>
+              </label>
+              <label>Hábitos feitos hoje
+                <input name="habitsDone" type="text" inputmode="numeric" data-min="0" data-max="8" />
+              </label>
+              <label>Tarefas de hoje (uma por linha)
+                <textarea name="tasks" rows="3"></textarea>
+              </label>
+              <label>Tarefas feitas
+                <input name="tasksDone" type="text" inputmode="numeric" data-min="0" data-max="8" />
+              </label>
+              <label>Tema
+                <select name="theme"><option value="light">Claro</option><option value="dark">Escuro</option></select>
+              </label>
+              <div class="settings-actions">
+                <button class="primary-button" id="demoStart" type="submit">Abrir a demonstração</button>
+                <button class="secondary-button" id="adminWelcome" type="button">Ver as boas-vindas</button>
+              </div>
+              <button class="text-button" id="demoLeave" type="button" hidden>Sair da demonstração</button>
+            </form>
+          </article>
         </section>
       </main>
 
@@ -1138,6 +1235,35 @@
         <button class="primary-button week-share" id="weekShare" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-share"></use></svg>Partilhar imagem</button>
         <p class="settings-note week-privacy">A imagem não mostra dinheiro nem calorias.</p>
       </section>
+    </div>
+
+    <div class="welcome" id="welcome" hidden>
+      <section class="welcome-card" id="welcomeCard" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+        <div class="welcome-top">
+          <button class="glass-button" id="welcomeBack" type="button" aria-label="Voltar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg></button>
+          <div class="welcome-progress" id="welcomeProgress" role="progressbar" aria-label="Passo" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1"><span></span></div>
+          <button class="text-button" id="welcomeSkip" type="button">Saltar</button>
+        </div>
+        <h2 id="welcomeTitle" tabindex="-1"></h2>
+        <p class="welcome-lead" id="welcomeLead"></p>
+        <div class="welcome-body" id="welcomeBody"></div>
+        <div class="welcome-foot">
+          <button class="primary-button" id="welcomeNext" type="button">Continuar</button>
+          <button class="text-button" id="welcomeAlt" type="button" hidden></button>
+        </div>
+      </section>
+    </div>
+
+    <div class="tour" id="tour" hidden>
+      <div class="tour-spot" id="tourSpot"></div>
+      <div class="tour-bubble" id="tourBubble" role="dialog" aria-modal="true" aria-labelledby="tourText">
+        <p id="tourText"></p>
+        <div class="tour-foot">
+          <span id="tourCount"></span>
+          <button class="text-button" id="tourSkip" type="button">Saltar</button>
+          <button class="primary-button" id="tourNext" type="button">Seguinte</button>
+        </div>
+      </div>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

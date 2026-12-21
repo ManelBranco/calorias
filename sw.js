@@ -1,6 +1,6 @@
 // Service worker do Prumo: shell offline, rede primeiro para ficheiros da app.
 // Nunca toca em pedidos que não sejam GET nem no Supabase / Open Food Facts.
-const CACHE = "calorias-shell-v6";
+const CACHE = "calorias-shell-v7";
 const NETWORK_TIMEOUT_MS = 4000;
 const CDN_PREFIXES = ["https://cdn.jsdelivr.net/", "https://esm.sh/", "https://unpkg.com/"];
 
@@ -15,6 +15,8 @@ const PRECACHE = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
+  "./js/admin/adminUI.js",
+  "./js/admin/demoData.js",
   "./js/agenda/agendaState.js",
   "./js/agenda/calendarSources.js",
   "./js/agenda/calendarUI.js",
@@ -83,6 +85,7 @@ const PRECACHE = [
   "./js/today/weekUI.js",
   "./js/utils.js",
   "./js/weightUI.js",
+  "./js/welcome.js",
   "https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js",
   "https://cdn.jsdelivr.net/npm/fullcalendar@6.1.22/index.global.min.js",
   "https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.22/locales/pt.global.min.js",
