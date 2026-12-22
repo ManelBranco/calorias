@@ -8,11 +8,12 @@ import { todayLocal, numberFormatter, showToast } from "../utils.js";
 import { el } from "../money/moneyFormat.js";
 import { buildDemoState, normalizeDemo, DEMO_DEFAULTS } from "./demoData.js";
 import { openWelcome } from "../welcome.js";
+import { locale, t } from "../i18n.js";
 
 const $ = selector => document.querySelector(selector);
 const SAVED_FORM = "prumo-demo-form";
 const FEATURES = { food: "Diário", agenda: "Agenda", money: "Dinheiro", car: "Carro", water: "Água", habits: "Hábitos", flame: "Chama acesa", timetable: "Horário ligado", push: "Resumo da manhã" };
-const dateFormat = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short" });
+const dateFormat = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
 const shortDate = v => (v ? dateFormat.format(new Date(v.length === 10 ? `${v}T12:00` : v)) : "–");
 
 let admin = false;
@@ -54,7 +55,7 @@ function render(s) {
     const fill = el("span");
     fill.style.width = `${u.total ? (n / u.total) * 100 : 0}%`;
     track.append(fill);
-    li.append(el("span", "", label), track, el("strong", "", `${n} de ${u.total}`));
+    li.append(el("span", "", label), track, el("strong", "", t("{0} de {1}", n, u.total)));
     return li;
   }));
   $("#adminTotals").textContent = `${numberFormatter.format(s.totals.foods)} alimentos, ${numberFormatter.format(s.totals.entries)} entradas na agenda, ${numberFormatter.format(s.totals.transactions)} movimentos de dinheiro, ${numberFormatter.format(s.totals.habits)} hábitos e ${numberFormatter.format(s.totals.restored)} recuperações de chama.`;
@@ -66,7 +67,7 @@ function render(s) {
     return tr;
   });
   $("#adminPeople").replaceChildren(...rows);
-  $("#adminUpdated").textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`;
+  $("#adminUpdated").textContent = `Atualizado às ${new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 async function load() {

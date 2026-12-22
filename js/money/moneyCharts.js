@@ -6,6 +6,7 @@
 
 import { el, eur, monthLabel } from "./moneyFormat.js";
 import { icon as makeIcon } from "../icons.js";
+import { locale, t } from "../i18n.js";
 
 // Pequeno triângulo de aviso desenhado no canvas (o ícone ao lado de "acima do orçamento").
 function warnMark(ctx, x, y, color) {
@@ -24,10 +25,10 @@ let charts = [];      // instâncias vivas (destruídas antes de redesenhar)
 let last = null;      // último pedido, para redesenhar quando o tema muda
 let watching = false;
 
-const compact = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" });
-const compactBig = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 });
+const compact = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0, useGrouping: "always" });
+const compactBig = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 });
 const tickEur = v => (Math.abs(v) >= 10000 ? compactBig : compact).format(v);
-const monthShort = new Intl.DateTimeFormat("pt-PT", { month: "short" });
+const monthShort = new Intl.DateTimeFormat(locale, { month: "short" });
 
 function palette() {
   const css = getComputedStyle(document.documentElement);
@@ -122,7 +123,7 @@ function categoryChart(data, p) {
   if (rows.every(r => r.amount <= 0)) { box.append(empty("Ainda não há despesas neste mês.")); return box; }
 
   const selected = rows.some(r => r.category === data.selected) ? data.selected : null;
-  const summary = `Gastos por categoria: ${rows.map(r => `${r.label} ${eur(r.amount)}${r.limit !== null ? ` de ${eur(r.limit)}` : ""}${r.over ? ", acima do orçamento" : ""}`).join("; ")}.`;
+  const summary = t("Gastos por categoria: {0}.", rows.map(r => `${t(r.label)} ${eur(r.amount)}${r.limit !== null ? ` ${t("de {0}", eur(r.limit))}` : ""}${r.over ? t(", acima do orçamento") : ""}`).join("; "));
   if (selected) {
     const clear = el("button", "text-button money-chart-clear", "Mostrar tudo");
     clear.type = "button";
@@ -216,7 +217,7 @@ function categoryChart(data, p) {
             title: items => rows[items[0].dataIndex].label,
             label: item => {
               const r = rows[item.dataIndex];
-              return r.limit === null ? `Gasto: ${eur(r.amount)}` : `Gasto: ${eur(r.amount)} de ${eur(r.limit)}`;
+              return r.limit === null ? t("Gasto: {0}", eur(r.amount)) : t("Gasto: {0} de {1}", eur(r.amount), eur(r.limit));
             },
             afterLabel: item => (rows[item.dataIndex].over ? "Acima do orçamento" : ""),
           },
@@ -309,7 +310,7 @@ function monthsChart(data, p) {
     return box;
   }
   const label = ym => { const [y, m] = ym.split("-").map(Number); return monthShort.format(new Date(y, m - 1, 1)).replace(".", ""); };
-  const summary = `Entrou e saiu por mês: ${months.map(m => `${monthLabel(m.ym)}, entrou ${eur(m.income)}, saiu ${eur(m.expense)}`).join("; ")}.`;
+  const summary = t("Entrou e saiu por mês: {0}.", months.map(m => t("{0}, entrou {1}, saiu {2}", monthLabel(m.ym), eur(m.income), eur(m.expense))).join("; "));
   const { wrap, canvas } = canvasBox(230, summary);
   box.append(wrap);
   const opts = baseOptions(p);

@@ -6,12 +6,13 @@
 import { currencyFormatter, parseDecimal, todayLocal } from "../utils.js";
 import { averageConsumption, consumptionSegments, monthlySpendSeries, tripCost } from "./carCalc.js";
 import { el, formatConsumption } from "./carFormat.js";
+import { locale } from "../i18n.js";
 
 const $ = selector => document.querySelector(selector);
-const litersFormatter = new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" });
-const priceInputFormatter = new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
-const monthLabel = new Intl.DateTimeFormat("pt-PT", { month: "short" });
-const dayLabel = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit" });
+const litersFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: "always" });
+const priceInputFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 3, maximumFractionDigits: 3, useGrouping: false });
+const monthLabel = new Intl.DateTimeFormat(locale, { month: "short" });
+const dayLabel = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit" });
 
 // ---------- Viagem ----------
 

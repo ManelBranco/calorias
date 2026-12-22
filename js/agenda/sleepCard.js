@@ -7,11 +7,12 @@ import { computeSleepPlan } from "./sleep.js";
 import { openDialog } from "./settingsUI.js";
 import { addDays, todayLocal } from "../utils.js";
 import { icon } from "../icons.js";
+import { lang, t, dayNames, monthNames } from "../i18n.js";
 
 const REFRESH_MS = 5 * 60 * 1000;
 // Abreviaturas fixas: o Intl devolve "terça" ou "ter." conforme o motor.
-const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const WEEKDAYS = lang === "pt" ? ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"] : dayNames("short");
+const MONTHS = lang === "pt" ? ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"] : monthNames("short");
 
 let root = null;
 let timer = null;
@@ -33,8 +34,8 @@ function shortDate(dateStr) {
 // A data alvo pode ser hoje (antes das 04:00) ou amanhã.
 function dayLabel(dateStr) {
   const today = todayLocal();
-  if (dateStr === today) return "Hoje";
-  if (dateStr === addDays(today, 1)) return "Amanhã";
+  if (dateStr === today) return t("Hoje");
+  if (dateStr === addDays(today, 1)) return t("Amanhã");
   return shortDate(dateStr);
 }
 
@@ -49,10 +50,10 @@ function hhmm(iso) {
 let shownKey = null;
 
 function planHead(plan) {
-  const bed = plan.bedtime + (plan.bedtimePassed ? " (já passou)" : "");
+  const bed = plan.bedtime + (plan.bedtimePassed ? ` ${t("(já passou)")}` : "");
   return {
     strong: `${dayLabel(plan.targetDate)} (${shortDate(plan.targetDate)})`,
-    rest: `: deita-te às ${bed} · acorda às ${plan.wake}`,
+    rest: t(": deita-te às {0} · acorda às {1}", bed, plan.wake),
   };
 }
 
@@ -67,7 +68,7 @@ function buildModel() {
     const model = { text: "Liga o horário da escola nas definições", button: true };
     if (plan.status === "ok") {
       const head = planHead(plan);
-      model.secondary = `Dia sem aulas — ${head.strong}${head.rest}`;
+      model.secondary = t("Dia sem aulas — {0}{1}", head.strong, head.rest);
     }
     return model;
   }
@@ -82,7 +83,7 @@ function buildModel() {
 
   return {
     head: planHead(plan),
-    first: plan.firstEvent ? `1.ª aula: ${plan.firstEvent.title} às ${hhmm(plan.firstEvent.start)}` : null,
+    first: plan.firstEvent ? t("1.ª aula: {0} às {1}", plan.firstEvent.title, hhmm(plan.firstEvent.start)) : null,
   };
 }
 

@@ -1,5 +1,6 @@
 import { debounce } from "./storage.js";
 import { todayLocal, addDays } from "./utils.js";
+import { locale } from "./i18n.js";
 
 let macroChartInstance = null;
 let weightChartInstance = null;
@@ -13,7 +14,7 @@ export function setSpendingRange(days) {
   currentSpendingRange = days;
 }
 
-const dayMonthFormatter = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "2-digit" });
+const dayMonthFormatter = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit" });
 
 function formatDayLabel(isoDate) {
   const parts = String(isoDate || "").split("-").map(Number);

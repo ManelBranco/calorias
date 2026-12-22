@@ -5,6 +5,7 @@
 
 import { addDays, parseLocalDate, toLocalDateString } from "../utils.js";
 import { parseMoneyText } from "../money/moneyAmount.js";
+import { toCaptureText, LOOSE_WORDS } from "./captureLang.js";
 
 const MAX_TEXT = 200;
 const WEEKDAYS = { domingo: 0, dom: 0, segunda: 1, seg: 1, terca: 2, ter: 2, quarta: 3, qua: 3, quinta: 4, qui: 4, sexta: 5, sex: 5, sabado: 6, sab: 6 };
@@ -12,13 +13,15 @@ const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "
 const MONTH_RE = "janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez";
 
 const EXPENSE_WORDS = {
-  alimentacao: "almoco|jantar|lanche|cafe|cafes|supermercado|continente|pingo doce|lidl|aldi|mercadona|comida|pizza|restaurante|cantina|padaria|pequeno almoco",
-  casa: "renda|luz|agua|internet|gas|eletricidade|condominio",
-  transportes: "gasolina|gasoleo|combustivel|uber|bolt|taxi|autocarro|comboio|metro|portagem|portagens|estacionamento|passe",
-  lazer: "cinema|bar|copos|festa|concerto|jogo|netflix|spotify|discoteca|viagem",
-  saude: "farmacia|medico|medica|dentista|ginasio|consulta|medicamentos",
-  estudos: "propina|propinas|livro|livros|fotocopias|curso|caderno",
-  compras: "roupa|sapatilhas|sapatos|camisola|calcas|prenda|prendas|telemovel",
+  alimentacao: "almoco|jantar|lanche|cafe|cafes|supermercado|continente|pingo doce|lidl|aldi|mercadona|comida|pizza|restaurante|cantina|padaria|pequeno almoco"
+    + "|lunch|dinner|breakfast|coffee|groceries|supermarket|food|restaurant|snack|bakery|cena|desayuno|almuerzo|merienda|panaderia",
+  casa: "renda|luz|agua|internet|gas|eletricidade|condominio|rent|electricity|alquiler|electricidad|comunidad",
+  transportes: "gasolina|gasoleo|combustivel|uber|bolt|taxi|autocarro|comboio|metro|portagem|portagens|estacionamento|passe"
+    + "|petrol|fuel|diesel|bus|train|tube|toll|tolls|parking|autobus|tren|peaje|peajes|aparcamiento|abono|combustible",
+  lazer: "cinema|bar|copos|festa|concerto|jogo|netflix|spotify|discoteca|viagem|movies|drinks|party|concert|game|club|trip|cine|fiesta|concierto|juego|viaje|copas",
+  saude: "farmacia|medico|medica|dentista|ginasio|consulta|medicamentos|pharmacy|doctor|dentist|gym|medicine|gimnasio|medicinas",
+  estudos: "propina|propinas|livro|livros|fotocopias|curso|caderno|tuition|book|books|course|notebook|libro|libros|cuaderno|matricula",
+  compras: "roupa|sapatilhas|sapatos|camisola|calcas|prenda|prendas|telemovel|clothes|shoes|trainers|sweater|present|gift|phone|ropa|zapatos|zapatillas|regalo|movil",
 };
 
 // Minúsculas e sem acentos, com o mesmo comprimento (os índices servem no texto original).
@@ -107,16 +110,17 @@ function clean(text, ranges) {
   let out = text;
   [...ranges].sort((a, b) => b.start - a.start).forEach(r => { out = `${out.slice(0, r.start)} ${out.slice(r.end)}`; });
   out = out.replace(/\s+/g, " ").trim()
-    .replace(/(?:\s+(?:em|no|na|de|do|da|às|as|a|para|com|por))+$/i, "")
-    .replace(/^(?:(?:em|no|na|de|do|da|às|para)\s+)+/i, "")
+    .replace(new RegExp(`(?:\\s+(?:em|no|na|de|do|da|às|as|a|para|com|por|${LOOSE_WORDS}))+$`, "i"), "")
+    .replace(new RegExp(`^(?:(?:em|no|na|de|do|da|às|para|${LOOSE_WORDS})\\s+)+`, "i"), "")
     .replace(/^[\s,;:·-]+|[\s,;:·-]+$/g, "");
   return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
+const INCOME_WORDS = "salario|ordenado|mesada|salary|wage|wages|allowance|sueldo|nomina|paga";
 const hasWord = (s, words) => new RegExp(`(?:^|[^\\w])(?:${words})(?!\\w)`).test(s);
 
-export function parseLine(line, now = new Date()) {
-  const text = String(line ?? "").replace(/^[\s•*-]+/, "").replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
+export function parseLine(line, now = new Date(), lang = "pt") {
+  const text = toCaptureText(String(line ?? "").replace(/^[\s•*-]+/, "").replace(/\s+/g, " ").trim(), lang).slice(0, MAX_TEXT);
   if (!text) return null;
   const s = fold(text);
   const today = toLocalDateString(now);
@@ -131,10 +135,10 @@ export function parseLine(line, now = new Date()) {
   // Dinheiro: só com valor em euros e quando já aconteceu (o futuro é uma tarefa).
   if (money && !shopping && !todo && !(when && when.date > today)) {
     const verb = /^(?:gastei|paguei|recebi|ganhei|comprei)(?=\s)/.exec(s);
-    const income = /^(?:recebi|ganhei)\s/.test(s) || hasWord(s, "salario|ordenado|mesada");
+    const income = /^(?:recebi|ganhei)\s/.test(s) || hasWord(s, INCOME_WORDS);
     const note = clean(text, [money, ...(when ? [when] : []), ...(verb ? [{ start: 0, end: verb[0].length }] : [])]);
     let category;
-    if (income) category = hasWord(s, "salario|ordenado|mesada") ? "salario" : hasWord(s, "bolsa") ? "bolsa" : "outros_receita";
+    if (income) category = hasWord(s, INCOME_WORDS) ? "salario" : hasWord(s, "bolsa|grant|scholarship|beca") ? "bolsa" : "outros_receita";
     else category = Object.keys(EXPENSE_WORDS).find(k => hasWord(s, EXPENSE_WORDS[k])) ?? "outros";
     return { kind: income ? "income" : "expense", amount: money.amount, category, note: note || null, date: when?.date ?? today };
   }
@@ -155,6 +159,6 @@ export function parseLine(line, now = new Date()) {
 }
 
 // Uma ideia por linha (máx. 20 de cada vez).
-export function parseCapture(text, now = new Date()) {
-  return String(text ?? "").split(/\r?\n/).map(l => parseLine(l, now)).filter(Boolean).slice(0, 20);
+export function parseCapture(text, now = new Date(), lang = "pt") {
+  return String(text ?? "").split(/\r?\n/).map(l => parseLine(l, now, lang)).filter(Boolean).slice(0, 20);
 }

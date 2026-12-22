@@ -12,13 +12,14 @@ import {
   saveHabit, removeHabit, restoreHabit, toggleHabit, setRest, recoverStreak, todaysGoals, evaluateToday,
 } from "./habitsState.js";
 import { resizeGlass } from "./waterState.js";
+import { locale, lang, t, translateText, dayNames, monthNames } from "../i18n.js";
 
 const $ = selector => document.querySelector(selector);
-const DAY_LETTERS = ["D", "S", "T", "Q", "Q", "S", "S"];
-const DAY_NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const DAY_LETTERS = lang === "pt" ? ["D", "S", "T", "Q", "Q", "S", "S"] : dayNames("narrow");
+const DAY_NAMES = lang === "pt" ? ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] : dayNames();
 const STATUS_LABELS = { complete: "concluído", rest: "descanso", restored: "recuperado", open: "por concluir", off: "falhado" };
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const plural = (n, one, many) => `${numberFormatter.format(n)} ${n === 1 ? one : many}`;
+const plural = (n, one, many) => `${numberFormatter.format(n)} ${t(n === 1 ? one : many)}`;
 
 const shown = {};
 function paint(root, name, model, build) {
@@ -37,11 +38,11 @@ const MISSING = {
   tasks: n => plural(n, "tarefa", "tarefas"),
   habits: n => plural(n, "hábito", "hábitos"),
   water: n => plural(n, "copo de água", "copos de água"),
-  food: () => "registar uma refeição",
+  food: () => t("registar uma refeição"),
 };
 
 function joinList(parts) {
-  return parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}`;
+  return parts.length < 2 ? parts.join("") : t("{0} e {1}", parts.slice(0, -1).join(", "), parts.at(-1));
 }
 
 function flameNote(info, goals) {
@@ -49,7 +50,7 @@ function flameNote(info, goals) {
   if (info.restToday) return "Dia de descanso, a chama fica acesa";
   const open = goals.filter(g => g.done < g.total);
   const only = open.length === 1 && open[0].total - open[0].done === 1;
-  return `${only || open[0]?.kind === "food" ? "Falta" : "Faltam"} ${joinList(open.map(g => MISSING[g.kind](g.total - g.done)))}`;
+  return t(only || open[0]?.kind === "food" ? "Falta {0}" : "Faltam {0}", joinList(open.map(g => MISSING[g.kind](g.total - g.done))));
 }
 
 // Grava o dia e festeja se foi agora que ficou completo.
@@ -94,7 +95,7 @@ export function renderFlame(today) {
     else if (status === "restored") mark.append(icon("heart"));
     const letter = el("span", "", DAY_LETTERS[dow]);
     letter.setAttribute("aria-hidden", "true");
-    li.append(mark, letter, el("span", "sr-only", `${DAY_NAMES[dow]}: ${STATUS_LABELS[status]}`));
+    li.append(mark, letter, el("span", "sr-only", `${DAY_NAMES[dow]}: ${t(STATUS_LABELS[status])}`));
     return li;
   }));
 
@@ -104,7 +105,7 @@ export function renderFlame(today) {
   if (recover) {
     const cost = recover.dates.length;
     $("#recoverText").textContent = recover.possible
-      ? `${missedLabel(recover.dates, today)} Recupera a chama de ${plural(recover.count, "dia", "dias")}: usa ${cost} das ${RESTORES_PER_MONTH} recuperações do mês (${info.restoresLeft === 1 ? "resta 1" : `restam ${info.restoresLeft}`}).`
+      ? t("{0} Recupera a chama de {1}: usa {2} das {3} recuperações do mês ({4}).", missedLabel(recover.dates, today), plural(recover.count, "dia", "dias"), cost, RESTORES_PER_MONTH, info.restoresLeft === 1 ? t("resta 1") : t("restam {0}", info.restoresLeft))
       : `${missedLabel(recover.dates, today)} Já não tens recuperações que cheguem este mês.`;
     $("#recoverButton").hidden = !recover.possible;
   }
@@ -132,7 +133,7 @@ function habitRow({ habit, on, done }, today) {
     b.type = "button";
     b.dataset.key = `check-${habit.id}`;
     b.setAttribute("aria-pressed", String(done));
-    b.setAttribute("aria-label", `${habit.name}: feito`);
+    b.setAttribute("aria-label", t("{0}: feito", habit.name));
     b.append(icon("check"));
     b.addEventListener("click", () => toggleHabit(habit.id, today));
     li.append(b);
@@ -188,7 +189,7 @@ function deleteHabit() {
 // ---------- Objetivos (água e o que conta para a chama) ----------
 
 let goalsDialog = null;
-const liters = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 });
+const liters = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
 function renderGoalsForm() {
   const { waterGoal, glassMl, streakWater, streakFood } = state.agenda.settings;

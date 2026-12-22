@@ -2629,3 +2629,11 @@ body.welcome-open { overflow: hidden; }
 #adminStatsBlock[hidden] { display: none; }
 .admin.active > *, #adminStatsBlock > .card, #adminStats { min-width: 0; }
 .admin-tiles { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
+
+/* --- Língua --- */
+.lang-title { margin: 4px 0 0; font-size: 1.35rem; font-weight: 700; outline: none; }
+#langChoices .welcome-choice { min-height: 58px; }
+#langChoices small { margin-left: auto; margin-top: 0; }
+#langChoices .welcome-choice { justify-content: flex-start; }
+.lang-chip { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.lang-chip:hover { color: var(--text); }

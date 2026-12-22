@@ -2,6 +2,8 @@
 // Eventos do calendário vindos das listas (itens com dia/hora) e do carro.
 // Módulo puro, sem imports: os títulos levam texto do utilizador, que só entra
 // em `title` (o FullCalendar escreve-o com textContent).
+import { locale } from "../i18n.js";
+
 
 const CATEGORY_LABELS = {
   seguro: "Seguro", iuc: "IUC", inspecao: "Inspeção", revisao: "Revisão", pneus: "Pneus",
@@ -9,8 +11,8 @@ const CATEGORY_LABELS = {
   reparacao: "Reparação", outro: "Outro",
 };
 
-const liters = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1, useGrouping: "always" });
-const money = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", useGrouping: "always" });
+const liters = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: "always" });
+const money = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", useGrouping: "always" });
 
 export function listItemEvents(listItems, lists) {
   const names = new Map((lists || []).map(l => [l.id, l.name]));

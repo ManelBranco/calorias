@@ -9,6 +9,7 @@ import {
 } from "./agendaState.js";
 import { showToast } from "../utils.js";
 import { icon } from "../icons.js";
+import { locale } from "../i18n.js";
 
 const NAME_MAX = 60;
 const ITEM_MAX = 200;
@@ -138,7 +139,7 @@ function handleCreate(input) {
 function dueLabel(item) {
   if (!item.dueDate) return "";
   const [y, m, d] = item.dueDate.split("-").map(Number);
-  const weekday = new Date(y, m - 1, d).toLocaleDateString("pt-PT", { weekday: "long" }).slice(0, 3).toLowerCase();
+  const weekday = new Date(y, m - 1, d).toLocaleDateString(locale, { weekday: "long" }).slice(0, 3).toLowerCase();
   const day = `${weekday} ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
   return item.dueTime ? `${day} ${item.dueTime}` : day;
 }

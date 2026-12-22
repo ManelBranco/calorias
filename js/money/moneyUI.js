@@ -11,6 +11,7 @@ import { openTransactionModal, openBudgetModal, openGoalModal, init as initModal
 import { renderMoneyCharts } from "./moneyCharts.js";
 import { el, eur, formatDate, monthLabel, shiftMonth, parseMoneyText } from "./moneyFormat.js";
 import { icon as makeIcon } from "../icons.js";
+import { t } from "../i18n.js";
 
 const $ = selector => document.querySelector(selector);
 
@@ -139,7 +140,7 @@ function buildGoal(goal) {
   fill.style.width = `${pct}%`;
   bar.append(fill);
   const done = remaining === 0;
-  const parts = [`${eur(goal.saved)} de ${eur(goal.target)} · ${Math.round(pct)}%`];
+  const parts = [t("{0} de {1} · {2}%", eur(goal.saved), eur(goal.target), Math.round(pct))];
   card.append(head, bar, el("p", "money-goal-text", parts[0]));
   const late = !done && goal.deadline && goal.deadline < today;
   const status = [done ? "Objetivo atingido" : `Faltam ${eur(remaining)}`];

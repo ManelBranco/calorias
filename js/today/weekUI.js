@@ -9,10 +9,11 @@ import { el, eur } from "../money/moneyFormat.js";
 import { todayLocal, parseLocalDate, addDays, numberFormatter, showToast } from "../utils.js";
 import { weekRange, weekSummary, isSummaryDay } from "./weekModel.js";
 import { streakInfo } from "./streakModel.js";
+import { locale, lang, t, translateText, dayNames, monthNames } from "../i18n.js";
 
 const $ = selector => document.querySelector(selector);
-const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-const litersFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1 });
+const MONTHS = lang === "pt" ? ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"] : monthNames();
+const litersFormatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 let dialog = null;
 
 function summaryFor(range, today) {
@@ -28,7 +29,9 @@ function rangeLabel({ start, end }) {
   const a = parseLocalDate(start);
   const b = parseLocalDate(end);
   const month = d => MONTHS[d.getMonth()];
-  return a.getMonth() === b.getMonth() ? `${a.getDate()} a ${b.getDate()} de ${month(b)}` : `${a.getDate()} de ${month(a)} a ${b.getDate()} de ${month(b)}`;
+  return a.getMonth() === b.getMonth()
+    ? t("{0} a {1} de {2}", a.getDate(), b.getDate(), month(b))
+    : t("{0} de {1} a {2} de {3}", a.getDate(), month(a), b.getDate(), month(b));
 }
 
 export function renderTeaser(today) {
@@ -47,7 +50,7 @@ function stat(iconName, value, unit, label) {
 function moneyNote(now, before) {
   if (!before.spent) return "gastos";
   const diff = now.spent - before.spent;
-  return Math.abs(diff) < 1 ? "gastos, como na anterior" : `gastos, ${eur(Math.abs(diff))} a ${diff < 0 ? "menos" : "mais"} que na anterior`;
+  return Math.abs(diff) < 1 ? "gastos, como na anterior" : t(diff < 0 ? "gastos, {0} a menos que na anterior" : "gastos, {0} a mais que na anterior", eur(Math.abs(diff)));
 }
 
 export function openWeek() {
@@ -57,13 +60,13 @@ export function openWeek() {
   const before = summaryFor({ start: addDays(range.start, -7), end: addDays(range.end, -7) }, today);
   $("#weekRange").textContent = rangeLabel(range);
   $("#weekLead").textContent = s.complete
-    ? `${s.complete} de ${s.days} ${s.days === 1 ? "dia" : "dias"} com tudo feito`
+    ? t(s.days === 1 ? "{0} de {1} dia com tudo feito" : "{0} de {1} dias com tudo feito", s.complete, s.days)
     : "Ainda sem dias com tudo feito";
   $("#weekStats").replaceChildren(
-    stat("utensils", s.foodDays ? numberFormatter.format(s.calories) : "–", s.foodDays ? "kcal" : "", s.foodDays ? `por dia, em ${s.foodDays} ${s.foodDays === 1 ? "dia registado" : "dias registados"}` : "sem refeições registadas"),
+    stat("utensils", s.foodDays ? numberFormatter.format(s.calories) : "–", s.foodDays ? "kcal" : "", s.foodDays ? t(s.foodDays === 1 ? "por dia, em {0} dia registado" : "por dia, em {0} dias registados", s.foodDays) : "sem refeições registadas"),
     stat("wallet", eur(s.spent), "", moneyNote(s, before)),
     stat("droplet", litersFormatter.format(s.liters), "L", "de água"),
-    stat("check", String(s.tasksDone), s.tasksTotal ? `de ${s.tasksTotal}` : "", s.tasksDone === 1 && !s.tasksTotal ? "tarefa feita" : "tarefas feitas"),
+    stat("check", String(s.tasksDone), s.tasksTotal ? t("de {0}", s.tasksTotal) : "", s.tasksDone === 1 && !s.tasksTotal ? "tarefa feita" : "tarefas feitas"),
     stat("repeat", String(s.habitsDone), "", s.habitsDone === 1 ? "hábito cumprido" : "hábitos cumpridos"),
   );
   dialog.open($("#weekShare"));
@@ -109,6 +112,7 @@ async function drawImage() {
   ctx.fillRect(0, 0, W, H);
 
   const text = (value, x, y, size, weight = 500, color = "#fff", spacing = 0) => {
+    value = translateText(value);
     ctx.font = `${weight} ${size}px Geist, sans-serif`;
     if ("letterSpacing" in ctx) ctx.letterSpacing = `${spacing}px`;
     ctx.fillStyle = color;
@@ -120,7 +124,7 @@ async function drawImage() {
 
   flamePath(ctx, 56, 290, 280);
   const w = text(String(count), 370, 510, 230, 700, "#fff", -12);
-  text(count === 1 ? "dia" : "dias", 370 + w + 22, 510, 64, 700, "#fff", -2);
+  text(count === 1 ? t("dia") : t("dias"), 370 + w + 22, 510, 64, 700, "#fff", -2);
   text("de chama acesa", 374, 572, 38, 500, "#cfe0ff");
 
   const stats = [

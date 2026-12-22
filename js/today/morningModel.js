@@ -6,10 +6,11 @@ import { addDays, parseLocalDate, toLocalDateString } from "../utils.js";
 import { computeSleepPlan } from "../agenda/sleep.js";
 import { dayPlan } from "./todayModel.js";
 import { habitsOn } from "./streakModel.js";
+import { locale, lang, t, dayNames } from "../i18n.js";
 
 export const MORNING_DAYS = 10;
-const WEEKDAYS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
-const euros = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const WEEKDAYS = lang === "pt" ? ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"] : dayNames();
+const euros = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 export function normalizeMorning(raw) {
@@ -28,17 +29,17 @@ function bodyFor(date, { events, entries, lists, listItems, habits, perDay, stre
   const todo = plan.filter(i => i.source !== "timetable" && !i.done);
   const parts = [];
   if (classes.length) {
-    const first = `${cut(classes[0].title, 50)} às ${classes[0].time}`;
-    parts.push(classes.length === 1 ? first : `${first} e mais ${classes.length - 1} ${classes.length === 2 ? "aula" : "aulas"}`);
+    const first = t("{0} às {1}", cut(classes[0].title, 50), classes[0].time);
+    parts.push(classes.length === 1 ? first : classes.length === 2 ? t("{0} e mais 1 aula", first) : t("{0} e mais {1} aulas", first, classes.length - 1));
   }
-  if (todo.length === 1) parts.push(`${cut(todo[0].title, 60)}${todo[0].time ? ` às ${todo[0].time}` : ""}`);
-  else if (todo.length) parts.push(`${todo.length} coisas para fazer`);
+  if (todo.length === 1) parts.push(todo[0].time ? t("{0} às {1}", cut(todo[0].title, 60), todo[0].time) : cut(todo[0].title, 60));
+  else if (todo.length) parts.push(t("{0} coisas para fazer", todo.length));
   const n = habitsOn(habits, date).length;
-  if (n) parts.push(n === 1 ? "1 hábito" : `${n} hábitos`);
-  if (perDay > 0 && date.slice(0, 7) === today.slice(0, 7)) parts.push(`${euros.format(Math.floor(perDay))} para gastar`);
+  if (n) parts.push(n === 1 ? t("1 hábito") : t("{0} hábitos", n));
+  if (perDay > 0 && date.slice(0, 7) === today.slice(0, 7)) parts.push(t("{0} para gastar", euros.format(Math.floor(perDay))));
   // A sequência só é certa para o dia seguinte.
-  if (streak > 1 && date <= addDays(today, 1)) parts.push(`chama de ${streak} dias`);
-  if (!parts.length) return "Dia livre. O que queres fazer hoje?";
+  if (streak > 1 && date <= addDays(today, 1)) parts.push(t("chama de {0} dias", streak));
+  if (!parts.length) return t("Dia livre. O que queres fazer hoje?");
   const text = parts.join(", ");
   return cut(`${text.charAt(0).toUpperCase()}${text.slice(1)}.`, 280);
 }
@@ -61,7 +62,7 @@ export function morningMessages({ now, morning, settings, events = [], entries =
     if (at <= now) continue;
     out.push({
       send_at: at.toISOString(),
-      title: `Bom dia, ${WEEKDAYS[base.getDay()]}`,
+      title: t("Bom dia, {0}", WEEKDAYS[base.getDay()]),
       body: bodyFor(date, { events, entries, lists, listItems, habits, perDay, streak, today }),
     });
   }

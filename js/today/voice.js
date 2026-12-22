@@ -2,6 +2,8 @@
 // Passa o que se diz para linhas que a escrita rápida já entende.
 // spokenToText é puro; startListening usa o reconhecimento de voz do browser.
 
+import { speechLang } from "../i18n.js";
+
 const HOURS = { uma: 1, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12 };
 const NUMBERS = { ...HOURS, um: 1, dois: 2, quinze: 15, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, cem: 100 };
 const plain = w => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -15,9 +17,21 @@ function withPeriod(h, period) {
 }
 
 // "dentista terça às quatro e meia da tarde e depois comprar leite" -> duas linhas.
-export function spokenToText(spoken) {
+// Inglês e espanhol: o reconhecimento já escreve os números; só separa as ideias.
+function otherLang(s, lang) {
+  const joins = lang === "en" ? "and then|then|new line|next line" : "y luego|y despu[eé]s|luego|nueva l[ií]nea";
+  return s.replace(/\b([ap])\.\s?m\.?/gi, "$1m")
+    .split(new RegExp(`\\s*(?:[;\\n]|\\.(?=\\s|$)|,?\\s+(?:${joins})(?=\\s|$))\\s*`, "iu"))
+    .map(x => x.replace(/^[\s,]+|[\s,]+$/g, ""))
+    .filter(Boolean)
+    .map(x => x.charAt(0).toUpperCase() + x.slice(1))
+    .join("\n");
+}
+
+export function spokenToText(spoken, lang = "pt") {
   let s = String(spoken ?? "").replace(/\s+/g, " ").trim();
   if (!s) return "";
+  if (lang !== "pt") return otherLang(s, lang);
   s = s.replace(/\bao meio[- ]dia\b/gi, "às 12h").replace(/(^|\s)(?:à|a) meia[- ]noite(?!\p{L})/giu, "$1às 00h00");
   // Horas com contexto: "às 16 horas", "às 9 e 30 da noite", "pelas três e meia"
   s = s.replace(
@@ -51,7 +65,7 @@ export const canListen = () => typeof Recognition() === "function";
 // Uma frase de cada vez. Devolve a função que para de ouvir.
 export function startListening({ onPartial, onDone, onError }) {
   const r = new (Recognition())();
-  r.lang = "pt-PT";
+  r.lang = speechLang;
   r.interimResults = true;
   r.continuous = false;
   r.maxAlternatives = 1;

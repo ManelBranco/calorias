@@ -12,6 +12,11 @@ import { openRefuelModal, openExpenseModal } from "../car/carModals.js";
 import { openEntryModal, isTopmostDialog, anyDialogOpen, trapFocus } from "./entryModal.js";
 import { showToast, toLocalDateString, todayLocal } from "../utils.js";
 import { FRESH_MS, getLastTimetableResult, onTimetableResult } from "./timetable.js";
+import { locale, lang, t } from "../i18n.js";
+
+// O calendário só traz o português; o inglês vem de série e o espanhol vai aqui.
+const ES = { code: "es", week: { dow: 1, doy: 4 }, buttonText: { prev: "Ant", next: "Sig", today: "Hoy", year: "Año", month: "Mes", week: "Semana", day: "Día", list: "Agenda" }, weekText: "Sm", allDayText: "Todo el día", moreLinkText: "más", noEventsText: "No hay eventos" };
+const CAL_LOCALE = { pt: "pt", en: "en-gb", es: ES }[lang];
 
 const $ = selector => document.querySelector(selector);
 const SMALL_SCREEN = window.matchMedia("(max-width: 599px)");
@@ -145,7 +150,7 @@ function handleMove(info) {
 // ---------- Painel só de leitura da aula ----------
 
 function formatWhen(start, end) {
-  const date = start.toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long" });
+  const date = start.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
   return `${date}, ${toHHMM(start)}–${toHHMM(end)}`;
 }
 
@@ -216,11 +221,11 @@ function createCalendar() {
   const { Calendar } = window.FullCalendar;
   lastSmall = SMALL_SCREEN.matches;
   calendar = new Calendar($("#agendaCalendar"), {
-    locale: "pt",
+    locale: CAL_LOCALE,
     firstDay: 1,
     initialView: weekViewName(),
     views: {
-      timeGridThreeDay: { type: "timeGrid", duration: { days: 3 }, buttonText: "Semana" },
+      timeGridThreeDay: { type: "timeGrid", duration: { days: 3 }, buttonText: t("Semana") },
     },
     headerToolbar: headerToolbar(),
     nowIndicator: true,

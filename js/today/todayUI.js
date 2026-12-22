@@ -25,11 +25,14 @@ import { dayPlan, progress, nextUp, activityByDay, yearRows } from "./todayModel
 import { init as initGoals, renderFlame, renderHabits } from "./goalsUI.js";
 import { init as initWeek, renderTeaser } from "./weekUI.js";
 import { canListen, startListening, spokenToText } from "./voice.js";
+import { locale, lang, t, dayNames, monthNames, capitalize } from "../i18n.js";
 
 const $ = selector => document.querySelector(selector);
 const REFRESH_MS = 60 * 1000;
-const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
-const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const WEEKDAYS = lang === "pt" ? ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"] : dayNames().map(capitalize);
+const MONTHS = lang === "pt" ? ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"] : monthNames();
+// "22 de dezembro" / "22 December" / "22 de diciembre"
+const dayMonth = (day, m) => (lang === "en" ? `${day} ${MONTHS[m]}` : `${day} de ${MONTHS[m]}`);
 const CATEGORY_LABELS = new Map([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].map(c => [c.id, c.label]));
 const LIST_NAMES = { compras: "Compras", nao_esquecer: "Não esquecer" };
 const CAR_LABELS = { inspecao: "Inspeção", iuc: "IUC", seguro: "Seguro", oleo: "Óleo" };
@@ -43,9 +46,9 @@ const openView = view => $(`.bottom-nav [data-view="${view}"]`).click();
 
 function relativeDay(date) {
   const today = todayLocal();
-  if (date === today) return "hoje";
-  if (date === addDays(today, 1)) return "amanhã";
-  if (date === addDays(today, -1)) return "ontem";
+  if (date === today) return t("hoje");
+  if (date === addDays(today, 1)) return t("amanhã");
+  if (date === addDays(today, -1)) return t("ontem");
   const d = parseLocalDate(date);
   const label = `${WEEKDAYS[d.getDay()].slice(0, 3).toLowerCase()}, ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
   return date.slice(0, 4) === today.slice(0, 4) ? label : `${label} ${d.getFullYear()}`;
@@ -69,8 +72,8 @@ function renderHero(now, plan) {
   const up = nextUp(plan, now);
   $("#todayWeekday").textContent = WEEKDAYS[now.getDay()];
   $("#todayDay").textContent = String(now.getDate());
-  $("#todayMonth").textContent = `de ${MONTHS[now.getMonth()]}`;
-  $("#todayDate").setAttribute("aria-label", `${WEEKDAYS[now.getDay()]}, ${now.getDate()} de ${MONTHS[now.getMonth()]}`);
+  $("#todayMonth").textContent = lang === "en" ? MONTHS[now.getMonth()] : `de ${MONTHS[now.getMonth()]}`;
+  $("#todayDate").setAttribute("aria-label", `${WEEKDAYS[now.getDay()]}, ${dayMonth(now.getDate(), now.getMonth())}`);
 
   let lead = "Dia livre";
   let text = "Escreve em baixo o que queres fazer";
@@ -86,10 +89,10 @@ function renderHero(now, plan) {
 
   const plumb = $("#todayPlumb");
   plumb.hidden = total === 0;
-  plumb.setAttribute("aria-label", `${done} de ${total} feitas hoje`);
+  plumb.setAttribute("aria-label", t("{0} de {1} feitas hoje", done, total));
   plumb.style.setProperty("--share", String(share));
   plumb.classList.toggle("is-done", total > 0 && done === total);
-  $("#todayCount").textContent = `${done} de ${total}`;
+  $("#todayCount").textContent = t("{0} de {1}", done, total);
   // Uma marca por cada coisa do dia (até 12, para não virar ruído).
   const marks = total > 1 && total <= 12 ? total - 1 : 0;
   paint($("#todayMarks"), "marks", [marks, total], () => Array.from({ length: marks }, (_, i) => {
@@ -112,7 +115,7 @@ function planRow(item) {
     b.type = "button";
     b.dataset.key = item.key;
     b.setAttribute("aria-pressed", String(item.done));
-    b.setAttribute("aria-label", `${item.title}: feito`);
+    b.setAttribute("aria-label", t("{0}: feito", item.title));
     b.append(icon("check"));
     b.addEventListener("click", () => (item.source === "entry" ? toggleEntryDone(item.id) : toggleListItem(item.id)));
     li.append(b);
@@ -217,7 +220,7 @@ function renderTiles(now, today) {
 
 // ---------- Água ----------
 
-const litersFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 });
+const litersFormatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
 function renderWater(today) {
   const n = glassesOn(state.water, today);
@@ -228,8 +231,8 @@ function renderWater(today) {
   $("#waterGoalText").textContent = waterGoal === 1 ? "1 copo" : `${waterGoal} copos`;
   $("#waterCount").textContent = String(n);
   $("#waterNote").textContent = left > 0
-    ? `${drunk}, ${left === 1 ? "falta 1 copo" : `faltam ${left} copos`}`
-    : `${drunk}, já chega por hoje`;
+    ? (left === 1 ? t("{0}, falta 1 copo", drunk) : t("{0}, faltam {1} copos", drunk, left))
+    : t("{0}, já chega por hoje", drunk);
   $("#waterGlass").style.setProperty("--level", String(Math.min(1, n / waterGoal)));
   $("#waterLess").disabled = n === 0;
   $("#waterMore").disabled = n >= MAX_GLASSES;
@@ -260,7 +263,7 @@ function changeWater(delta) {
 function describeDay(date) {
   const kinds = [...(days.get(date) ?? [])];
   const d = parseLocalDate(date);
-  return `${d.getDate()} de ${MONTHS[d.getMonth()]}: ${kinds.length ? kinds.join(", ") : "sem registos"}`;
+  return `${dayMonth(d.getDate(), d.getMonth())}: ${kinds.length ? kinds.map(k => t(k)).join(", ") : t("sem registos")}`;
 }
 
 function renderYear(today) {
@@ -270,7 +273,7 @@ function renderYear(today) {
   }, today);
   const year = today.slice(0, 4);
   const logged = [...days.keys()].filter(d => d.startsWith(year)).length;
-  const total = `${logged} ${logged === 1 ? "dia" : "dias"} com registos em ${year}`;
+  const total = logged === 1 ? t("1 dia com registos em {0}", year) : t("{0} dias com registos em {1}", logged, year);
 
   const rows = yearRows(days, today);
   const grid = $("#todayYear");
@@ -309,15 +312,15 @@ function bindYear() {
 
 function describe(p) {
   if (p.kind === "entry") {
-    return { icon: "calendar", text: p.title, where: `Agenda, ${relativeDay(p.date)}${p.startTime ? ` às ${p.startTime}` : ""}` };
+    return { icon: "calendar", text: p.title, where: p.startTime ? t("Agenda, {0} às {1}", relativeDay(p.date), p.startTime) : t("Agenda, {0}", relativeDay(p.date)) };
   }
   if (p.kind === "list") {
-    const due = p.dueDate ? `, ${relativeDay(p.dueDate)}${p.dueTime ? ` às ${p.dueTime}` : ""}` : "";
-    return { icon: p.slug === "compras" ? "shopping-cart" : "check", text: p.text, where: `Lista ${LIST_NAMES[p.slug]}${due}` };
+    const due = p.dueDate ? (p.dueTime ? t(", {0} às {1}", relativeDay(p.dueDate), p.dueTime) : `, ${relativeDay(p.dueDate)}`) : "";
+    return { icon: p.slug === "compras" ? "shopping-cart" : "check", text: p.text, where: t("Lista {0}{1}", t(LIST_NAMES[p.slug]), due) };
   }
   const label = CATEGORY_LABELS.get(p.category) ?? "Outros";
   const day = p.date === todayLocal() ? "" : `, ${relativeDay(p.date)}`;
-  return { icon: "wallet", text: p.note ?? label, where: `${p.kind === "income" ? "Receita" : "Despesa"} de ${eur(p.amount)} em ${label}${day}` };
+  return { icon: "wallet", text: p.note ?? label, where: t(p.kind === "income" ? "Receita de {0} em {1}{2}" : "Despesa de {0} em {1}{2}", eur(p.amount), t(label), day) };
 }
 
 // Mostra para onde vai cada linha antes de guardar.
@@ -325,7 +328,7 @@ function renderPreview() {
   const input = $("#captureInput");
   input.style.height = "auto";
   if (input.scrollHeight) input.style.height = `${input.scrollHeight + 2}px`;
-  const parsed = parseCapture(input.value);
+  const parsed = parseCapture(input.value, new Date(), lang);
   // Vazio: os exemplos ocupam a linha toda; com texto, aparece o botão.
   $("#captureButton").hidden = parsed.length === 0;
   $("#captureExamples").hidden = parsed.length > 0;
@@ -363,7 +366,7 @@ function save(p) {
 
 function submitCapture() {
   const input = $("#captureInput");
-  const parsed = parseCapture(input.value);
+  const parsed = parseCapture(input.value, new Date(), lang);
   if (!parsed.length) return;
   const original = input.value;
   const undo = [];
@@ -412,7 +415,7 @@ function listen() {
       onPartial: text => { $("#captureHeard").textContent = text; },
       onDone: text => {
         setListening(null);
-        const lines = spokenToText(text);
+        const lines = spokenToText(text, lang);
         if (!lines) return;
         input.value = input.value.trim() ? `${input.value.trimEnd()}\n${lines}` : lines;
         renderPreview();

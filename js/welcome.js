@@ -5,6 +5,7 @@ import { state, setProfileField, setWelcomed, ACTIVITY_LEVELS, GOALS } from "./s
 import { calculateProfile } from "./tdee.js";
 import { numberFormatter } from "./utils.js";
 import { el } from "./money/moneyFormat.js";
+import { t } from "./i18n.js";
 
 const $ = selector => document.querySelector(selector);
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -81,7 +82,7 @@ function picker(key) {
     return b;
   };
   const row = el("div", "welcome-picker-row");
-  row.append(button("minus", `Menos ${p.unit}`, -p.step), value, button("plus", `Mais ${p.unit}`, p.step));
+  row.append(button("minus", t("Menos {0}", t(p.unit)), -p.step), value, button("plus", t("Mais {0}", t(p.unit)), p.step));
   wrap.append(row, range);
   show();
   return wrap;
@@ -181,7 +182,7 @@ function showTour() {
   const target = document.querySelector(t.target);
   target.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
   $("#tourText").textContent = t.text;
-  $("#tourCount").textContent = `${tourStep + 1} de ${TOUR.length}`;
+  $("#tourCount").textContent = t("{0} de {1}", tourStep + 1, TOUR.length);
   $("#tourNext").textContent = tourStep === TOUR.length - 1 ? "Começar" : "Seguinte";
   $("#tour").hidden = false;
   setTimeout(placeTour, reducedMotion() ? 0 : 380);

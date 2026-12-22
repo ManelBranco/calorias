@@ -5,6 +5,7 @@ import { updateMacroDonut } from "./charts.js";
 import { numberFormatter, currencyFormatter, formatCalories, formatGrams, showToast, todayLocal, parseLocalDate, addDays } from "./utils.js";
 import { openModal } from "./modalUI.js";
 import { icon } from "./icons.js";
+import { locale } from "./i18n.js";
 
 function buildFoodItemNode(item) {
   const wrapper = document.createElement("div");
@@ -116,7 +117,7 @@ function updateDateDisplay() {
   if (diffDays === 0) title = "Hoje";
   else if (diffDays === -1) title = "Ontem";
   else if (diffDays === 1) title = "Amanhã";
-  else title = new Intl.DateTimeFormat("pt-PT", { day: "2-digit", month: "short", year: "numeric" }).format(currentDate);
+  else title = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "numeric" }).format(currentDate);
 
   const titleEl = document.querySelector("#diaryTitle");
   titleEl.textContent = title;

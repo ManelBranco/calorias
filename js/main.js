@@ -1,3 +1,6 @@
+// A língua vem primeiro: as outras partes já arrancam com o texto certo.
+import { needsLangChoice, startTranslating } from "./i18n.js";
+import { askLang, init as initLang } from "./langUI.js";
 import { isDemo, loadState, state, onChange, setTheme, setUserId, getUserId, mergeRemoteState, resetLocalData, setCurrentDate, persistNow } from "./state.js";
 import { init as initModalUI } from "./modalUI.js";
 import { setIcon } from "./icons.js";
@@ -195,6 +198,8 @@ function retryConnectIfNeeded() {
 }
 
 function startApp() {
+  startTranslating();
+  initLang();
   bindShell();
   renderTheme();
   onChange(renderTheme);
@@ -246,7 +251,7 @@ function startApp() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
+async function boot() {
   initPwa();
   loadState();
   // Só no modo sem conta (dados nunca sincronizados): as listas por omissão
@@ -261,6 +266,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     hideAuthScreen();
     return;
   }
+
+  // Instalação nova: primeiro a língua, depois a conta, o perfil e a visita.
+  if (needsLangChoice) await askLang();
 
   let session = null;
   try {
@@ -283,4 +291,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   } else {
     showAuthScreen();
   }
-});
+}
+
+// Noutra língua o dicionário carrega antes (await em i18n.js) e o DOMContentLoaded já pode ter passado.
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+else boot();

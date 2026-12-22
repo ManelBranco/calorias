@@ -1,6 +1,8 @@
-export const currencyFormatter = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", minimumFractionDigits: 2, useGrouping: "always" });
-export const numberFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 0, useGrouping: "always" });
-export const decimalFormatter = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 1, useGrouping: "always" });
+import { locale } from "./i18n.js";
+
+export const currencyFormatter = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", minimumFractionDigits: 2, useGrouping: "always" });
+export const numberFormatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 0, useGrouping: "always" });
+export const decimalFormatter = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: "always" });
 
 let toastTimeout;
 let toastAction = null;
