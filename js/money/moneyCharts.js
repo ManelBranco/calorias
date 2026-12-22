@@ -214,7 +214,7 @@ function categoryChart(data, p) {
         tooltip: {
           ...opts.plugins.tooltip,
           callbacks: {
-            title: items => rows[items[0].dataIndex].label,
+            title: items => t(rows[items[0].dataIndex].label),
             label: item => {
               const r = rows[item.dataIndex];
               return r.limit === null ? t("Gasto: {0}", eur(r.amount)) : t("Gasto: {0} de {1}", eur(r.amount), eur(r.limit));
@@ -285,7 +285,7 @@ function paceChart(data, p) {
         legend: { display: series.length > 1, position: "bottom", labels: { color: p.muted, boxWidth: 18, boxHeight: 2, font: { size: 12 } } },
         tooltip: {
           ...opts.plugins.tooltip,
-          callbacks: { title: items => `Dia ${items[0].label}`, label: item => `${item.dataset.label}: ${eur(item.parsed.y)}` },
+          callbacks: { title: items => t("Dia {0}", items[0].label), label: item => `${item.dataset.label}: ${eur(item.parsed.y)}` },
         },
       },
       scales: {

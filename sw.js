@@ -1,6 +1,6 @@
 // Service worker do Prumo: shell offline, rede primeiro para ficheiros da app.
 // Nunca toca em pedidos que não sejam GET nem no Supabase / Open Food Facts.
-const CACHE = "calorias-shell-v8";
+const CACHE = "calorias-shell-v9";
 const NETWORK_TIMEOUT_MS = 4000;
 const CDN_PREFIXES = ["https://cdn.jsdelivr.net/", "https://esm.sh/", "https://unpkg.com/"];
 

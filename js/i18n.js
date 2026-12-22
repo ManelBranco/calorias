@@ -161,6 +161,16 @@ export function startTranslating(root = document.documentElement) {
   document.documentElement.lang = locale;
   document.title = translateText(document.title);
   translateNode(document.body);
+  // Gráficos: os nomes das barras e das séries são desenhados no canvas, fora do DOM.
+  const tr = v => (typeof v === "string" ? translateText(v) : v);
+  window.Chart?.register({
+    id: "prumoLang",
+    beforeUpdate(chart) {
+      const d = chart.data;
+      if (Array.isArray(d.labels)) d.labels = d.labels.map(tr);
+      d.datasets?.forEach(s => { s.label = tr(s.label); });
+    },
+  });
   const observer = new MutationObserver(records => {
     for (const r of records) {
       if (r.type === "characterData") translateNode(r.target);
