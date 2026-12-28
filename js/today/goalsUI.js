@@ -6,7 +6,7 @@ import { updateSettings } from "../agenda/agendaState.js";
 import { createDialog } from "../car/dialogs.js";
 import { icon } from "../icons.js";
 import { el } from "../money/moneyFormat.js";
-import { todayLocal, parseLocalDate, addDays, numberFormatter, showToast } from "../utils.js";
+import { todayLocal, toLocalDateString, parseLocalDate, addDays, numberFormatter, showToast } from "../utils.js";
 import { streakInfo, lastDays, isHabitOn, RESTORES_PER_MONTH, EVERY_DAY } from "./streakModel.js";
 import {
   saveHabit, removeHabit, restoreHabit, toggleHabit, setRest, recoverStreak, todaysGoals, evaluateToday,
@@ -49,6 +49,7 @@ function flameNote(info, goals) {
   if (info.completeToday) return "Tudo feito por hoje";
   if (info.restToday) return "Dia de descanso, a chama fica acesa";
   const open = goals.filter(g => g.done < g.total);
+  if (!open.length) return "Tudo feito por hoje";
   const only = open.length === 1 && open[0].total - open[0].done === 1;
   return t(only || open[0]?.kind === "food" ? "Falta {0}" : "Faltam {0}", joinList(open.map(g => MISSING[g.kind](g.total - g.done))));
 }
@@ -120,12 +121,24 @@ function daysLabel(days) {
   return [1, 2, 3, 4, 5, 6, 0].filter(d => days & (1 << d)).map(d => DAY_NAMES[d].slice(0, 3)).join(", ");
 }
 
+const shortDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
+const dateLabel = date => shortDate.format(parseLocalDate(date));
+
+function rangeLabel({ startDate, endDate }) {
+  if (startDate && endDate) return t("De {0} a {1}", dateLabel(startDate), dateLabel(endDate));
+  if (startDate) return t("Desde {0}", dateLabel(startDate));
+  return endDate ? t("Até {0}", dateLabel(endDate)) : "";
+}
+
 function habitRow({ habit, on, done }, today) {
   const li = el("li", `plan-row habit-row${done ? " is-done" : ""}${on ? "" : " is-off"}`);
   const name = el("button", "plan-text habit-name", habit.name);
   name.type = "button";
   name.dataset.key = `edit-${habit.id}`;
-  name.append(el("small", "", daysLabel(habit.days)), el("span", "sr-only", "Editar"));
+  name.append(el("small", "", daysLabel(habit.days)));
+  const range = rangeLabel(habit);
+  if (range) name.append(el("small", "", range));
+  name.append(el("span", "sr-only", "Editar"));
   name.addEventListener("click", () => openHabit(habit));
   li.append(name);
   if (on) {
@@ -159,6 +172,8 @@ function openHabit(habit = null, name = "") {
   $("#habitName").value = habit?.name ?? name;
   const days = habit?.days ?? EVERY_DAY;
   document.querySelectorAll("#habitDays button").forEach(b => b.setAttribute("aria-pressed", String((days & (1 << Number(b.dataset.day))) !== 0)));
+  $("#habitStart").value = habit?.startDate ?? "";
+  $("#habitEnd").value = habit?.endDate ?? "";
   $("#habitError").textContent = "";
   $("#habitDelete").hidden = !habit;
   habitDialog.open($("#habitName"));
@@ -170,8 +185,14 @@ function submitHabit(event) {
   const days = [...document.querySelectorAll('#habitDays [aria-pressed="true"]')].reduce((m, b) => m | (1 << Number(b.dataset.day)), 0);
   if (!name.trim()) { $("#habitError").textContent = "Dá um nome ao hábito."; return $("#habitName").focus(); }
   if (!days) { $("#habitError").textContent = "Escolhe pelo menos um dia."; return undefined; }
+  const startDate = $("#habitStart").value || null;
+  const endDate = $("#habitEnd").value || null;
+  if (startDate && endDate && endDate < startDate) {
+    $("#habitError").textContent = "A data de fim tem de ser depois da data de início.";
+    return $("#habitEnd").focus();
+  }
   try {
-    saveHabit({ id: editing?.id, name, days });
+    saveHabit({ id: editing?.id, name, days, startDate, endDate });
   } catch {
     $("#habitError").textContent = "Já tens 20 hábitos. Apaga um para juntares outro.";
     return undefined;
@@ -247,6 +268,11 @@ export function init() {
   });
   $("#habitForm").addEventListener("submit", submitHabit);
   $("#habitDelete").addEventListener("click", deleteHabit);
+  $("#habitThisMonth").addEventListener("click", () => {
+    const today = parseLocalDate(todayLocal());
+    $("#habitStart").value = toLocalDateString(new Date(today.getFullYear(), today.getMonth(), 1));
+    $("#habitEnd").value = toLocalDateString(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+  });
   $("#habitDays").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (b) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));

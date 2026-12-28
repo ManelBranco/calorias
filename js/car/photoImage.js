@@ -7,7 +7,7 @@ function canvasToBlob(canvas, quality) {
   });
 }
 
-export async function resizePhoto(file) {
+export async function resizePhoto(file, maxSide = MAX_SIDE) {
   if (!file || !String(file.type || "").startsWith("image/")) {
     throw new Error("Escolhe uma imagem (JPG, PNG ou HEIC).");
   }
@@ -18,7 +18,7 @@ export async function resizePhoto(file) {
     throw new Error("Escolhe uma imagem (JPG, PNG ou HEIC).");
   }
   try {
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const w = Math.max(1, Math.round(bitmap.width * scale));
     const h = Math.max(1, Math.round(bitmap.height * scale));
     const canvas = document.createElement("canvas");

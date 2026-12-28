@@ -15,6 +15,7 @@ import { ensureDefaultLists, flushPendingSettings, setHasTimetable } from "./age
 import { init as initSettingsUI } from "./agenda/settingsUI.js";
 import { init as initCalendarUI, showCalendar, renderTimetableNote } from "./agenda/calendarUI.js";
 import { init as initEntryModal } from "./agenda/entryModal.js";
+import { init as initImportModal } from "./agenda/importModal.js";
 import { init as initListsUI } from "./agenda/listsUI.js";
 import { init as initSleepCard, setVisible as setSleepCardVisible } from "./agenda/sleepCard.js";
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
@@ -212,6 +213,7 @@ function startApp() {
   initEntryModal();
   initListsUI();
   initCalendarUI();
+  initImportModal();
   initSleepCard();
   initCarUI();
   initMoneyUI();

@@ -2637,3 +2637,31 @@ body.welcome-open { overflow: hidden; }
 #langChoices .welcome-choice { justify-content: flex-start; }
 .lang-chip { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .lang-chip:hover { color: var(--text); }
+
+/* --- Foto do prato e importar datas --- */
+.meal-photo { display: grid; gap: 12px; margin-bottom: 20px; }
+.meal-photo[hidden], .meal-photo [hidden], .entry-form > label[hidden] { display: none; }
+#mealPhotoButton, #mealPhotoQuickButton { gap: 8px; }
+#mealPhotoImg { width: 100%; max-height: 240px; border-radius: 16px; object-fit: cover; }
+.meal-photo[aria-busy="true"] #mealPhotoImg { opacity: 0.6; }
+#mealPhotoStatus, #importStatus, .import-hint { margin: 0; color: var(--muted); font-size: 0.92rem; }
+#mealPhotoStatus:empty, #importStatus:empty, .check-list:empty { display: none; }
+.check-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.check-list li + li { border-top: 1px solid var(--border); }
+.check-list label { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 0 12px; min-height: 48px; padding: 8px 0; font-weight: 500; cursor: pointer; }
+.check-list input { grid-row: 1 / span 2; width: 22px; height: 22px; min-height: 22px; margin: 0; accent-color: var(--primary); }
+.check-list label > span { overflow-wrap: anywhere; }
+.check-list label > small { grid-column: 2; color: var(--muted); font-weight: 400; }
+.check-list input:not(:checked) ~ span { color: var(--muted); }
+#importList { max-height: 45vh; overflow-y: auto; }
+.has-meal .search-panel, .has-meal .scanner-panel, .has-meal .barcode-lookup, .has-meal .history-panel { display: none; }
+.agenda-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.pick-field .form-grid > label { min-width: 0; }
+.pick-field legend .entry-optional { display: inline; }
+@media (max-width: 540px) {
+  .agenda-heading { gap: 8px; }
+  .agenda-actions { gap: 6px; }
+  .agenda-actions button { padding: 0 11px; font-size: 0.95rem; white-space: nowrap; }
+  .entry-form .pick-field .entry-times { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+.habit-name small + small { margin-top: 0; }

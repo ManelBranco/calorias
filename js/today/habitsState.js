@@ -22,11 +22,11 @@ function withUser(fn) {
 
 // ---------- Hábitos ----------
 
-export function saveHabit({ id, name, days }) {
+export function saveHabit({ id, name, days, startDate = null, endDate = null }) {
   const current = state.habits.find(h => h.id === id);
   if (!current && state.habits.length >= MAX_HABITS) throw new Error("Demasiados hábitos");
   const position = current?.position ?? state.habits.reduce((max, h) => Math.max(max, h.position), -1) + 1;
-  const habit = normalizeHabit({ id: current?.id ?? createId(), name, days, position });
+  const habit = normalizeHabit({ id: current?.id ?? createId(), name, days, position, startDate, endDate });
   if (!habit) throw new Error("Hábito inválido");
   mutate(s => ({ ...s, habits: [...s.habits.filter(h => h.id !== habit.id), habit] }));
   withUser(userId => syncHabitUpsert(habit, userId));

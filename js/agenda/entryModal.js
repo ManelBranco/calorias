@@ -2,11 +2,12 @@
 // Formulário de tarefa/evento da Agenda (criar, editar, marcar feita, apagar).
 
 import { state } from "../state.js";
-import { addEntry, updateEntry, removeEntry, restoreEntries } from "./agendaState.js";
-import { showToast, todayLocal } from "../utils.js";
+import { addEntry, addEntries, updateEntry, removeEntry, removeEntries, restoreEntries } from "./agendaState.js";
+import { showToast, todayLocal, addDays } from "../utils.js";
 
 const $ = selector => document.querySelector(selector);
 const TITLE_MAX = 200;
+const MAX_REPEAT = 92; // dias seguidos criados de uma vez
 
 let editingId = null;
 let currentKind = "task";
@@ -93,7 +94,17 @@ function readForm() {
     setError("A hora de fim tem de ser depois da hora de início.", endInput);
     return null;
   }
+  const until = editingId ? "" : $("#entryUntilInput").value;
+  if (until && until < date) {
+    setError("A data de fim tem de ser depois da data de início.", $("#entryUntilInput"));
+    return null;
+  }
+  if (until && until > addDays(date, MAX_REPEAT - 1)) {
+    setError(`No máximo ${MAX_REPEAT} dias seguidos.`, $("#entryUntilInput"));
+    return null;
+  }
   return {
+    until: until || null,
     kind: currentKind,
     title,
     date,
@@ -106,16 +117,29 @@ function readForm() {
 
 function handleSubmit(event) {
   event.preventDefault();
-  const data = readForm();
-  if (!data) return;
+  const form = readForm();
+  if (!form) return;
+  const { until, ...data } = form;
+  let created = [];
   try {
     if (editingId) updateEntry(editingId, data);
-    else addEntry(data);
+    else if (until && until > data.date) {
+      const copies = [];
+      for (let date = data.date; date <= until; date = addDays(date, 1)) copies.push({ ...data, date, done: data.done && date === data.date });
+      created = addEntries(copies);
+    } else addEntry(data);
   } catch {
     setError("Não foi possível guardar. Confirma os dados.");
     return;
   }
   closeEntryModal();
+  if (created.length) {
+    showToast(`Guardado em ${created.length} dias.`, {
+      actionLabel: "Anular",
+      onAction: () => removeEntries(created.map(e => e.id)),
+    });
+    return;
+  }
   showToast(data.kind === "event" ? "Evento guardado." : "Tarefa guardada.");
 }
 
@@ -128,6 +152,20 @@ function handleDelete() {
     actionLabel: "Anular",
     onAction: () => restoreEntries([removed]),
   });
+}
+
+// Cópias iguais nos dias seguintes (criadas com um intervalo de datas).
+function laterCopies(entry) {
+  return state.agenda.entries.filter(e => e.date > entry.date && e.kind === entry.kind && e.title === entry.title
+    && e.startTime === entry.startTime && e.endTime === entry.endTime);
+}
+
+function handleDeleteSeries() {
+  const entry = state.agenda.entries.find(e => e.id === editingId);
+  if (!entry) return;
+  const removed = removeEntries([entry, ...laterCopies(entry)].map(e => e.id));
+  closeEntryModal();
+  showToast(`Apagado em ${removed.length} dias.`, { actionLabel: "Anular", onAction: () => restoreEntries(removed) });
 }
 
 function handleKeydown(event) {
@@ -158,6 +196,8 @@ export function openEntryModal({ entry, date, startTime, kind } = {}) {
   $("#entryNotesInput").value = current?.notes ?? "";
   $("#entryDoneInput").checked = !!current?.done;
   $("#deleteEntryButton").hidden = !current;
+  $("#entryUntilRow").hidden = !!current;
+  $("#deleteSeriesButton").hidden = !current || laterCopies(current).length === 0;
 
   const modal = $("#entryModal");
   modal.classList.add("open");
@@ -179,6 +219,7 @@ export function init() {
   $("#entryForm").addEventListener("submit", handleSubmit);
   $("#closeEntryModalButton").addEventListener("click", closeEntryModal);
   $("#deleteEntryButton").addEventListener("click", handleDelete);
+  $("#deleteSeriesButton").addEventListener("click", handleDeleteSeries);
   $("#entryModal").addEventListener("click", event => {
     if (event.target.id === "entryModal") closeEntryModal();
   });

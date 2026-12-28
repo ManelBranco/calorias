@@ -413,6 +413,7 @@
                 <button class="icon-button" id="nextDayBtn" type="button" aria-label="Dia seguinte"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg></button>
               </div>
 
+              <button class="primary-button" id="mealPhotoQuickButton" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-camera"></use></svg>Fotografar o prato</button>
               <button class="secondary-button" id="clearDiaryButton" type="button">
                 Limpar diário deste dia
               </button>
@@ -476,7 +477,10 @@
               <p class="eyebrow">Agenda</p>
               <h2 id="agendaTitle">Calendário</h2>
             </div>
-            <button class="primary-button" id="addEntryButton" type="button">+ Nova</button>
+            <div class="agenda-actions">
+              <button class="secondary-button" id="importExcelButton" type="button">Importar Excel</button>
+              <button class="primary-button" id="addEntryButton" type="button">+ Nova</button>
+            </div>
           </div>
           <p class="timetable-note" id="timetableNote" hidden></p>
           <div class="calendar-layers" id="calendarLayers" role="group" aria-label="Mostrar no calendário">
@@ -756,6 +760,14 @@
           <button class="icon-button" id="closeModalButton" type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
         </div>
 
+        <div class="meal-photo" id="mealPhoto">
+          <button class="primary-button full-width" id="mealPhotoButton" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-camera"></use></svg>Fotografar o prato</button>
+          <input id="mealPhotoInput" type="file" accept="image/*" aria-label="Foto do prato" hidden />
+          <img id="mealPhotoImg" alt="Foto do prato" hidden />
+          <p id="mealPhotoStatus" role="status"></p>
+          <ul class="check-list" id="mealPhotoList"></ul>
+        </div>
+
         <div class="search-panel">
             <label>
                 Pesquisar Alimento (Por Nome)
@@ -838,6 +850,9 @@
           <label>Data
             <input id="entryDateInput" type="date" />
           </label>
+          <label id="entryUntilRow"><span>Repetir todos os dias até <span class="entry-optional">(opcional)</span></span>
+            <input id="entryUntilInput" type="date" />
+          </label>
           <div class="form-grid entry-times">
             <label><span>Início <span class="entry-optional" id="entryStartHint">(opcional)</span></span>
               <input id="entryStartInput" type="time" />
@@ -855,6 +870,7 @@
           <p id="entryError" class="entry-error" role="alert"></p>
           <div class="entry-actions">
             <button class="text-button entry-delete" id="deleteEntryButton" type="button" hidden>Apagar</button>
+            <button class="text-button entry-delete" id="deleteSeriesButton" type="button" hidden>Apagar esta e as seguintes</button>
             <button class="primary-button" id="saveEntryButton" type="submit">Guardar</button>
           </div>
         </form>
@@ -1168,6 +1184,28 @@
       </section>
     </div>
 
+    <div class="modal-backdrop" id="importModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Agenda</p>
+            <h2 id="importModalTitle">Importar datas do Excel</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <div class="entry-form">
+          <p class="import-hint">Frequências, exames, entregas: escolhe o ficheiro e confirma o que entra na agenda. O ficheiro não sai do teu aparelho.</p>
+          <button class="secondary-button full-width" id="importPick" type="button">Escolher ficheiro</button>
+          <input id="importFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Ficheiro Excel" hidden />
+          <p id="importStatus" role="status"></p>
+          <label id="importYearField" hidden>O teu ano <select id="importYear"></select></label>
+          <div class="pick-row" id="importEpochs" role="group" aria-label="O que entra na agenda" hidden></div>
+          <ul class="check-list" id="importList"></ul>
+          <button class="primary-button full-width" id="importSave" type="button" hidden>Juntar</button>
+        </div>
+      </section>
+    </div>
+
     <div class="modal-backdrop" id="habitModal" aria-hidden="true">
       <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle">
         <div class="modal-header">
@@ -1192,6 +1230,18 @@
               <button type="button" data-day="6" aria-pressed="true" aria-label="Sábado">S</button>
               <button type="button" data-day="0" aria-pressed="true" aria-label="Domingo">D</button>
             </div>
+          </fieldset>
+          <fieldset class="pick-field">
+            <legend>Entre que datas <span class="entry-optional">(opcional)</span></legend>
+            <div class="form-grid entry-times">
+              <label>De
+                <input id="habitStart" type="date" />
+              </label>
+              <label>Até
+                <input id="habitEnd" type="date" />
+              </label>
+            </div>
+            <button class="text-button" id="habitThisMonth" type="button">Este mês inteiro</button>
           </fieldset>
           <p id="habitError" class="entry-error" role="alert"></p>
           <div class="entry-actions">

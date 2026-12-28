@@ -3,7 +3,7 @@ import { calculateProfile } from "./tdee.js";
 import { calculateMacroTargets, MACRO_COLORS } from "./macro.js";
 import { updateMacroDonut } from "./charts.js";
 import { numberFormatter, currencyFormatter, formatCalories, formatGrams, showToast, todayLocal, parseLocalDate, addDays } from "./utils.js";
-import { openModal } from "./modalUI.js";
+import { openModal, openMealPhoto } from "./modalUI.js";
 import { icon } from "./icons.js";
 import { locale } from "./i18n.js";
 
@@ -177,6 +177,7 @@ function bindEvents() {
     showToast(`${removed.length} alimento(s) removido(s).`, { actionLabel: "Anular", onAction: () => restoreItems(removed) });
   });
 
+  document.querySelector("#mealPhotoQuickButton").addEventListener("click", openMealPhoto);
   document.querySelector("#quickAddButton").addEventListener("click", () => openModal("snacks"));
 
   document.addEventListener("click", e => {

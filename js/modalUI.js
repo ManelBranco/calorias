@@ -3,6 +3,7 @@ import { searchFoodCombined, fetchProductByEan, handleApiError, nutrimentsPer100
 import * as scanner from "./scanner.js";
 import { parseDecimal, decimalToInput, showToast } from "./utils.js";
 import { icon } from "./icons.js";
+import { init as initMealPhoto, resetMealPhoto, pickMealPhoto } from "./food/mealPhoto.js";
 
 const $ = selector => document.querySelector(selector);
 
@@ -97,6 +98,8 @@ export function openModal(meal = "snacks", itemToEdit = null) {
     $("#itemPriceInput").value = "0,00";
   }
 
+  $("#mealPhoto").hidden = !!editingItem;
+  resetMealPhoto();
   updateFavoriteButtonVisual(editingItem ? editingItem.name : "");
   renderHistoryPanel();
 
@@ -108,6 +111,7 @@ export function openModal(meal = "snacks", itemToEdit = null) {
 }
 
 async function closeModal() {
+  resetMealPhoto();
   document.removeEventListener("keydown", handleModalKeydown);
   try {
     await scanner.stop();
@@ -119,6 +123,21 @@ async function closeModal() {
   modal.setAttribute("aria-hidden", "true");
   editingItem = null;
   if (lastFocusedElement && typeof lastFocusedElement.focus === "function") lastFocusedElement.focus();
+}
+
+// Botão da câmara no Diário: abre a janela e pede logo a foto.
+export function openMealPhoto() {
+  openModal("snacks");
+  pickMealPhoto();
+}
+
+// Total dos alimentos vistos na foto. Mudar a quantidade ajusta calorias e macros.
+function applyMealPhoto(total) {
+  fillForm(total);
+  currentProductPer100g = per100gFromItem(total);
+  currentBarcode = "";
+  $("#barcodeInput").value = "";
+  updateFavoriteButtonVisual(total.name);
 }
 
 function updateItemNutritionFromProduct() {
@@ -310,6 +329,7 @@ export function init() {
   renderMealSelectOptions();
   scanner.init();
   scanner.onDetected(code => lookupBarcode(code));
+  initMealPhoto(applyMealPhoto);
   bindModalChrome();
   bindSearch();
   bindForm();

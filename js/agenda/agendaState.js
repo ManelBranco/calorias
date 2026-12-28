@@ -45,6 +45,25 @@ export function addEntry(data) {
   return entry;
 }
 
+// Várias de uma vez (intervalo de datas, Excel): um só registo local. Devolve as criadas.
+export function addEntries(list) {
+  const entries = list.map(data => normalizeEntry({ ...data, id: createId() }));
+  if (entries.some(e => !e)) throw new Error("Entrada inválida");
+  if (!entries.length) return entries;
+  setAgenda({ entries: [...agenda().entries, ...entries] });
+  withUser(userId => entries.forEach(e => syncEntryUpsert(e, userId)));
+  return entries;
+}
+
+export function removeEntries(ids) {
+  const gone = new Set(ids);
+  const removed = agenda().entries.filter(e => gone.has(e.id));
+  if (!removed.length) return removed;
+  setAgenda({ entries: agenda().entries.filter(e => !gone.has(e.id)) });
+  withUser(userId => removed.forEach(e => syncEntryDelete(e.id, userId)));
+  return removed;
+}
+
 export function updateEntry(id, patch) {
   const current = agenda().entries.find(e => e.id === id);
   if (!current) return undefined;

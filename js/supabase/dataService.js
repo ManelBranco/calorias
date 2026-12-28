@@ -333,7 +333,7 @@ export async function fetchRemoteState(userId) {
     supabase.from("money_budgets").select("*").eq("user_id", userId),
     supabase.from("money_goals").select("*").eq("user_id", userId),
     supabase.from("water_days").select("log_date, glasses, glass_ml").eq("user_id", userId).order("log_date", { ascending: false }),
-    supabase.from("habits").select("id, name, days, position").eq("user_id", userId),
+    supabase.from("habits").select("id, name, days, position, start_date, end_date").eq("user_id", userId),
     // As marcas antigas não são precisas: o que fica para sempre é o registo da chama.
     supabase.from("habit_checks").select("habit_id, log_date, done").eq("user_id", userId).gte("log_date", addDays(todayLocal(), -CHECK_HISTORY_DAYS)),
     supabase.from("streak_days").select("log_date, complete, rest, restored").eq("user_id", userId).order("log_date", { ascending: false }),

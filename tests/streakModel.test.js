@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dayGoals, isComplete, streakInfo, habitsOn, normalizeHabit, normalizeCheck, lastDays, RESTORES_PER_MONTH } from "../js/today/streakModel.js";
+import { dayGoals, isComplete, streakInfo, habitsOn, normalizeHabit, normalizeCheck, lastDays, RESTORES_PER_MONTH, habitToRow, rowToHabit } from "../js/today/streakModel.js";
 
 const T = "2026-12-19"; // sábado
 const D = (date, kind = "complete") => ({ date, complete: kind === "complete", rest: kind === "rest", restored: kind === "restored" });
@@ -79,4 +79,14 @@ test("últimos dias: 7, com hoje no fim", () => {
   const l = lastDays([D("2026-12-18", "rest")], T);
   assert.equal(l.length, 7);
   assert.deepEqual(l.slice(-2).map(x => x.status), ["rest", "open"]);
+});
+
+test("hábitos: intervalo de datas", () => {
+  const h = normalizeHabit({ id: "a", name: "Ler", startDate: "2026-12-01", endDate: "2026-12-31" });
+  assert.deepEqual(["2026-11-30", "2026-12-01", "2026-12-31", "2027-01-01"].map(d => habitsOn([h], d).length), [0, 1, 1, 0]);
+  assert.equal(habitsOn([normalizeHabit({ id: "b", name: "Ler", startDate: "2026-12-01" })], "2030-01-01").length, 1);
+  assert.equal(normalizeHabit({ id: "c", name: "x", startDate: "2026-12-10", endDate: "2026-12-01" }).endDate, null);
+  // Hábitos antigos, sem datas, continuam para sempre; ida e volta à conta mantém as datas.
+  assert.equal(normalizeHabit({ id: "d", name: "x" }).startDate, null);
+  assert.deepEqual(rowToHabit(habitToRow(h, "u")), h);
 });

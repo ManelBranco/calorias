@@ -21,10 +21,14 @@ export function normalizeHabit(raw) {
   const name = String(raw.name ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
   if (!name) return null;
   const days = Number(raw.days);
+  const startDate = asDate(raw.startDate);
+  const endDate = asDate(raw.endDate);
   return {
     id: String(raw.id), name,
     days: Number.isInteger(days) && days >= 1 && days <= EVERY_DAY ? days : EVERY_DAY,
     position: Number.isInteger(Number(raw.position)) ? Number(raw.position) : 0,
+    // Intervalo opcional: sem datas, o hábito é para sempre.
+    startDate, endDate: startDate && endDate && endDate < startDate ? null : endDate,
   };
 }
 
@@ -40,13 +44,14 @@ export function normalizeStreakDay(raw) {
   return date ? { date, complete: raw.complete === true, rest: raw.rest === true, restored: raw.restored === true } : null;
 }
 
-export const habitToRow = (h, userId) => ({ id: h.id, user_id: userId, name: h.name, days: h.days, position: h.position });
-export const rowToHabit = row => normalizeHabit(row);
+export const habitToRow = (h, userId) => ({ id: h.id, user_id: userId, name: h.name, days: h.days, position: h.position, start_date: h.startDate, end_date: h.endDate });
+export const rowToHabit = row => normalizeHabit({ ...row, startDate: row.start_date, endDate: row.end_date });
 export const checkToRow = (c, userId) => ({ habit_id: c.habitId, user_id: userId, log_date: c.date, done: c.done });
 export const rowToCheck = row => normalizeCheck({ habitId: row.habit_id, date: row.log_date, done: row.done });
 export const rowToStreakDay = row => normalizeStreakDay({ ...row, date: row.log_date });
 
-export const isHabitOn = (habit, date) => (habit.days & (1 << parseLocalDate(date).getDay())) !== 0;
+export const isHabitOn = (habit, date) => (habit.days & (1 << parseLocalDate(date).getDay())) !== 0
+  && (!habit.startDate || date >= habit.startDate) && (!habit.endDate || date <= habit.endDate);
 export const habitsOn = (habits, date) =>
   habits.filter(h => isHabitOn(h, date)).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
 
