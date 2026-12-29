@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildRequest, isImage, parseMeal, MAX_IMAGE_CHARS } from "../supabase/functions/prato/meal.js";
+import { buildRequest, failureOf, isImage, parseMeal, MAX_IMAGE_CHARS } from "../supabase/functions/prato/meal.js";
 import { mealTotal } from "../js/food/mealTotal.js";
 
 const rice = { name: "Arroz", grams: 150, calories: 195, protein: 4, fat: 0.5, carbs: 42 };
@@ -14,10 +14,11 @@ test("foto: só aceita JPEG em base64 dentro do limite", () => {
   assert.equal(isImage(null), false);
 });
 
-test("foto: pede a língua certa e fornecedores que não guardam a foto", () => {
+test("foto: pede a língua certa, com a foto e sem raciocínio", () => {
   const r = buildRequest({ image: "x", lang: "es", model: "m" });
   assert.match(r.messages[0].content, /Spanish/);
-  assert.equal(r.provider.data_collection, "deny");
+  assert.equal(r.messages[1].content[1].image_url.url, "x");
+  assert.equal(r.chat_template_kwargs.enable_thinking, false);
   assert.match(buildRequest({ image: "x", lang: "??", model: "m" }).messages[0].content, /Portuguese/);
 });
 
@@ -26,8 +27,19 @@ test("foto: lê a resposta e deita fora o que não faz sentido", () => {
   assert.deepEqual(parseMeal("```json\n" + JSON.stringify({ items: [rice] }) + "\n```"), [rice]);
   assert.deepEqual(parseMeal(JSON.stringify({ items: [{ ...rice, calories: -1 }, { ...rice, name: " " }, { ...rice, fat: "muito" }, { ...rice, grams: 0 }] })), []);
   assert.deepEqual(parseMeal('{"items":[]}'), []);
+  assert.deepEqual(parseMeal(`Aqui está: ${JSON.stringify({ items: [rice] })} Bom apetite!`), [rice]);
+  assert.deepEqual(parseMeal({ items: [rice] }), [rice]);
+  assert.equal(parseMeal(null), null);
   assert.equal(parseMeal("Isto é arroz"), null);
   assert.equal(parseMeal(undefined), null);
+});
+
+test("foto: distingue chave errada, quota do dia gasta e falhas passageiras", () => {
+  assert.equal(failureOf(401, ""), "not_configured");
+  assert.equal(failureOf(429, '{"errors":[{"code":3036,"message":"x"}]}'), "app_limit");
+  assert.equal(failureOf(429, "You have used up your daily free allocation of 10,000 neurons"), "app_limit");
+  assert.equal(failureOf(429, '{"errors":[{"code":3040}]}'), "upstream_failed");
+  assert.equal(failureOf(500, ""), "upstream_failed");
 });
 
 test("foto: total da refeição", () => {

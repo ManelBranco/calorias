@@ -99,12 +99,20 @@ function renderMacroGrid(totals, targets) {
     strong.textContent = formatGrams(macro.consumed);
     header.append(h4, strong);
 
+    // Só reforça os números ao lado: escondida dos leitores de ecrã.
+    const progress = document.createElement("div");
+    progress.className = "macro-mini-progress";
+    progress.setAttribute("aria-hidden", "true");
+    const bar = document.createElement("span");
+    bar.style.width = `${macro.target > 0 ? Math.min(100, (macro.consumed / macro.target) * 100) : 0}%`;
+    progress.append(bar);
+
     const footer = document.createElement("footer");
     const meta = document.createElement("span");
     meta.textContent = `Meta ${formatGrams(macro.target)}`;
     footer.append(meta);
 
-    section.append(header, footer);
+    section.append(header, progress, footer);
     grid.append(section);
   });
 }

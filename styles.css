@@ -741,9 +741,10 @@ select:focus {
 
 .diary-macro-item header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 2px 12px;
   margin-bottom: 10px;
 }
 
@@ -754,13 +755,14 @@ select:focus {
 
 .diary-macro-item strong {
   font-size: 1.35rem;
+  white-space: nowrap;
 }
 
 .macro-mini-progress {
-  height: 10px;
+  height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--surface) 70%, transparent);
+  background: color-mix(in oklch, var(--macro-color, var(--primary)) 18%, transparent);
 }
 
 .macro-mini-progress span {
@@ -768,9 +770,12 @@ select:focus {
   width: 0%;
   height: 100%;
   border-radius: inherit;
-  background: var(--primary);
-  transition: width 260ms ease;
+  background: var(--macro-color, var(--primary));
 }
+
+/* No escuro, o azul e o verde perdiam-se no fundo. */
+[data-theme="dark"] .macro-mini-progress { background: rgb(255 255 255 / 0.14); }
+[data-theme="dark"] .macro-mini-progress span { background: color-mix(in oklch, var(--macro-color, var(--primary)) 65%, white); }
 
 .diary-macro-item footer {
   display: flex;
@@ -1304,15 +1309,16 @@ html, body { overflow-x: hidden; }
 @media (max-width: 600px) {
   .potential-grid,
   .nutrient-grid,
-  .diary-macro-grid,
   .macro-plan-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* Uma linha por macro: em duas colunas os gramas partiam e os hidratos ficavam sozinhos. */
+  .diary-macro-grid { gap: 10px; }
+  .diary-macro-item { padding: 12px 14px; }
 }
 @media (max-width: 380px) {
   .potential-grid,
   .nutrient-grid,
-  .diary-macro-grid,
   .macro-plan-grid {
     grid-template-columns: 1fr;
   }
