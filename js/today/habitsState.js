@@ -9,6 +9,7 @@ import {
 import { mergeCollection } from "../sync/merge.js";
 import { todayLocal, addDays } from "../utils.js";
 import { dayPlan } from "./todayModel.js";
+import { runGoalToday } from "../run/runState.js";
 import { glassesOn } from "./waterModel.js";
 import {
   normalizeHabit, normalizeCheck, normalizeStreakDay, rowToHabit, rowToCheck, rowToStreakDay,
@@ -86,7 +87,8 @@ export function todaysGoals(now = new Date()) {
     habits: state.habits, checks: state.habitChecks,
     glasses: glassesOn(state.water, today), waterGoal: settings.waterGoal,
     foodLogged: state.items.some(i => i.date === today),
-    useWater: settings.streakWater, useFood: settings.streakFood,
+    run: runGoalToday(today),
+    useWater: settings.streakWater, useFood: settings.streakFood, useRun: settings.streakRun,
   });
 }
 

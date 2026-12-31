@@ -39,6 +39,7 @@ const MISSING = {
   habits: n => plural(n, "hábito", "hábitos"),
   water: n => plural(n, "copo de água", "copos de água"),
   food: () => t("registar uma refeição"),
+  run: () => t("a corrida de hoje"),
 };
 
 function joinList(parts) {
@@ -51,7 +52,7 @@ function flameNote(info, goals) {
   const open = goals.filter(g => g.done < g.total);
   if (!open.length) return "Tudo feito por hoje";
   const only = open.length === 1 && open[0].total - open[0].done === 1;
-  return t(only || open[0]?.kind === "food" ? "Falta {0}" : "Faltam {0}", joinList(open.map(g => MISSING[g.kind](g.total - g.done))));
+  return t(only || ["food", "run"].includes(open[0]?.kind) ? "Falta {0}" : "Faltam {0}", joinList(open.map(g => MISSING[g.kind](g.total - g.done))));
 }
 
 // Grava o dia e festeja se foi agora que ficou completo.
@@ -213,7 +214,7 @@ let goalsDialog = null;
 const liters = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
 function renderGoalsForm() {
-  const { waterGoal, glassMl, streakWater, streakFood } = state.agenda.settings;
+  const { waterGoal, glassMl, streakWater, streakFood, streakRun } = state.agenda.settings;
   $("#waterGoalValue").textContent = plural(waterGoal, "copo", "copos");
   $("#waterGoalTotal").textContent = `São ${liters.format((waterGoal * glassMl) / 1000)} L por dia`;
   $("#waterGoalLess").disabled = waterGoal <= 1;
@@ -222,6 +223,7 @@ function renderGoalsForm() {
   if (document.activeElement !== $("#glassMlInput")) $("#glassMlInput").value = String(glassMl);
   $("#streakWaterInput").checked = streakWater;
   $("#streakFoodInput").checked = streakFood;
+  $("#streakRunInput").checked = streakRun;
 }
 
 function changeGoal(delta) {
@@ -292,5 +294,6 @@ export function init() {
   });
   $("#streakWaterInput").addEventListener("change", e => updateSettings({ streakWater: e.target.checked }));
   $("#streakFoodInput").addEventListener("change", e => updateSettings({ streakFood: e.target.checked }));
+  $("#streakRunInput").addEventListener("change", e => updateSettings({ streakRun: e.target.checked }));
 }
 

@@ -94,6 +94,8 @@ export function settingsToRow(settings, userId) {
     glass_ml: settings.glassMl ?? 250,
     streak_water: settings.streakWater !== false,
     streak_food: settings.streakFood !== false,
+    streak_run: settings.streakRun !== false,
+    gym_days: settings.gymDays ?? "nnnnnnn",
   };
 }
 
@@ -110,5 +112,7 @@ export function rowToSettings(row) {
     glassMl: Number(row.glass_ml) || 250,
     streakWater: row.streak_water !== false,
     streakFood: row.streak_food !== false,
+    streakRun: row.streak_run !== false,
+    gymDays: row.gym_days ?? "nnnnnnn",
   };
 }

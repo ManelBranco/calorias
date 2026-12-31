@@ -20,6 +20,7 @@ import { init as initListsUI } from "./agenda/listsUI.js";
 import { init as initSleepCard, setVisible as setSleepCardVisible } from "./agenda/sleepCard.js";
 import { refreshTimetable, checkHasTimetable, invalidateTimetableRequests } from "./agenda/timetable.js";
 import { init as initCarUI, showCar } from "./car/carUI.js";
+import { init as initRunUI, showRun } from "./run/runUI.js";
 import { init as initMoneyUI, showMoney } from "./money/moneyUI.js";
 import { init as initTodayUI, setVisible as setTodayVisible } from "./today/todayUI.js";
 import { init as initWelcome, maybeWelcome } from "./welcome.js";
@@ -108,6 +109,7 @@ function bindShell() {
     setSleepCardVisible(btn.dataset.view === "agendaView");
     setTodayVisible(btn.dataset.view === "todayView");
     if (btn.dataset.view === "carView") showCar();
+    if (btn.dataset.view === "runView") showRun();
     if (btn.dataset.view === "moneyView") showMoney();
   }));
 
@@ -216,6 +218,7 @@ function startApp() {
   initImportModal();
   initSleepCard();
   initCarUI();
+  initRunUI();
   initMoneyUI();
   initTodayUI();
   initPush();

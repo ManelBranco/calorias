@@ -11,6 +11,7 @@ import { habitToRow, checkToRow } from "../today/streakModel.js";
 import { addDays, todayLocal } from "../utils.js";
 import { carToRow, refuelToRow, expenseToRow } from "../car/carModel.js";
 import { transactionToRow, budgetToRow, goalToRow } from "../money/moneyModel.js";
+import { planToRow, runToRow } from "../run/runModel.js";
 import { remapQueue } from "../sync/outbox.js";
 
 const OUTBOX_KEY = "calorias-orcamento-outbox-v1";
@@ -106,6 +107,8 @@ export const UPSERT_CONFLICT = {
   habits: "id",
   habit_checks: "habit_id,log_date",
   streak_days: "user_id,log_date",
+  run_plans: "id",
+  runs: "id",
 };
 
 // Coluna que identifica a linha a apagar (por omissão, id). Os orçamentos não
@@ -315,10 +318,23 @@ export function syncStreakDay(date, fields, userId) {
   enqueueMutation(userId, "streak_days", "upsert", { user_id: userId, log_date: date, ...fields, updated_at: new Date().toISOString() });
 }
 
+// Corrida. Um plano nunca se apaga: termina.
+export function syncPlanUpsert(plan, userId) {
+  enqueueMutation(userId, "run_plans", "upsert", { ...planToRow(plan, userId), updated_at: new Date().toISOString() });
+}
+
+export function syncRunUpsert(run, userId) {
+  enqueueMutation(userId, "runs", "upsert", { ...runToRow(run, userId), updated_at: new Date().toISOString() });
+}
+
+export function syncRunDelete(id, userId) {
+  enqueueMutation(userId, "runs", "delete", { id });
+}
+
 // ---------- Leitura inicial (usada uma vez no arranque, online) ----------
 
 export async function fetchRemoteState(userId) {
-  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals, waterDays, habits, habitChecks, streakDays] = await Promise.all([
+  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals, waterDays, habits, habitChecks, streakDays, runPlans, runs] = await Promise.all([
     supabase.from("items").select("*").eq("user_id", userId),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("weight_history").select("*").eq("user_id", userId),
@@ -337,12 +353,14 @@ export async function fetchRemoteState(userId) {
     // As marcas antigas não são precisas: o que fica para sempre é o registo da chama.
     supabase.from("habit_checks").select("habit_id, log_date, done").eq("user_id", userId).gte("log_date", addDays(todayLocal(), -CHECK_HISTORY_DAYS)),
     supabase.from("streak_days").select("log_date, complete, rest, restored").eq("user_id", userId).order("log_date", { ascending: false }),
+    supabase.from("run_plans").select("*").eq("user_id", userId),
+    supabase.from("runs").select("*").eq("user_id", userId).order("run_date", { ascending: false }),
   ]);
   const error = items.error || profile.error || weightHistory.error
     || agendaEntries.error || lists.error || listItems.error || settings.error
     || cars.error || refuels.error || expenses.error
     || moneyTx.error || moneyBudgets.error || moneyGoals.error || waterDays.error
-    || habits.error || habitChecks.error || streakDays.error;
+    || habits.error || habitChecks.error || streakDays.error || runPlans.error || runs.error;
   if (error) throw error;
   return {
     items: items.data,
@@ -362,5 +380,7 @@ export async function fetchRemoteState(userId) {
     habits: habits.data,
     habitChecks: habitChecks.data,
     streakDays: streakDays.data,
+    runPlans: runPlans.data,
+    runs: runs.data,
   };
 }

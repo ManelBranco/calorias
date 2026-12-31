@@ -6,10 +6,13 @@
 
 import { state, onChange } from "../state.js";
 import { updateEntry, toggleListItem, setCalendarLayer } from "./agendaState.js";
-import { listItemEvents, carEvents } from "./calendarSources.js";
+import { listItemEvents, carEvents, runEvents } from "./calendarSources.js";
 import { carReminders } from "../car/carCalc.js";
 import { openRefuelModal, openExpenseModal } from "../car/carModals.js";
 import { openEntryModal, isTopmostDialog, anyDialogOpen, trapFocus } from "./entryModal.js";
+import { upcomingRuns } from "../run/runState.js";
+import { openLog } from "../run/runModals.js";
+import { km, KIND_LABELS } from "../run/runFormat.js";
 import { showToast, toLocalDateString, todayLocal } from "../utils.js";
 import { FRESH_MS, getLastTimetableResult, onTimetableResult } from "./timetable.js";
 import { locale, lang, t } from "../i18n.js";
@@ -41,6 +44,8 @@ let shownListItems = null;
 let shownLists = null;
 let shownLayers = null;
 let shownCar = null;
+let shownRun = null;
+let shownGym = null;
 
 const pad = n => String(n).padStart(2, "0");
 const toHHMM = date => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -111,6 +116,20 @@ function carCalendarEvents() {
     today,
   ).map(r => ({ carId: car.id, kind: r.kind, date: r.date })));
   return carEvents({ cars, refuels, expenses }, reminders);
+}
+
+function runCalendarEvents() {
+  const title = (kind, distance) => `${t(KIND_LABELS[kind] ?? "Corrida")} · ${km(distance)} km`;
+  return runEvents({
+    runs: state.run.runs.map(r => ({ id: r.id, date: r.date, title: title(r.walk ? "walk" : "", r.km) })),
+    planned: upcomingRuns().map(r => ({ date: r.date, title: title(r.kind, r.km) })),
+  });
+}
+
+function handleRunClick(id) {
+  const run = state.run.runs.find(r => r.id === id);
+  if (run) openLog({ run });
+  else document.querySelector(".bottom-nav [data-view='runView']")?.click();
 }
 
 // ---------- Arrastar / redimensionar ----------
@@ -239,6 +258,7 @@ function createCalendar() {
       { id: "entries", events: (_info, success) => success(state.agenda.layers.entries ? entryEvents() : []), editable: true },
       { id: "listItems", events: (_info, success) => success(state.agenda.layers.lists ? listEvents() : []), editable: false },
       { id: "car", events: (_info, success) => success(state.agenda.layers.car ? carCalendarEvents() : []), editable: false },
+      { id: "run", events: (_info, success) => success(state.agenda.layers.run ? runCalendarEvents() : []), editable: false },
     ],
     dateClick: info => {
       const date = toLocalDateString(info.date);
@@ -249,6 +269,7 @@ function createCalendar() {
       const props = info.event.extendedProps;
       if (props.source === "timetable") return openClassInfo(info.event);
       if (props.source === "listItem") return handleListItemClick(props.itemId);
+      if (props.source === "run") return handleRunClick(props.id);
       if (props.source === "car") return handleCarClick(props);
       const entry = state.agenda.entries.find(e => e.id === info.event.id);
       if (entry) openEntryModal({ entry });
@@ -277,6 +298,8 @@ function rememberShown() {
   shownLists = state.agenda.lists;
   shownLayers = state.agenda.layers;
   shownCar = state.car;
+  shownRun = state.run;
+  shownGym = state.agenda.settings.gymDays;
 }
 
 const agendaVisible = () => !!$("#agendaView")?.classList.contains("active");
@@ -286,7 +309,8 @@ function refreshEvents() {
   const { entries, timetable, listItems, lists, layers } = state.agenda;
   const { car } = state;
   if (!calendar || (entries === shownEntries && timetable === shownTimetable
-    && listItems === shownListItems && lists === shownLists && layers === shownLayers && car === shownCar)) return;
+    && listItems === shownListItems && lists === shownLists && layers === shownLayers && car === shownCar
+    && state.run === shownRun && state.agenda.settings.gymDays === shownGym)) return;
   if (!agendaVisible()) return;
   rememberShown();
   calendar.refetchEvents();

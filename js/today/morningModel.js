@@ -11,6 +11,7 @@ import { locale, lang, t, dayNames } from "../i18n.js";
 export const MORNING_DAYS = 10;
 const WEEKDAYS = lang === "pt" ? ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"] : dayNames();
 const euros = new Intl.NumberFormat(locale, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const kms = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 export function normalizeMorning(raw) {
@@ -22,7 +23,7 @@ export function normalizeMorning(raw) {
   };
 }
 
-function bodyFor(date, { events, entries, lists, listItems, habits, perDay, streak, today }) {
+function bodyFor(date, { events, entries, lists, listItems, habits, runs, perDay, streak, today }) {
   const d = parseLocalDate(date);
   const plan = dayPlan({ now: d, events, entries, lists, listItems }); // meia-noite: nada acabou ainda
   const classes = plan.filter(i => i.source === "timetable" && i.time);
@@ -34,6 +35,8 @@ function bodyFor(date, { events, entries, lists, listItems, habits, perDay, stre
   }
   if (todo.length === 1) parts.push(todo[0].time ? t("{0} às {1}", cut(todo[0].title, 60), todo[0].time) : cut(todo[0].title, 60));
   else if (todo.length) parts.push(t("{0} coisas para fazer", todo.length));
+  const run = runs.find(r => r.date === date);
+  if (run) parts.push(t(run.kind === "walk" ? "caminhada de {0} km" : "corrida de {0} km", kms.format(run.km)));
   const n = habitsOn(habits, date).length;
   if (n) parts.push(n === 1 ? t("1 hábito") : t("{0} hábitos", n));
   if (perDay > 0 && date.slice(0, 7) === today.slice(0, 7)) parts.push(t("{0} para gastar", euros.format(Math.floor(perDay))));
@@ -45,7 +48,7 @@ function bodyFor(date, { events, entries, lists, listItems, habits, perDay, stre
 }
 
 // [{ send_at (ISO), title, body }], só no futuro.
-export function morningMessages({ now, morning, settings, events = [], entries = [], lists = [], listItems = [], habits = [], perDay = 0, streak = 0 }) {
+export function morningMessages({ now, morning, settings, events = [], entries = [], lists = [], listItems = [], habits = [], runs = [], perDay = 0, streak = 0 }) {
   const today = toLocalDateString(now);
   const out = [];
   for (let i = 0; i < MORNING_DAYS; i++) {
@@ -63,7 +66,7 @@ export function morningMessages({ now, morning, settings, events = [], entries =
     out.push({
       send_at: at.toISOString(),
       title: t("Bom dia, {0}", WEEKDAYS[base.getDay()]),
-      body: bodyFor(date, { events, entries, lists, listItems, habits, perDay, streak, today }),
+      body: bodyFor(date, { events, entries, lists, listItems, habits, runs, perDay, streak, today }),
     });
   }
   return out;

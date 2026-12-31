@@ -57,6 +57,7 @@
       <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol>
       <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol>
       <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol>
+      <symbol id="i-run" viewBox="0 0 24 24"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></symbol>
       <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
       <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol>
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
@@ -488,6 +489,7 @@
             <button type="button" data-layer="entries" aria-pressed="true">Tarefas</button>
             <button type="button" data-layer="lists" aria-pressed="true">Listas</button>
             <button type="button" data-layer="car" aria-pressed="true">Carro</button>
+            <button type="button" data-layer="run" aria-pressed="true">Corrida</button>
           </div>
           <article class="card calendar-card">
             <div id="agendaCalendar"></div>
@@ -500,6 +502,97 @@
             </div>
           </div>
           <div id="agendaLists" class="agenda-lists" aria-labelledby="agendaListsTitle"></div>
+        </section>
+
+        <section class="view run-view" id="runView" aria-label="Corrida">
+          <article class="card run-invite" id="runEmpty">
+            <h2>Corre com um plano</h2>
+            <p>Diz até onde queres chegar e o que corres hoje. O Prumo calcula as semanas e as corridas.</p>
+            <div class="run-actions">
+              <button class="primary-button" id="runNewPlan" type="button">Criar plano</button>
+              <button class="secondary-button" id="runEmptyAdd" type="button">Juntar corrida</button>
+            </div>
+          </article>
+
+          <div class="run-stack" id="runPlan" hidden>
+            <article class="run-goal">
+              <div class="today-head"><p>O teu objetivo</p><button class="text-button" id="runEdit" type="button">Mudar</button></div>
+              <h2 id="runTitle"></h2>
+              <p id="runWhen"></p>
+              <div class="run-track" id="runTrack" role="img"><i></i><b></b></div>
+              <p class="run-goal-foot"><span id="runFrom"></span><span id="runTo"></span></p>
+            </article>
+
+            <article class="card run-block" id="runFinish" hidden>
+              <h3 id="runFinishTitle"></h3>
+              <p class="run-what" id="runFinishText"></p>
+              <button class="primary-button" id="runNextPlan" type="button">Fazer outro plano</button>
+            </article>
+
+            <article class="card run-block" id="runNext">
+              <div class="today-head"><h3 id="runNextTitle"></h3><span class="run-when" id="runNextWhen"></span></div>
+              <div class="run-big"><strong id="runNextKm"></strong><p id="runNextPace"></p></div>
+              <div class="run-kms" id="runNextKms" aria-hidden="true"></div>
+              <p class="run-what" id="runNextWhat"></p>
+              <fieldset class="run-field">
+                <legend>Como estão as pernas?</legend>
+                <div class="run-choice" id="runLegs">
+                  <button type="button" data-v="ok" aria-pressed="true">Boas</button>
+                  <button type="button" data-v="tired" aria-pressed="false">Cansadas</button>
+                  <button type="button" data-v="pain" aria-pressed="false">Com dor</button>
+                </div>
+              </fieldset>
+              <p class="run-note" id="runLegsNote" role="status"></p>
+              <button class="primary-button" id="runDone" type="button">Já corri</button>
+            </article>
+
+            <article class="card run-block" id="runBetter" hidden>
+              <h3>Estás mais rápido</h3>
+              <p class="run-what" id="runBetterText"></p>
+              <div class="run-actions">
+                <button class="primary-button" id="runBetterYes" type="button">Atualizar ritmos</button>
+                <button class="secondary-button" id="runBetterNo" type="button">Agora não</button>
+              </div>
+            </article>
+
+            <article class="card" id="runWeekCard">
+              <div class="today-head"><h3>A tua semana</h3><span class="run-when" id="runWeekDone"></span></div>
+              <div class="run-days" id="runDays"></div>
+              <p class="run-note" id="runDaysNote"></p>
+            </article>
+
+            <article class="card money-chart">
+              <h3 class="money-chart-title">A corrida longa de cada semana</h3>
+              <p class="money-chart-caption">Nunca sobe mais de 10%. De 4 em 4 semanas, uma mais leve.</p>
+              <div class="money-chart-box" style="height: 210px"><canvas id="runLongChart" role="img"></canvas></div>
+              <p class="run-key"><span>Feita</span><span class="is-plan">Por fazer</span></p>
+              <details class="money-chart-table"><summary>Ver como tabela</summary>
+                <table><thead><tr><th scope="col">Semana</th><th scope="col">Longa</th><th scope="col">Total</th></tr></thead><tbody id="runLongTable"></tbody></table>
+              </details>
+            </article>
+          </div>
+
+          <article class="card money-chart" id="runPaceCard" hidden>
+            <h3 class="money-chart-title">O teu ritmo</h3>
+            <p class="money-chart-caption">Minutos por quilómetro. Quanto mais acima, mais rápido.</p>
+            <div class="money-chart-box" style="height: 190px"><canvas id="runPaceChart" role="img"></canvas></div>
+            <p class="run-key"><span>As tuas corridas</span><span class="is-goal" id="runPaceGoal" hidden></span></p>
+            <details class="money-chart-table"><summary>Ver como tabela</summary>
+              <table><thead><tr><th scope="col">Dia</th><th scope="col">Distância</th><th scope="col">Por km</th></tr></thead><tbody id="runPaceTable"></tbody></table>
+            </details>
+          </article>
+
+          <article class="card">
+            <div class="today-head"><h3>As tuas corridas</h3><button class="text-button" id="runAdd" type="button">Juntar</button></div>
+            <p class="run-note" id="runListEmpty">Ainda não há corridas. Junta a primeira, mesmo que já tenha sido há uns dias.</p>
+            <ul class="run-list" id="runList"></ul>
+            <button class="text-button" id="runMore" type="button" hidden></button>
+          </article>
+
+          <article class="card" id="runPast" hidden>
+            <h3>Planos anteriores</h3>
+            <ul class="run-list" id="runPastList"></ul>
+          </article>
         </section>
 
         <section class="view" id="carView" aria-labelledby="carHeroTitle">
@@ -670,6 +763,7 @@
         <button class="nav-item active" type="button" data-view="todayView" aria-current="page"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-droplet"></use></svg>Hoje</button>
         <button class="nav-item" type="button" data-view="diaryView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-utensils"></use></svg>Diário</button>
         <button class="nav-item" type="button" data-view="agendaView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Agenda</button>
+        <button class="nav-item" type="button" data-view="runView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-run"></use></svg>Corrida</button>
         <button class="nav-item" type="button" data-view="carView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-car"></use></svg>Carro</button>
         <button class="nav-item" type="button" data-view="moneyView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-wallet"></use></svg>Dinheiro</button>
       </nav>
@@ -1206,6 +1300,164 @@
       </section>
     </div>
 
+    <div class="modal-backdrop" id="runGoalModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="runGoalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Corrida</p>
+            <h2 id="runGoalTitle">O teu objetivo</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <form id="runGoalForm" class="entry-form" autocomplete="off" novalidate>
+          <fieldset class="run-field">
+            <legend>Quero correr</legend>
+            <div class="run-choice is-four" id="runGoalKm">
+              <button type="button" data-v="5" aria-pressed="false">5 km</button>
+              <button type="button" data-v="10" aria-pressed="false">10 km</button>
+              <button type="button" data-v="15" aria-pressed="false">15 km</button>
+              <button type="button" data-v="21.1" aria-pressed="false">21,1 km</button>
+            </div>
+          </fieldset>
+          <label>Outra distância (km)
+            <input id="runGoalOther" type="text" inputmode="decimal" />
+          </label>
+          <fieldset class="run-field">
+            <legend>E quero</legend>
+            <div class="run-choice is-two" id="runGoalAim">
+              <button type="button" data-v="finish" aria-pressed="true">Só acabar</button>
+              <button type="button" data-v="time" aria-pressed="false">Fazer num tempo</button>
+            </div>
+          </fieldset>
+          <label id="runGoalTimeBox" hidden>Tempo do objetivo (min)
+            <input id="runGoalTime" type="text" inputmode="decimal" />
+          </label>
+          <fieldset class="run-field">
+            <legend>Hoje corro</legend>
+            <div class="run-pair">
+              <label>Distância (km)
+                <input id="runNowKm" type="text" inputmode="decimal" aria-describedby="runNowHint" />
+              </label>
+              <label>Tempo (min)
+                <input id="runNowMin" type="text" inputmode="decimal" />
+              </label>
+            </div>
+            <p class="settings-note" id="runNowHint"></p>
+            <p class="settings-note" id="runNowPace"></p>
+          </fieldset>
+          <fieldset class="run-field">
+            <legend>Corridas por semana</legend>
+            <div class="run-choice" id="runPerWeek">
+              <button type="button" data-v="2" aria-pressed="false">2</button>
+              <button type="button" data-v="3" aria-pressed="true">3</button>
+              <button type="button" data-v="4" aria-pressed="false">4</button>
+            </div>
+          </fieldset>
+          <fieldset class="run-field">
+            <legend>Começo</legend>
+            <div class="run-choice is-two" id="runStart">
+              <button type="button" data-v="today" aria-pressed="true">Hoje</button>
+              <button type="button" data-v="monday" aria-pressed="false">Na segunda</button>
+            </div>
+          </fieldset>
+          <div class="run-result" id="runGoalResult" role="status"></div>
+          <p class="settings-note" id="runGoalKeep" hidden>O plano que tens agora fica guardado em Planos anteriores.</p>
+          <div class="entry-actions">
+            <button class="text-button entry-delete" id="runGoalStop" type="button" hidden>Parar plano</button>
+            <button class="primary-button" id="runGoalSave" type="submit">Usar este plano</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="runLogModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="runLogTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Corrida</p>
+            <h2 id="runLogTitle">Juntar corrida</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <form id="runLogForm" class="entry-form" autocomplete="off" novalidate>
+          <div class="run-choice is-two" id="runLogKind" role="group" aria-label="Tipo">
+            <button type="button" data-v="run" aria-pressed="true">Corrida</button>
+            <button type="button" data-v="walk" aria-pressed="false">Caminhada</button>
+          </div>
+          <div class="run-pair is-three">
+            <label>Km
+              <input id="runLogKm" type="text" inputmode="decimal" />
+            </label>
+            <label>Minutos
+              <input id="runLogMin" type="text" inputmode="numeric" placeholder="40" />
+            </label>
+            <label>Segundos
+              <input id="runLogSec" type="text" inputmode="numeric" placeholder="0" />
+            </label>
+          </div>
+          <p class="settings-note" id="runLogPace"></p>
+          <div class="run-pair is-date">
+            <label>Data
+              <input id="runLogDate" type="date" />
+            </label>
+            <label><span>Pulsação <span class="entry-optional">(opcional)</span></span>
+              <input id="runLogHr" type="text" inputmode="numeric" placeholder="150" />
+            </label>
+          </div>
+          <fieldset class="run-field">
+            <legend>Como correu?</legend>
+            <div class="run-choice" id="runEffort">
+              <button type="button" data-v="easy" aria-pressed="false">Fácil</button>
+              <button type="button" data-v="right" aria-pressed="true">Bem</button>
+              <button type="button" data-v="hard" aria-pressed="false">Difícil</button>
+            </div>
+          </fieldset>
+          <fieldset class="run-field">
+            <legend>Alguma dor?</legend>
+            <div class="run-choice is-two" id="runPain">
+              <button type="button" data-v="none" aria-pressed="true">Nenhuma</button>
+              <button type="button" data-v="stitch" aria-pressed="false">Dor de burro</button>
+              <button type="button" data-v="sore" aria-pressed="false">Músculos doridos</button>
+              <button type="button" data-v="spot" aria-pressed="false">Dor num sítio certo</button>
+            </div>
+          </fieldset>
+          <fieldset class="run-field" id="runPainHowBox" hidden>
+            <legend>Quanto dói?</legend>
+            <div class="run-choice is-two" id="runPainHow">
+              <button type="button" data-v="bit" aria-pressed="true">Pouco</button>
+              <button type="button" data-v="pain" aria-pressed="false">Muito</button>
+            </div>
+          </fieldset>
+          <p class="run-note" id="runLogNote" role="status"></p>
+          <p id="runLogError" class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="text-button entry-delete" id="runLogDelete" type="button" hidden>Apagar</button>
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="runGymModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="runGymTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Todas as semanas</p>
+            <h2 id="runGymTitle"></h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <fieldset class="run-field">
+          <legend>O que fazes neste dia no ginásio?</legend>
+          <div class="run-choice" id="runGymPick">
+            <button type="button" data-v="n" aria-pressed="true">Nada</button>
+            <button type="button" data-v="g" aria-pressed="false">Ginásio</button>
+            <button type="button" data-v="l" aria-pressed="false">Pernas</button>
+          </div>
+        </fieldset>
+      </section>
+    </div>
+
     <div class="modal-backdrop" id="habitModal" aria-hidden="true">
       <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle">
         <div class="modal-header">
@@ -1286,6 +1538,7 @@
           <p class="settings-note">As tarefas e os hábitos do dia contam sempre. As aulas não contam.</p>
           <label class="entry-done-row"><input id="streakWaterInput" type="checkbox" /> Beber a água toda</label>
           <label class="entry-done-row"><input id="streakFoodInput" type="checkbox" /> Registar uma refeição</label>
+          <label class="entry-done-row"><input id="streakRunInput" type="checkbox" /> Correr nos dias marcados</label>
         </div>
       </section>
     </div>

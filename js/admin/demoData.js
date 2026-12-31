@@ -96,6 +96,14 @@ export function buildDemoState(raw, today) {
     });
   }
 
+  // Um plano de 5 para 10 km, na segunda semana.
+  const planId = id();
+  const start = addDays(today, -((new Date(`${today}T12:00:00`).getDay() + 6) % 7) - 7);
+  const run = {
+    plans: [{ id: planId, goalKm: 10, targetMin: null, nowKm: 5, nowMin: 38, perWeek: 3, startDate: start, status: "active", createdAt: `${start}T08:00:00.000Z` }],
+    runs: [[1, 3, 1500], [3, 2.5, 1230], [5, 5, 2400]].map(([d, km, secs]) => ({ id: id(), planId, date: addDays(start, d), km, secs, createdAt: `${addDays(start, d)}T18:00:00.000Z` })),
+  };
+
   return {
     profile: profileFor(o.goalCalories),
     items, weightHistory: [], favorites: [], history: [],
@@ -107,7 +115,7 @@ export function buildDemoState(raw, today) {
     },
     car: { cars: [], refuels: [], expenses: [], activeCarId: null },
     money: { transactions, budgets: [], goals: [], month: ym },
-    water, habits, habitChecks, streakDays,
+    water, habits, habitChecks, streakDays, run,
     welcomed: true,
   };
 }

@@ -9,7 +9,7 @@ const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 // Aulas, tarefas, eventos e itens de lista de hoje, por hora (sem hora no fim).
 // Uma aula ou evento fica feito sozinho quando acaba; uma tarefa só quando é marcada.
-export function dayPlan({ now, events = [], entries = [], listItems = [], lists = [] }) {
+export function dayPlan({ now, events = [], entries = [], listItems = [], lists = [], runs = [] }) {
   const today = toLocalDateString(now);
   const clock = hhmm(now);
   const items = [];
@@ -46,6 +46,11 @@ export function dayPlan({ now, events = [], entries = [], listItems = [], lists 
       time: i.dueTime, endTime: null, done: i.done, canToggle: true,
     });
   }
+  // Corridas do plano: não se marcam aqui, ficam feitas quando a corrida é registada.
+  for (const r of runs) {
+    if (r.date !== today) continue;
+    items.push({ key: `r-${r.id ?? r.kind}`, source: "run", id: null, title: r.title, detail: r.detail, time: null, endTime: null, done: r.done === true, canToggle: false });
+  }
   return items.sort((a, b) => (a.time ?? "99").localeCompare(b.time ?? "99") || a.title.localeCompare(b.title));
 }
 
@@ -66,7 +71,7 @@ export function nextUp(items, now) {
 }
 
 // Dia -> o que foi registado nesse dia ("comida", "dinheiro", ...). Dias futuros não contam.
-export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [], water = [] }, today) {
+export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [], water = [], runs = [] }, today) {
   const days = new Map();
   const add = (date, kind) => {
     const d = typeof date === "string" ? date.slice(0, 10) : "";
@@ -79,6 +84,7 @@ export function activityByDay({ items = [], entries = [], transactions = [], ref
   transactions.forEach(t => add(t.date, "dinheiro"));
   refuels.forEach(r => add(r.date, "carro"));
   carExpenses.forEach(e => add(e.date, "carro"));
+  runs.forEach(r => add(r.date, "corrida"));
   weights.forEach(w => add(w.date, "peso"));
   water.forEach(w => { if (w.glasses > 0) add(w.date, "água"); });
   return days;

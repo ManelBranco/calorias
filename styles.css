@@ -1047,7 +1047,7 @@ select:focus {
   bottom: 18px;
   z-index: 10;
   display: grid;
-  width: min(540px, calc(100% - 32px));
+  width: min(700px, calc(100% - 32px));
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 8px;
@@ -1519,7 +1519,7 @@ html, body { overflow-x: hidden; }
 .agenda-settings [aria-invalid="true"] { outline: 2px solid var(--danger); }
 
 /* --- Agenda: calendário --- */
-.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
 .agenda-heading {
   display: flex;
@@ -2276,7 +2276,7 @@ body { font-variant-numeric: tabular-nums; }
 .floating-action-button:active, .header-actions .icon-button:active, .car-pill:active { transform: scale(0.94); }
 
 /* Barra de baixo: uma cápsula que desliza até ao separador aberto */
-.app-shell .bottom-nav { --pad: 5px; --gap: 2px; --n: 5; isolation: isolate; gap: var(--gap); padding: var(--pad); border-radius: 999px; }
+.app-shell .bottom-nav { --pad: 5px; --gap: 2px; --n: 6; isolation: isolate; gap: var(--gap); padding: var(--pad); border-radius: 999px; }
 .app-shell .bottom-nav::before {
   content: "";
   position: absolute;
@@ -2671,3 +2671,71 @@ body.welcome-open { overflow: hidden; }
   .entry-form .pick-field .entry-times { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
 .habit-name small + small { margin-top: 0; }
+
+/* --- Corrida --- */
+.run-view { max-width: 620px; margin-inline: auto; }
+.run-view.active, .run-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.run-stack[hidden], .run-block[hidden], .run-field[hidden], .run-view [hidden] { display: none; }
+.run-block, .run-invite { display: grid; gap: 16px; }
+.run-block p, .run-invite p, .run-goal p { margin: 0; }
+.run-invite h2 { margin: 0; }
+.run-invite p { line-height: 1.5; }
+.run-goal { padding: 4px 2px 6px; }
+.run-goal .text-button { min-height: 44px; margin-right: -14px; }
+.run-goal h2 { margin: 0 0 6px; font-size: clamp(2.3rem, 11vw, 3.2rem); letter-spacing: -0.045em; }
+.run-goal-foot { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.86rem; }
+#runTo { flex: none; white-space: nowrap; }
+.run-track { --share: 0%; position: relative; height: 10px; margin: 20px 0 10px; border-radius: 99px; background: color-mix(in oklch, var(--viz-1) 24%, transparent); }
+.run-track i { position: absolute; inset: 0 auto 0 0; width: var(--share); border-radius: 99px; background: var(--viz-2); }
+.run-track b { position: absolute; top: 50%; left: clamp(11px, var(--share), 100% - 11px); width: 22px; height: 22px; border: 4px solid var(--surface); border-radius: 50%; background: var(--viz-2); translate: -50% -50%; box-shadow: var(--shadow); }
+.run-when { color: var(--muted); font-size: 0.9rem; }
+.run-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.run-big strong { font-size: 3.4rem; line-height: 1; letter-spacing: -0.05em; }
+.run-big p, .run-what, .run-note { color: var(--text); line-height: 1.5; }
+.run-note { margin: 0; font-size: 0.95rem; }
+.run-note:empty, .entry-form .settings-note:empty { display: none; }
+.entry-form .settings-note { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.run-kms { display: flex; gap: 4px; height: 14px; }
+.run-kms i { min-width: 3px; border-radius: 5px; background: var(--viz-2); }
+.run-actions { display: grid; grid-template-columns: 1.6fr 1fr; gap: 10px; }
+.run-actions button { padding-inline: 10px; }
+.run-field { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.run-field legend { margin-bottom: 8px; padding: 0; font-size: 0.95rem; font-weight: 500; }
+.run-choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.run-choice.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.run-choice.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.run-choice button { min-height: 46px; padding: 6px 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 500; cursor: pointer; }
+.run-choice button[aria-pressed="true"] { border-color: var(--viz-1); background: var(--surface-soft); box-shadow: inset 0 0 0 1px var(--viz-1); font-weight: 600; }
+.run-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; }
+.run-pair.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.run-pair.is-date { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.run-pair input[type="date"] { padding-inline: 10px; }
+.run-pair label { min-width: 0; }
+.run-pair input { width: 100%; min-width: 0; }
+.run-result { padding: 14px 16px; border-radius: 16px; background: var(--surface-soft); line-height: 1.45; }
+.run-result strong { display: block; font-size: 1.5rem; letter-spacing: -0.03em; }
+.run-result p { margin: 4px 0 0; color: var(--text); font-size: 0.92rem; }
+.run-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 14px 0 12px; }
+.run-days button { display: grid; grid-template-rows: auto 1fr; align-content: start; justify-items: center; gap: 6px; min-height: 100px; padding: 8px 2px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--muted); font: inherit; font-size: 0.78rem; cursor: pointer; }
+.run-days .is-today { box-shadow: inset 0 0 0 2px var(--text); color: var(--text); font-weight: 600; }
+.run-marks { display: grid; align-content: start; gap: 4px; width: 100%; }
+.run-marks span { display: grid; min-height: 32px; border-radius: 9px; font-size: 0.74rem; font-weight: 600; place-items: center; }
+.run-marks .is-run { background: var(--viz-2); color: #2a0e00; }
+.run-marks .is-done { background: color-mix(in oklch, var(--viz-2) 30%, var(--surface)); color: var(--text); }
+.run-marks .is-missed { border: 1px dashed var(--border); color: var(--muted); text-decoration: line-through; }
+.run-marks .is-gym { background: color-mix(in oklch, var(--viz-1) 22%, var(--surface)); color: var(--text); font-size: 0.64rem; letter-spacing: -0.02em; }
+.run-marks .icon { width: 15px; height: 15px; stroke-width: 2.6; }
+.run-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; color: var(--text); font-size: 0.86rem; }
+.run-key span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--viz-2); }
+.run-key .is-plan::before { background: var(--viz-1); }
+.run-key .is-goal::before { width: 14px; height: 0; border-top: 2px dashed var(--viz-1); border-radius: 0; background: none; vertical-align: middle; }
+.run-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.run-list li + li { border-top: 1px solid var(--border); }
+.run-list button, #runPastList li { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 0; font-weight: 600; text-align: left; }
+.run-list button { border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.run-list small { display: block; color: var(--muted); font-size: 0.86rem; font-weight: 400; }
+.run-list span:nth-child(2) { text-align: right; }
+.fc .run-event { border-color: var(--viz-2); background: color-mix(in oklch, var(--viz-2) 26%, var(--surface)); }
+.fc .run-event .fc-event-title, .fc .run-event .fc-event-main { color: var(--text); }
+@media (max-width: 480px) { .app-shell .bottom-nav .nav-item { padding-inline: 0; font-size: 0.64rem; letter-spacing: -0.02em; } }
+@media (min-width: 541px) and (max-width: 680px) { .app-shell .bottom-nav .nav-item { gap: 3px; font-size: 0.8rem; } .app-shell .bottom-nav .nav-item .icon { width: 17px; height: 17px; } }

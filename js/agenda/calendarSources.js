@@ -38,6 +38,15 @@ const REMINDER_TITLES = {
   seguro: model => `Seguro (${model})`,
 };
 
+// runs: corridas feitas; planned: as que o plano marca de hoje em diante. Os títulos já vêm escritos.
+export function runEvents({ runs = [], planned = [] } = {}) {
+  const base = { allDay: true, editable: false };
+  return [
+    ...runs.map(r => ({ ...base, id: `run-${r.id}`, title: `✓ ${r.title}`, start: r.date, classNames: ["run-event", "is-done"], extendedProps: { source: "run", id: r.id } })),
+    ...planned.map(r => ({ ...base, id: `plan-${r.date}`, title: r.title, start: r.date, classNames: ["run-event"], extendedProps: { source: "run", id: null } })),
+  ];
+}
+
 // reminders: [{ carId, kind, date }] já calculados; sem data ficam de fora.
 export function carEvents({ cars, refuels, expenses } = {}, reminders = []) {
   const carIds = new Set((cars || []).map(c => c.id));

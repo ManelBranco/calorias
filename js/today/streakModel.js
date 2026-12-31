@@ -56,7 +56,7 @@ export const habitsOn = (habits, date) =>
   habits.filter(h => isHabitOn(h, date)).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
 
 // O que o dia pede. Aulas e eventos não contam: acabam sozinhos.
-export function dayGoals({ today, plan = [], habits = [], checks = [], glasses = 0, waterGoal = 8, foodLogged = false, useWater = true, useFood = true }) {
+export function dayGoals({ today, plan = [], habits = [], checks = [], glasses = 0, waterGoal = 8, foodLogged = false, run = null, useWater = true, useFood = true, useRun = true }) {
   const goals = [];
   const tasks = plan.filter(i => i.canToggle);
   const doneChecks = new Set(checks.filter(c => c.done && c.date === today).map(c => c.habitId));
@@ -64,6 +64,8 @@ export function dayGoals({ today, plan = [], habits = [], checks = [], glasses =
   const group = (kind, total, done) => { if (total) goals.push({ kind, total, done: Math.min(done, total) }); };
   group("tasks", tasks.length, tasks.filter(t => t.done).length);
   group("habits", todays.length, todays.filter(h => doneChecks.has(h.id)).length);
+  // Só nos dias em que há corrida marcada (ou já feita).
+  if (useRun && run) group("run", 1, run.done ? 1 : 0);
   if (useWater) group("water", waterGoal, glasses);
   // Nunca há um dia sem nada para fazer: sem mais objetivos, conta registar uma refeição.
   if (useFood || !goals.length) group("food", 1, foodLogged ? 1 : 0);
