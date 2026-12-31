@@ -20,6 +20,7 @@ export const histRow = d => `<li><button class="line" type="button" data-a="hist
 const EFFORT = { sets: ["Séries", e => kind(e.id) === "cardio" ? 0 : e.n, ""], days: ["Treinos", null, ""], kg: ["Kg levantados", e => vol(e), " kg"], cardio: ["Cardio", e => kind(e.id) === "cardio" ? work(e).reduce((s, x) => s + x.reps, 0) : 0, " min"] };
 function effort(k) { return Array.from({ length: 10 }, (_, i) => 9 - i).map(ago => { const d = done().filter(x => x.ago === ago); return { ago, v: k === "days" ? d.length : Math.round(d.flatMap(x => x.list).reduce((s, x) => s + EFFORT[k][1](x), 0)) }; }); }
 const wkName = ago => { const today = todayLocal(); return short(parseLocalDate(addDays(today, -weekday(today) - 7 * ago))); };
+export const recRow = r => `<li><div class="line"><span>${nameOf(r.id)}<small>${short(r.date)}</small></span><span class="end">${setText(r.best, r.id)}</span></div></li>`;
 export function stats() {
   const chip = (a, on, l) => `<div class="chips" role="group">${l.map(([k, t]) => `<button type="button" data-a="${a}" data-id="${k}" aria-pressed="${k === on}">${t}</button>`).join("")}</div>`;
   $("#gymMain").innerHTML = `${tabs("stats")}<section class="gv home stats-view">${chip("sec", P.sec, [["musculos", "Músculos"], ["forca", "Força"], ["treinos", "Treinos"], ["corpo", "Corpo"]]).replace('class="chips"', 'class="chips secs"')}<div class="col">
@@ -28,7 +29,7 @@ export function stats() {
     <article class="card pcard" data-sec="treinos"><h2>Treinos feitos</h2><p class="muted">Os dias estão na Agenda, com o resto da tua semana.</p><ul class="plain" id="gymHl"></ul><button class="text-button" type="button" data-a="hists">Ver todos os treinos</button></article>
     <article class="card pcard" data-sec="corpo"><div class="today-head"><h2>Corpo</h2><button class="text-button" type="button" data-a="measure">Juntar medida</button></div><div>${chip("bodyk", P.body, Object.entries(BODY_KINDS))}</div><div class="big"><strong id="gymBdV"></strong><p class="muted" id="gymBdD"></p></div><div class="money-chart-box" id="gymBdBox" style="height:170px"><canvas id="gymBdC" role="img"></canvas></div><details class="money-chart-table"><summary>Ver como tabela</summary><table><thead><tr><th scope="col">Dia</th><th scope="col">Valor</th></tr></thead><tbody id="gymBdT"></tbody></table></details><p class="muted">O peso é o que já registas no Prumo. As outras medidas são novas.</p></article></div>
     <div class="col"><article class="card pcard" data-sec="musculos"><h2>Um músculo ao longo das semanas</h2><label class="field">Grupo<select id="gymMgS">${GROUPS.map(g => `<option value="${g.id}"${g.id === P.mg ? " selected" : ""}>${g.name}</option>`).join("")}</select></label><p class="muted" id="gymMgD"></p><div class="money-chart-box" style="height:180px"><canvas id="gymMgC" role="img"></canvas></div><details class="money-chart-table"><summary>Ver como tabela</summary><table><thead><tr><th scope="col">Semana de</th><th scope="col">Séries</th></tr></thead><tbody id="gymMgT"></tbody></table></details></article>
-    <article class="card pcard" data-sec="forca" id="gymRecBox"><h2>Recordes</h2><ul class="plain" id="gymRec"></ul></article>
+    <article class="card pcard" data-sec="forca" id="gymRecBox"><h2>Recordes</h2><p class="muted">O peso mais alto que já fizeste em cada exercício.</p><ul class="plain" id="gymRec"></ul><button class="text-button" type="button" data-a="recs" id="gymRecAll">Ver todos os recordes</button></article>
     <article class="card pcard" data-sec="treinos"><h2>Esforço</h2><p class="muted" id="gymEfCap"></p><div id="gymEfChips">${chip("effort", P.effort, Object.entries(EFFORT).map(([k, x]) => [k, x[0]]))}</div><div class="money-chart-box" style="height:200px"><canvas id="gymEfC" role="img"></canvas></div><details class="money-chart-table"><summary>Ver como tabela</summary><table><thead><tr><th scope="col">Semana de</th><th scope="col">Séries</th><th scope="col">Kg</th><th scope="col">Treinos</th><th scope="col">Cardio</th></tr></thead><tbody id="gymEfT"></tbody></table></details></article>
     </div></section>`;
   charts();
@@ -70,7 +71,9 @@ export function charts() {
   $("#gymLfH").textContent = load ? "Força estimada" : COLS[kind(P.lift)];
   draw("gymLfC", "line", l.map(x => short(x.date)), l.map(x => x.v), load ? " kg" : "", l.map(x => load ? t("{0} kg, com {1}", num(x.v), setText(x.best, P.lift)) : setText(x.best, P.lift)));
   $("#gymLfT").innerHTML = l.map(x => `<tr><td>${short(x.date)}</td><td>${setText(x.best, P.lift)}</td><td>${num(x.v)}${load ? " kg" : ""}</td></tr>`).reverse().join("");
-  $("#gymRec").innerHTML = records(done()).slice(0, 6).map(r => `<li><div class="line"><span>${nameOf(r.id)}<small>${short(r.date)}</small></span><span class="end">${setText(r.best, r.id)}</span></div></li>`).join("");
+  const recs = records(done());
+  $("#gymRec").innerHTML = recs.slice(0, 6).map(recRow).join("");
+  $("#gymRecAll").hidden = recs.length <= 6;
 }
 
 function bodyChart() {

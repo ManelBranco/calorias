@@ -73,4 +73,6 @@ export function groupBars(list, before) {
 }
 export const OPEN = new Set();
 export const sign = n => `${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(Math.round(n * 10) / 10))}`;
-export const eqChips = p => `<div class="chips" role="group" aria-label="Equipamento">${[["", "Tudo"], ...Object.entries(EQUIP)].map(([k, t]) => `<button type="button" data-a="eq" data-id="${k}" aria-pressed="${(p.eq || "") === k}">${t}</button>`).join("")}</div>`;
+const pickList = (label, id, l, on) => `<label class="field">${label}<select data-pf="${id}">${l.map(([k, t]) => `<option value="${k}"${(on || "") === k ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+export const eqField = p => pickList("Equipamento", "eq", [["", "Tudo"], ...Object.entries(EQUIP)], p.eq);
+export const groupField = p => pickList("Músculo", "g", [["", "Todos"], ...GROUPS.map(g => [g.id, g.name]), ["cardio", "Cardio"]], p.g);

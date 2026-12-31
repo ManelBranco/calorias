@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { EX, exercise } from "../js/gym/gymData.js";
 import {
   normalizeWorkout, normalizeLog, normalizeMeasure, normalizePrefs, normalizeSession, workoutToRow, logToRow, measureToRow, prefsToRow,
-  rowToWorkout, rowToLog, plannedWorkouts, gymDaysFrom, mergeGymDays, withWeeks, advise, groupSets, liftLog,
+  rowToWorkout, rowToLog, plannedWorkouts, gymDaysFrom, mergeGymDays, withWeeks, advise, groupSets, liftLog, recordOf, beaten, looksWrong, records,
 } from "../js/gym/gymModel.js";
 import { gymEvents } from "../js/agenda/calendarSources.js";
 import { dayPlan } from "../js/today/todayModel.js";
@@ -81,6 +81,29 @@ test("ginásio: há sempre uma sugestão de peso", () => {
   assert.equal(tip([log("2027-01-04", three(60, 6))]).sets[0].kg, 60);
   assert.ok(tip([log("2026-12-10", three(60, 8))]).sets[0].kg < 60);
   for (const id of Object.keys(EX)) assert.equal(advise({ id, n: 3, rest: 90, kg: 20, reps: 10 }, [], "2027-01-07").sets.length, 3);
+});
+
+test("ginásio: recordes", () => {
+  const old = [log("2027-01-04", three(60, 8)), log("2026-12-28", [{ kg: 90, reps: 1, warm: true }, { kg: 70, reps: 3 }])];
+  const now = (...sets) => beaten({ id: "supino", sets: sets.map(([kg, reps, x]) => ({ kg, reps, ok: true, ...x })) }, old);
+  assert.deepEqual([recordOf("supino", old).s.kg, recordOf("supino", old).date], [70, "2026-12-28"]);
+  assert.equal(now([70, 3]), null, "igualar não é bater");
+  assert.equal(now([70, 4]).type, "peso");
+  assert.equal(now([72.5, 1]).type, "peso");
+  assert.equal(now([65, 8]).type, "forca");
+  assert.equal(now([50, 20]), null, "muitas repetições não dão recorde de força");
+  assert.equal(now([80, 5, { warm: true }]), null);
+  assert.equal(now([80, 5, { ok: false }]), null);
+  assert.equal(now([72.5, 3], [75, 2], [75, 2]).s.kg, 75);
+  assert.equal(beaten({ id: "supino", sets: [{ kg: 60, reps: 8, ok: true }] }, []), null, "a primeira vez não é recorde");
+  assert.equal(looksWrong({ kg: 625, reps: 8 }, "supino", old), true);
+  assert.equal(looksWrong({ kg: 75, reps: 8 }, "supino", old), false);
+  assert.equal(records(old)[0].best.kg, 70);
+  // Sem peso contam as repetições; na prancha, os segundos.
+  const free = (id, reps) => [log("2027-01-04", [], { list: [{ id, sets: [{ kg: 0, reps }] }] })];
+  assert.equal(beaten({ id: "elev", sets: [{ kg: 0, reps: 9, ok: true }] }, free("elev", 8)).type, "peso");
+  assert.equal(beaten({ id: "elev", sets: [{ kg: 5, reps: 5, ok: true }] }, free("elev", 8)).type, "peso");
+  assert.equal(beaten({ id: "prancha-frente", sets: [{ kg: 0, reps: 50, ok: true }] }, free("prancha-frente", 60)), null);
 });
 
 test("ginásio: o aquecimento não conta e quem só ajuda conta metade", () => {

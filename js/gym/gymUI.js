@@ -9,15 +9,15 @@ import { fetchExerciseSteps } from "../supabase/dataService.js";
 import { EX, exercise } from "./gymData.js";
 import { CLIPS } from "./gymBody.js";
 import {
-  advise, groupSets, load, liftLog, rm, vol, work, kind, num, plural, minutes, amount, setText, shortSet, kgn, kgCol, COLS,
+  advise, groupSets, load, recordOf, beaten, looksWrong, records, vol, work, kind, num, plural, minutes, amount, setText, shortSet, kgn, kgCol, COLS,
   stepOf, floorOf, isDb, isBar, loaded, newest, weekday,
 } from "./gymModel.js";
 import { saveWorkout, removeWorkout, saveLog, removeLog, saveMeasure, setPrefs, keepSession } from "./gymState.js";
 import {
   $, esc, ico, GROUPS, EQUIP, MUSCLE, DAYS, LONG, nameOf, sets, cap1, done, workouts, goals, notes, isPrio,
-  level, body, bodies, crop, KEY, names, STAR, groupBars, OPEN, eqChips,
+  at, short, level, body, bodies, crop, KEY, names, STAR, groupBars, OPEN, eqField, groupField,
 } from "./gymParts.js";
-import { P, BODY_KINDS, bodyUnit, bodyLog, tabs, when3, histRow, stats, charts } from "./gymStats.js";
+import { P, BODY_KINDS, bodyUnit, bodyLog, tabs, when3, histRow, recRow, stats, charts } from "./gymStats.js";
 
 let session = null;   // treino a decorrer (também em state.gym.session, para não se perder)
 let ask = null;       // série acabada de marcar: "Quantas ainda fazias?"
@@ -98,13 +98,34 @@ function live() {
     <article class="card now" id="gymNow"></article><div class="col">${S.ex.map((e, i) => card(e, i)).join("")}<button class="secondary-button" data-a="addlive" type="button">Juntar exercício</button></div></section>`;
   now();
 }
+// Uma linha com o recorde do exercício; muda logo que é batido.
+const CUP = `<svg class="cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4.500a3.500 3.500 0 0 0 3.800 4M16 6h3.500a3.500 3.500 0 0 1-3.800 4M12 14v4M8.500 20h7M10 20l.5-2h3l.5 2"/></svg>`;
+function prLine(e) {
+  const old = recordOf(e.id, done()), b = beaten(e, done());
+  if (!old) return "";
+  const was = setText(old.s, e.id);
+  if (!b) return `<p class="pr">${CUP}<span>${tr("Recorde: {0}", was)}</span><small>${short(at(old))}</small></p>`;
+  return `<p class="pr new">${CUP}<b>${tr(b.type === "forca" ? "Recorde de força: {0}" : "Recorde novo: {0}", setText(b.s, e.id))}</b><small>${tr(b.type === "forca" ? "Peso: {0}" : "Antes: {0}", was)}</small></p>`;
+}
+// A coluna "Antes" dá lugar à marca PR na série que bateu o recorde.
+function wasCell(e, s, w) {
+  const was = !s.warm && e.tip.last[w - 1];
+  return beaten(e, done())?.s === s ? `<span class="was"><em>PR</em></span>` : `<span class="was">${was ? shortSet(was, e.id) : "–"}</span>`;
+}
+function marks(i) {
+  const e = session.ex[i], root = $(`#gymMain [data-x="${i}"]`);
+  if (!root?.querySelector(".sets")) return;
+  let w = 0;
+  if (root.querySelector(".pr")) root.querySelector(".pr").outerHTML = prLine(e);
+  root.querySelectorAll(".set:not(.h)").forEach((x, j) => { const s = e.sets[j]; if (!s.warm) w++; x.querySelector(".was").outerHTML = wasCell(e, s, w); });
+}
 function card(e, i) {
   const S = session, X = exercise(e.id), n = work(e).filter(s => s.ok).length, t = work(e).length, tied = e.ss || S.ex[i - 1]?.ss, tag = tied ? `<span class="tag">Supersérie</span>` : "";
-  if (i !== S.cur) return `<article class="card ex shutx${allDone(e) ? " full" : ""}${tied ? " tied" : ""}" data-x="${i}"><button type="button" class="line" data-a="cur" data-i="${i}" aria-expanded="false"><span>${nameOf(X.id)}<small>${tag}${n ? tr("{0} de {1}", n, sets(t)) : `${sets(t)}. ${tr(e.tip.title)}`}</small></span>${allDone(e) ? ico("check") : ico("chevron-down")}</button></article>`;
+  if (i !== S.cur) return `<article class="card ex shutx${allDone(e) ? " full" : ""}${tied ? " tied" : ""}" data-x="${i}"><button type="button" class="line" data-a="cur" data-i="${i}" aria-expanded="false"><span>${nameOf(X.id)}<small>${beaten(e, done()) ? `<span class="tag">PR</span>` : ""}${tag}${n ? tr("{0} de {1}", n, sets(t)) : `${sets(t)}. ${tr(e.tip.title)}`}</small></span>${allDone(e) ? ico("check") : ico("chevron-down")}</button></article>`;
   let w = 0;
   return `<article class="card ex${tied ? " tied" : ""}" data-x="${i}"><button class="how" type="button" data-a="how" data-id="${e.id}" aria-label="Ver como se faz: ${nameOf(X.id)}">${thumb(X)}<span><h3>${nameOf(X.id)}</h3><small>${tag}${names(X.m)}. Descanso de ${clock(e.rest)}</small></span></button>
-    <div class="tip ${e.tip.dir}"><b>${e.tip.title}</b><span>${e.tip.why}</span></div>${notes()[e.id] ? `<p class="note"><b>Nota:</b> ${esc(notes()[e.id])}</p>` : ""}
-    <div class="sets"><div class="set h" aria-hidden="true"><span></span><span>Antes</span><span>${kgCol(e.id)}</span><span>${COLS[kind(e.id)]}</span><span>Feita</span></div>${e.sets.map((s, j) => { const k = s.warm ? "A" : ++w, was = !s.warm && e.tip.last[w - 1], l = `${nameOf(X.id)}, ${s.warm ? tr("aquecimento") : tr("série {0}", k)}`; return `<div class="set${s.ok ? " ok" : ""}${s.warm ? " warm" : ""}"><b>${k}</b><span class="was">${was ? shortSet(was, e.id) : "–"}</span><input data-f="kg" data-i="${i}" data-j="${j}" inputmode="decimal" value="${kgn(s.kg)}" aria-label="${l}, ${tr(kgCol(e.id))}"><input data-f="reps" data-i="${i}" data-j="${j}" inputmode="numeric" value="${s.reps || ""}" aria-label="${l}, ${tr(COLS[kind(e.id)]).toLowerCase()}"><button class="tick" type="button" data-a="tick" data-i="${i}" data-j="${j}" aria-pressed="${s.ok}" aria-label="${tr("{0} feita", l)}">${ico("check")}</button></div>`; }).join("")}</div>
+    <div class="tip ${e.tip.dir}"><b>${e.tip.title}</b><span>${e.tip.why}</span></div>${notes()[e.id] ? `<p class="note"><b>Nota:</b> ${esc(notes()[e.id])}</p>` : ""}${prLine(e)}
+    <div class="sets"><div class="set h" aria-hidden="true"><span></span><span>Antes</span><span>${kgCol(e.id)}</span><span>${COLS[kind(e.id)]}</span><span>Feita</span></div>${e.sets.map((s, j) => { const k = s.warm ? "A" : ++w, l = `${nameOf(X.id)}, ${s.warm ? tr("aquecimento") : tr("série {0}", k)}`; return `<div class="set${s.ok ? " ok" : ""}${s.warm ? " warm" : ""}"><b>${k}</b>${wasCell(e, s, w)}<input data-f="kg" data-i="${i}" data-j="${j}" inputmode="decimal" value="${kgn(s.kg)}" aria-label="${l}, ${tr(kgCol(e.id))}"><input data-f="reps" data-i="${i}" data-j="${j}" inputmode="numeric" value="${s.reps || ""}" aria-label="${l}, ${tr(COLS[kind(e.id)]).toLowerCase()}"><button class="tick" type="button" data-a="tick" data-i="${i}" data-j="${j}" aria-pressed="${s.ok}" aria-label="${tr("{0} feita", l)}">${ico("check")}</button></div>`; }).join("")}</div>
     <div class="exfoot"><button class="text-button" data-a="addset" data-i="${i}" type="button">Juntar série</button><button class="text-button" data-a="opts" data-i="${i}" type="button">Mais opções</button></div></article>`;
 }
 function now() {
@@ -183,6 +204,7 @@ const PAGES = {
     const e = exercise(p.id), v = load([{ id: e.id, n: 10 }]), help = Object.entries(e.m).filter(x => x[1] < 1).map(([k]) => MUSCLE[k]).map(x => /^Cabeça/.test(x.pt) ? x.g.name : x.name).filter((x, i, a) => a.indexOf(x) === i).join(", ");
     return { title: nameOf(e.id), html: `${e.media ? `<figure class="demo"><img src="${src(e)}" width="512" height="384" alt="Animação: ${esc(nameOf(e.id))}"></figure>` : `<div class="zoom small">${body("front", v, { label: "Músculos, frente" })}${body("back", v, { label: "Músculos, costas" })}</div><p class="muted">Este exercício ainda não tem animação. O desenho mostra os músculos que trabalha.</p>`}
       <p><b>Trabalha mais:</b> ${names(e.m)}.${help ? `<br><b>Também ajuda:</b> ${help}.` : ""}<br><b>Equipamento:</b> ${EQUIP[e.eq].toLowerCase()}.</p>
+      ${recordOf(e.id, done()) ? `<p class="pr">${CUP}<span>${tr("O teu recorde: {0}", setText(recordOf(e.id, done()).s, e.id))}</span><small>${short(at(recordOf(e.id, done())))}</small></p>` : ""}
       <div id="gymSteps">${stepsHtml(e)}</div>
       ${training() || p.nouse ? "" : `<button class="primary-button" type="button" data-a="use" data-id="${e.id}">Pôr num treino</button>`}
       ${e.media ? `<p class="muted">Animação: <a href="https://github.com/laurentwu/open-exercises-dataset" target="_blank" rel="noopener">Open Exercises Dataset</a>, de Laurent Wu, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>` : ""}` };
@@ -193,12 +215,12 @@ const PAGES = {
     const last = done().filter(d => !d.ago && d.list.some(e => exercise(e.id).m[p.id])).sort(newest)[0];
     return { title: m.g.name, group: m.g, html: `<div class="zoom">${["front", "back"].map(s => body(s, v, { tap: 1, only: m.g.id, sel: p.id, label: `${m.name}, ${s === "front" ? "frente" : "costas"}` })).join("")}</div>
       ${m.g.muscles.length > 1 ? `<div class="chips" role="group" aria-label="Músculo">${m.g.muscles.map(x => `<button type="button" data-a="mus" data-id="${x.id}" aria-pressed="${x.id === p.id}">${x.name}</button>`).join("")}</div>` : ""}
-      <p>${v[p.id] ? `<b>${sets(v[p.id])}</b> esta semana. Último treino: ${last.date === todayLocal() ? t("hoje") : LONG[last.day]}. Quando só ajuda, cada série conta metade.` : "Ainda não o trabalhaste esta semana."}</p>${eqChips(p)}
+      <p>${v[p.id] ? `<b>${sets(v[p.id])}</b> esta semana. Último treino: ${last.date === todayLocal() ? t("hoje") : LONG[last.day]}. Quando só ajuda, cada série conta metade.` : "Ainda não o trabalhaste esta semana."}</p>${eqField(p)}
       <div><h3>Trabalham mais</h3><ul class="plain">${more(main, p, "n1") || `<li class="muted" style="padding:14px 0">Nenhum com este equipamento.</li>`}</ul></div>
       ${help.length ? `<div><h3>Também ajudam</h3><ul class="plain">${more(help, p, "n2")}</ul></div>` : ""}` };
   },
   use(p) { return { title: "Pôr em que treino?", html: `<p>${nameOf(p.id)}</p>${workouts().length ? "" : `<p class="muted">Ainda não tens treinos.</p><button class="primary-button" type="button" data-a="new">Criar treino</button>`}<ul class="plain">${workouts().map(w => { const on = w.ex.some(e => e.id === p.id); return `<li><div class="line"><span>${esc(w.name)}<small>${when(w)}</small></span><button class="add" type="button" data-a="into" data-id="${w.id}" aria-pressed="${on}">${on ? "Está" : "Juntar"}</button></div></li>`; }).join("")}</ul>` }; },
-  lib(p) { return { title: p.pick === "swap" ? "Trocar exercício" : "Juntar exercício", html: `<label class="field">Procurar em ${num(Object.keys(EX).length)} exercícios<input id="gymQ" type="search" value="${esc(p.q || "")}" autocomplete="off"></label><div class="chips" role="group" aria-label="Zona do corpo">${GROUPS.map(g => `<button type="button" data-a="grp" data-id="${g.id}" aria-pressed="${p.g === g.id}">${g.name}</button>`).join("")}<button type="button" data-a="grp" data-id="cardio" aria-pressed="${p.g === "cardio"}">Cardio</button></div>${eqChips(p)}<ul class="plain" id="gymRes">${results(p)}</ul>` }; },
+  lib(p) { return { title: p.pick === "swap" ? "Trocar exercício" : "Juntar exercício", html: `<label class="field">Procurar em ${num(Object.keys(EX).length)} exercícios<input id="gymQ" type="search" value="${esc(p.q || "")}" autocomplete="off"></label><div class="picks">${groupField(p)}${eqField(p)}</div><ul class="plain" id="gymRes">${results(p)}</ul>` }; },
   edit(p) {
     const l = load(draft.ex);
     return { title: draft.id ? "Mudar treino" : "Criar treino", html: `<label class="field">Nome<input id="gymWname" value="${esc(draft.name)}" placeholder="Por exemplo, Push" maxlength="40" autocomplete="off"></label>
@@ -214,8 +236,8 @@ const PAGES = {
   },
   finish() {
     const d = doneSets(), n = d.reduce((s, e) => s + e.n, 0), ns = d.reduce((s, e) => s + (kind(e.id) === "cardio" ? 0 : e.n), 0), kg = session.ex.reduce((s, e) => s + vol({ id: e.id, sets: e.sets.filter(x => x.ok) }), 0), left = session.ex.flatMap(work).filter(s => !s.ok).length;
-    const rec = session.ex.filter(e => kind(e.id) === "kg").flatMap(e => { const ok = work(e).filter(s => s.ok), old = liftLog(e.id, done()); if (!ok.length || !old.length) return []; const f = ok.some(x => x.kg) || old.some(x => x.load) ? rm : x => x.reps, b = ok.reduce((a, x) => f(x) > f(a) ? x : a); return f(b) > Math.max(...old.map(x => f(x.best))) + .05 ? [[e.id, b]] : []; });
-    return { title: n ? "Treino feito" : "Ainda sem séries", html: n ? `<div class="stats"><div><strong>${ns}</strong><span class="muted">${ns === 1 ? "série" : "séries"}</span></div><div><strong>${mins()}</strong><span class="muted">min</span></div><div><strong>${num(kg)}</strong><span class="muted">kg no total</span></div></div>${rec.length ? `<div><h3>${rec.length === 1 ? "Recorde novo" : "Recordes novos"}</h3><ul class="plain">${rec.map(([id, b]) => `<li><div class="line"><span>${nameOf(id)}</span><span class="end">${setText(b, id)}</span></div></li>`).join("")}</ul></div>` : ""}<div style="max-width:300px;margin:auto">${bodies(load(d))}</div>${left ? `<p>${t(left === 1 ? "Ficou {0} por fazer. Só contam as que marcaste." : "Ficaram {0} por fazer. Só contam as que marcaste.", sets(left))}</p>` : ""}<div class="acts"><button class="primary-button" type="button" data-a="store">Guardar treino</button><button class="secondary-button" type="button" data-a="close">Continuar</button></div>` : `<p>Marca pelo menos uma série para guardares o treino.</p><button class="primary-button" type="button" data-a="close">Voltar ao treino</button>` };
+    const rec = session.ex.map(e => [e.id, beaten(e, done())]).filter(x => x[1]);
+    return { title: n ? "Treino feito" : "Ainda sem séries", html: n ? `<div class="stats"><div><strong>${ns}</strong><span class="muted">${ns === 1 ? "série" : "séries"}</span></div><div><strong>${mins()}</strong><span class="muted">min</span></div><div><strong>${num(kg)}</strong><span class="muted">kg no total</span></div></div>${rec.length ? `<div><h3>${rec.length === 1 ? "Recorde novo" : "Recordes novos"}</h3><ul class="plain">${rec.map(([id, b]) => `<li><div class="line"><span>${nameOf(id)}<small>${b.type === "forca" ? tr("Força estimada mais alta de sempre") : tr("Antes: {0}", setText(b.old.s, id))}</small></span><span class="end">${setText(b.s, id)}</span></div></li>`).join("")}</ul></div>` : ""}<div style="max-width:300px;margin:auto">${bodies(load(d))}</div>${left ? `<p>${t(left === 1 ? "Ficou {0} por fazer. Só contam as que marcaste." : "Ficaram {0} por fazer. Só contam as que marcaste.", sets(left))}</p>` : ""}<div class="acts"><button class="primary-button" type="button" data-a="store">Guardar treino</button><button class="secondary-button" type="button" data-a="close">Continuar</button></div>` : `<p>Marca pelo menos uma série para guardares o treino.</p><button class="primary-button" type="button" data-a="close">Voltar ao treino</button>` };
   },
   measure() { const name = BODY_KINDS[P.body], u = bodyUnit(P.body), last = bodyLog(P.body).at(-1); return { title: "Juntar medida", html: `<form id="gymMform" class="col" novalidate><label class="field">${t(name)} (${u})<input id="gymMval" inputmode="decimal" autocomplete="off" placeholder="${last ? num(last.value) : ""}" aria-describedby="gymMerr"></label><p id="gymMerr" role="alert" style="color:var(--danger)"></p><button class="primary-button" type="submit">Guardar</button></form>` }; },
   goals() { return { title: "Objetivos e prioridades", html: `<p>Quantas séries queres fazer por semana em cada grupo. Começa em 10. Com 0, o grupo fica sem objetivo.</p><p>Toca na estrela para dares prioridade a um grupo. O objetivo sobe 4 séries e ele aparece primeiro.</p><ul class="plain">${GROUPS.map(g => `<li><div class="line goal"><button class="starb" type="button" data-a="prio" data-id="${g.id}" aria-pressed="${isPrio(g.id)}" aria-label="Prioridade: ${g.name}">${STAR}</button><span>${g.name}</span><span class="step"><button type="button" data-a="goal" data-id="${g.id}" data-d="-1" aria-label="${g.name}: menos uma">−</button><b>${goals()[g.id]}</b><button type="button" data-a="goal" data-id="${g.id}" data-d="1" aria-label="${g.name}: mais uma">+</button></span></div></li>`).join("")}</ul>` }; },
@@ -235,6 +257,7 @@ const PAGES = {
     return { title: d.name, html: `<p>${when3(d)}${d.min ? `, ${d.min} min` : ""}. ${t("Toca num número para o corrigires.")}</p>${d.list.map((e, i) => { let w = 0; return `<div class="hx"><h3>${nameOf(e.id)}</h3><div class="sets"><div class="set h" aria-hidden="true"><span></span><span>${kgCol(e.id)}</span><span>${COLS[kind(e.id)]}</span><span></span></div>${e.sets.map((s, j) => { const k = s.warm ? "A" : ++w, l = `${nameOf(e.id)}, ${s.warm ? tr("aquecimento") : tr("série {0}", k)}`; return `<div class="set${s.warm ? " warm" : ""}"><b>${k}</b><input data-h="kg" data-i="${i}" data-j="${j}" inputmode="decimal" value="${kgn(s.kg)}" aria-label="${l}, ${tr(kgCol(e.id))}"><input data-h="reps" data-i="${i}" data-j="${j}" inputmode="numeric" value="${s.reps}" aria-label="${l}, ${tr(COLS[kind(e.id)]).toLowerCase()}"><button class="icon-button x" type="button" data-a="hrm" data-i="${i}" data-j="${j}" aria-label="Apagar: ${l}">${ico("x")}</button></div>`; }).join("")}</div></div>`; }).join("")}<button class="text-button danger" type="button" data-a="hdel" data-id="${d.id}">Apagar este treino</button>` };
   },
   hists() { return { title: "Todos os treinos", html: `<ul class="plain">${[...done()].sort(newest).map(histRow).join("")}</ul>` }; },
+  recs() { return { title: "Recordes", html: `<ul class="plain">${records(done()).map(recRow).join("")}</ul>` }; },
   // Um treino marcado, aberto a partir da Agenda.
   planned(p) {
     const w = workouts().find(x => x.id === p.id);
@@ -247,16 +270,16 @@ const PAGES = {
     <div><h3>Quanto descanso?</h3><p>Para ganhar músculo, mais de 1 minuto parece ajudar um pouco. Acima de 1 minuto e meio não se viu diferença. ${src2("https://www.frontiersin.org/articles/10.3389/fspor.2024.1429789/full", "Singer e colegas, 2024")}</p><p>Nos exercícios pesados é comum descansar 2 a 3 minutos, para renderes mais na série seguinte.</p></div>
     <div><h3>O aquecimento conta?</h3><p>Não. São séries leves para preparares o movimento, por isso ficam fora dos totais.</p></div>
     <div><h3>E uma semana mais leve?</h3><p>Se um exercício não melhora há 3 semanas, sugiro baixar cerca de 10%, ou o passo mais pequeno que houver. Se vários pesos param de subir e andas cansado, faz uma semana com metade das séries. São práticas comuns no ginásio. Não encontrei um estudo que diga o número certo.</p></div>
+    <div><h3>O que é um recorde (PR)?</h3><p>É o peso mais alto que já fizeste num exercício. Com o mesmo peso, ganha a série com mais repetições. O aquecimento não conta.</p><p>O recorde de força é outra coisa: levantaste menos peso, mas com tantas repetições que a força estimada é a maior de sempre. Só conta até 10 repetições.</p></div>
     <div><h3>O que é a força estimada?</h3><p>O peso que farias uma só vez, calculado pela tua melhor série. É menos certa quando a série tem mais de 10 repetições. Serve para veres a tendência, não para tentares esse peso.</p></div>
     <p class="muted">Se tiveres uma dor forte ou que não passa, pára e fala com um profissional de saúde.</p>
     <p class="muted">Desenho dos músculos: Humanome, a partir de Z-Anatomy e BodyParts3D, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, alterado.</p>` }; },
 };
 const inPlan = id => workouts().flatMap(w => w.ex).find(e => e.id === id);
-const fresh = id => inPlan(id) ? { ...inPlan(id), ss: false } : kind(id) === "cardio" ? { id, n: 1, rest: 60, kg: 0, reps: 20 } : kind(id) === "time" ? { id, n: 3, rest: 60, kg: 0, reps: 30 } : ({ id, n: 3, rest: 90, kg: exercise(id).eq === "corpo" ? 0 : isDb(id) ? 6 : isBar(id) ? 20 : 10, reps: 10 });
+const fresh = id => inPlan(id) ? { ...inPlan(id), ss: false } : kind(id) === "cardio" ? { id, n: 1, rest: 60, kg: 0, reps: 20 } : kind(id) === "time" ? { id, n: 3, rest: 60, kg: 0, reps: 30 } : ({ id, n: 3, rest: isBar(id) || stepOf(id) === 5 ? 150 : 90, kg: exercise(id).eq === "corpo" ? 0 : isDb(id) ? 6 : isBar(id) ? 20 : 10, reps: 10 });
 const copy = w => ({ ...w, days: [...w.days], ex: w.ex.map(e => ({ ...e })) });
 const A = {
   muscle: d => openSheet({ t: "muscle", id: d.id }), mus: d => { stack.at(-1).id = d.id; paint(true); },
-  eq: d => { const p = stack.at(-1); p.eq = d.id; p.nr = p.n1 = p.n2 = 0; paint(true); }, grp: d => { const p = stack.at(-1); p.g = p.g === d.id ? "" : d.id; p.nr = 0; paint(true); },
   start: d => { if (session) return openSheet({ t: "leave" }); shut(); start(workouts().find(w => w.id === d.id)); }, free: () => { if (session) return openSheet({ t: "leave" }); shut(); start({ name: "Treino livre", ex: [] }); openSheet({ t: "lib", pick: "live" }); },
   new: () => { draft = { name: "", days: [], time: null, ex: [] }; openSheet({ t: "edit" }); }, edit: d => { draft = copy(workouts().find(w => w.id === d.id)); openSheet({ t: "edit" }); },
   addex: () => openSheet({ t: "lib", pick: "draft" }), addlive: () => openSheet({ t: "lib", pick: "live" }),
@@ -295,7 +318,8 @@ const A = {
       if (bad) { say(bad); return $(`input[data-f="${s.kg > 600 ? "kg" : "reps"}"][data-i="${i}"][data-j="${j}"]`).focus(); }
     }
     if (!s.ok && !s.kg && loaded(e.id) && !s.zero) { s.zero = true; say("Escreve o peso. Se foi mesmo sem peso, toca outra vez."); return $(`input[data-f="kg"][data-i="${i}"][data-j="${j}"]`).focus({ preventScroll: true }); }
-    s.ok = !s.ok; let to = i;
+    if (!s.ok && s.sure !== s.kg && looksWrong(s, e.id, done())) { s.sure = s.kg; say(t("O teu recorde é {0}. Se {1} kg está certo, toca outra vez.", setText(recordOf(e.id, done()).s, e.id), kgn(s.kg))); return $(`input[data-f="kg"][data-i="${i}"][data-j="${j}"]`).focus({ preventScroll: true }); }
+    const had = beaten(e, done()); s.ok = !s.ok; let to = i;
     if (!s.ok) stopRest(); else {
       const [a, b] = chain(i), open = k => !allDone(S.ex[k]), seq = (x, y) => { for (let k = x; k <= y; k++) if (open(k)) return k; return -1; };
       let pause = s.warm ? Math.min(60, e.rest) : e.rest;
@@ -306,6 +330,8 @@ const A = {
       if (pause) rest(pause); else { restEnd = 0; tickRest(); if (to !== i) say(t("Agora: {0}", nameOf(S.ex[to].id))); else if (S.ex.every(allDone)) say("Treino completo. Toca em Acabar."); }
     }
     goTo(to); ($(`.tick[data-i="${i}"][data-j="${j}"]`) || $(`[data-x="${to}"] .tick[aria-pressed="false"]`))?.focus({ preventScroll: true });
+    const pr = s.ok && beaten(e, done()); // no fim, para nenhum outro aviso o tapar
+    if (pr && pr.s === s && pr.s !== had?.s) { say(t(pr.type === "forca" ? "{0}: recorde de força, {1}!" : "{0}: recorde novo, {1}!", nameOf(e.id), setText(s, e.id))); navigator.vibrate?.([80, 60, 160]); }
   },
   rir: d => {
     const { s, e } = ask, r = +d.id, st = stepOf(e.id), more = work(e).some(x => !x.ok); s.rir = r; ask = null; keep(); tickRest();
@@ -329,7 +355,7 @@ const A = {
     A.quit(); say("Treino guardado. Também está na Agenda.");
   },
   leave: () => { if (!doneSets().some(e => e.n)) return A.quit(); home(); window.scrollTo(0, 0); say("O treino fica à tua espera."); }, resume: () => { shut(); openView(); live(); goTo(session.cur); }, drop: () => openSheet({ t: "leave" }),
-  hist: d => openSheet({ t: "hist", id: d.id }), hists: () => openSheet({ t: "hists" }),
+  hist: d => openSheet({ t: "hist", id: d.id }), hists: () => openSheet({ t: "hists" }), recs: () => openSheet({ t: "recs" }),
   hrm: d => editLog(l => { l.list[d.i].sets.splice(d.j, 1); }),
   hdel: d => {
     const l = removeLog(d.id);
@@ -389,11 +415,12 @@ export function init() {
   document.addEventListener("change", e => {
     const t = e.target;
     if (!t.closest?.(".gym")) return;
-    if (t.dataset.f && session) { keep(); const s = session.ex[t.dataset.i].sets[t.dataset.j]; if (s.ok && !(s.reps > 0)) { s.ok = false; live(); say("Sem repetições, a série deixa de contar."); } }
+    if (t.dataset.f && session) { keep(); const s = session.ex[t.dataset.i].sets[t.dataset.j]; if (s.ok && !(s.reps > 0)) { s.ok = false; live(); say("Sem repetições, a série deixa de contar."); } else if (s.ok) { marks(+t.dataset.i); if (looksWrong(s, session.ex[t.dataset.i].id, done())) say("Esse peso é muito acima do teu recorde. Confirma."); } }
     if (t.dataset.h) {
       const { h, i, j } = t.dataset, v = parseFloat(t.value.replace(",", ".")), ok = h === "kg" ? v >= 0 && v <= 600 : v >= 1 && v <= 3600;
       if (ok) { editLog(l => { l.list[i].sets[j][h] = h === "reps" ? Math.round(v) : v; }, false); t.value = kgn(h === "reps" ? Math.round(v) : v); } else { paint(true); say("Esse número não dá. Ficou o que estava."); }
     }
+    if (t.dataset.pf && stack.length) { const p = stack.at(-1); p[t.dataset.pf] = t.value; p.nr = p.n1 = p.n2 = 0; if (p.t === "lib") $("#gymRes").innerHTML = results(p); else { paint(true); $("#gymSheet [data-pf]")?.focus({ preventScroll: true }); } }
     if (t.id === "gymLift") { P.lift = t.value; charts(); }
     if (t.id === "gymMgS") { P.mg = t.value; charts(); }
   });

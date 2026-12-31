@@ -159,8 +159,34 @@ export function liftLog(id, done) {
     return { date: dayOf(d), best, v: load ? Math.round(rm(best) * 10) / 10 : best.reps, load };
   }).sort((a, b) => a.date - b.date);
 }
+// O recorde é o peso mais alto; com o mesmo peso, mais repetições. Sem peso, no tempo e no cardio, conta a série maior.
+const heavier = (a, b, id) => (kind(id) === "kg" ? a.kg - b.kg || a.reps - b.reps : a.reps - b.reps || a.kg - b.kg);
+const topSet = (list, id) => list.reduce((a, s) => (!a || heavier(s, a, id) > 0 ? s : a), null);
+export function recordOf(id, done) {
+  let top = null;
+  for (const d of [...done].sort((a, b) => newest(b, a))) {
+    const s = topSet(d.list.filter(e => e.id === id).flatMap(work), id);
+    if (s && (!top || heavier(s, top.s, id) > 0)) top = { s, date: d.date };
+  }
+  return top;
+}
+// O que o treino de agora já bateu. "forca": menos peso, mas a força estimada é a maior de sempre
+// (só até 10 repetições, porque acima disso a conta é pouco certa). Na primeira vez não há recorde para bater.
+export function beaten(e, done) {
+  const old = recordOf(e.id, done), ok = work(e).filter(s => s.ok && s.reps > 0), s = topSet(ok, e.id);
+  if (!old || !s) return null;
+  if (heavier(s, old.s, e.id) > 0) return { type: "peso", s, old };
+  if (kind(e.id) !== "kg") return null;
+  const max = Math.max(...done.flatMap(d => d.list.filter(x => x.id === e.id).flatMap(work)).map(rm));
+  const f = ok.filter(x => x.kg > 0 && x.reps <= 10).reduce((a, x) => (!a || rm(x) > rm(a) ? x : a), null);
+  return f && rm(f) > max + .05 ? { type: "forca", s: f, old } : null;
+}
+// Um peso muito acima do recorde costuma ser engano (625 em vez de 62,5).
+export const looksWrong = (s, id, done) => { const r = recordOf(id, done)?.s.kg ?? 0; return kind(id) === "kg" && r > 0 && s.kg > r * 1.5 && s.kg - r >= 20; };
+
 export function records(done) {
-  return [...new Set(done.flatMap(d => d.list.map(e => e.id)))].map(id => { const l = liftLog(id, done), b = l.reduce((a, x) => x.v > a.v ? x : a); return { id, ...b }; }).sort((a, b) => b.date - a.date);
+  return [...new Set(done.flatMap(d => d.list.map(e => e.id)))].map(id => ({ id, r: recordOf(id, done) })).filter(x => x.r)
+    .map(({ id, r }) => ({ id, best: r.s, date: dayOf(r) })).sort((a, b) => b.date - a.date);
 }
 
 /* Sugestão: primeiro mais repetições, depois mais peso. */

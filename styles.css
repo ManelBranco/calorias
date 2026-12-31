@@ -3006,3 +3006,8 @@ button.year-row:disabled { opacity: 1; cursor: default; }
 .fc .gym-event .fc-event-title, .fc .gym-event .fc-event-main, .fc .gym-event .fc-event-time { color: var(--text); }
 @media (max-width: 480px) { .app-shell .bottom-nav .nav-item { font-size: .59rem; letter-spacing: -.03em; } }
 @media (max-width: 860px) { .gym .col.first { order: -1; } }
+.gym .pr { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.gym .pr small { margin-left: auto; color: var(--muted); font-size: .84rem; white-space: nowrap; }
+.gym .cup { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--link, var(--primary)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gym .was em { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--primary); color: #fff; font-size: .8rem; font-style: normal; font-weight: 700; }
+.gym .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .gym .picks select { padding-inline: 12px 8px; text-overflow: ellipsis; }
