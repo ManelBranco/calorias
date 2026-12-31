@@ -3,10 +3,11 @@
 // offline: cada mutação aplica-se primeiro localmente (otimista) e é
 // colocada numa fila ("outbox") que é enviada quando há ligação.
 
-import { supabase } from "./supabaseClient.js";
+import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabaseClient.js";
 import { readJSON, writeJSON } from "../storage.js";
 import { profileToRow, entryToRow, listToRow, listItemToRow, settingsToRow } from "./mappers.js";
 import { waterToRow } from "../today/waterModel.js";
+import { stepsToRow } from "../run/stepsModel.js";
 import { habitToRow, checkToRow } from "../today/streakModel.js";
 import { addDays, todayLocal } from "../utils.js";
 import { carToRow, refuelToRow, expenseToRow } from "../car/carModel.js";
@@ -106,6 +107,7 @@ export const UPSERT_CONFLICT = {
   money_budgets: "user_id,category",
   money_goals: "id",
   water_days: "user_id,log_date",
+  step_days: "user_id,log_date",
   habits: "id",
   habit_checks: "habit_id,log_date",
   streak_days: "user_id,log_date",
@@ -307,6 +309,10 @@ export function syncWaterUpsert(day, userId) {
   enqueueMutation(userId, "water_days", "upsert", { ...waterToRow(day, userId), updated_at: new Date().toISOString() });
 }
 
+export function syncStepsUpsert(day, userId) {
+  enqueueMutation(userId, "step_days", "upsert", { ...stepsToRow(day, userId), updated_at: new Date().toISOString() });
+}
+
 export function syncHabitUpsert(habit, userId) {
   enqueueMutation(userId, "habits", "upsert", { ...habitToRow(habit, userId), updated_at: new Date().toISOString() });
 }
@@ -356,6 +362,42 @@ export async function fetchExerciseSteps(id, lang) {
   return { steps: es ? data.steps_es : data.steps_en ?? [], lang: es ? "es" : "en" };
 }
 
+// ---------- Passos do telemóvel ----------
+
+// Endereço para onde o telemóvel manda os passos. A chave do endereço é pública; quem identifica a pessoa é o código.
+export const STEPS_ADDRESS = `${SUPABASE_URL}/rest/v1/rpc/send_steps?apikey=${SUPABASE_ANON_KEY}`;
+
+async function call(name, args) {
+  try {
+    const { data, error } = await supabase.rpc(name, args);
+    return error ? { ok: false } : { ok: true, data };
+  } catch {
+    return { ok: false };
+  }
+}
+
+// O código novo, ou null se falhou.
+export async function createStepCode() {
+  const { data } = await call("create_step_code", { p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone ?? "" });
+  return data ?? null;
+}
+export const deleteStepCode = async () => (await call("delete_step_code")).ok;
+// { lastAt } se há código, false se não há, null se não foi possível saber.
+export async function stepCodeStatus() {
+  const { ok, data } = await call("step_code_status");
+  return !ok ? null : data?.length ? { lastAt: data[0].last_at } : false;
+}
+
+// As linhas desde esse dia, ou null se não foi possível ler.
+export async function fetchRecentSteps(userId, from) {
+  try {
+    const { data, error } = await supabase.from("step_days").select("log_date, steps").eq("user_id", userId).gte("log_date", from);
+    return error ? null : data;
+  } catch {
+    return null;
+  }
+}
+
 // ---------- Leitura inicial (usada uma vez no arranque, online) ----------
 
 // O Supabase devolve no máximo 1000 linhas de cada vez: o que pode passar disso vem por páginas.
@@ -371,7 +413,7 @@ async function fetchAll(build) {
 }
 
 export async function fetchRemoteState(userId) {
-  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals, waterDays, habits, habitChecks, streakDays, runPlans, runs, gymWorkouts, gymLogs, bodyMeasures, gymPrefs] = await Promise.all([
+  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals, waterDays, habits, habitChecks, streakDays, runPlans, runs, gymWorkouts, gymLogs, bodyMeasures, gymPrefs, stepDays] = await Promise.all([
     supabase.from("items").select("*").eq("user_id", userId),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("weight_history").select("*").eq("user_id", userId),
@@ -396,13 +438,14 @@ export async function fetchRemoteState(userId) {
     fetchAll(() => supabase.from("gym_logs").select("*").eq("user_id", userId).order("id")),
     fetchAll(() => supabase.from("body_measures").select("*").eq("user_id", userId).order("id")),
     supabase.from("gym_prefs").select("*").eq("user_id", userId).maybeSingle(),
+    supabase.from("step_days").select("log_date, steps").eq("user_id", userId).order("log_date", { ascending: false }),
   ]);
   const error = items.error || profile.error || weightHistory.error
     || agendaEntries.error || lists.error || listItems.error || settings.error
     || cars.error || refuels.error || expenses.error
     || moneyTx.error || moneyBudgets.error || moneyGoals.error || waterDays.error
     || habits.error || habitChecks.error || streakDays.error || runPlans.error || runs.error
-    || gymWorkouts.error || gymLogs.error || bodyMeasures.error || gymPrefs.error;
+    || gymWorkouts.error || gymLogs.error || bodyMeasures.error || gymPrefs.error || stepDays.error;
   if (error) throw error;
   return {
     items: items.data,
@@ -419,6 +462,7 @@ export async function fetchRemoteState(userId) {
     moneyBudgets: moneyBudgets.data,
     moneyGoals: moneyGoals.data,
     waterDays: waterDays.data,
+    stepDays: stepDays.data,
     habits: habits.data,
     habitChecks: habitChecks.data,
     streakDays: streakDays.data,

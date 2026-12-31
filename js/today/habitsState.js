@@ -12,6 +12,7 @@ import { dayPlan } from "./todayModel.js";
 import { areaOf } from "./areasModel.js";
 import { runGoalToday, currentPlan } from "../run/runState.js";
 import { glassesOn } from "./waterModel.js";
+import { stepsOn } from "../run/stepsModel.js";
 import {
   normalizeHabit, normalizeCheck, normalizeStreakDay, rowToHabit, rowToCheck, rowToStreakDay,
   dayGoals, isComplete, streakInfo, emptyDays, splitHabit, MAX_HABITS,
@@ -134,6 +135,7 @@ export function todaysGoals(now = new Date()) {
     today, plan: dayPlan({ now, events: timetable.events, entries: entries.filter(e => counts(e.area, e.title)), lists, listItems }),
     habits: state.habits.filter(h => counts(h.area, h.name)), checks: state.habitChecks,
     glasses: glassesOn(state.water, today), waterGoal: settings.waterGoal,
+    steps: stepsOn(state.steps, today), stepGoal: settings.streakSteps && !paused.has("body") ? settings.stepGoal : null,
     foodLogged: state.items.some(i => i.date === today),
     run: paused.has("body") ? null : past ? pastRun(today) : runGoalToday(today),
     useWater: settings.streakWater, useFood: settings.streakFood, useRun: settings.streakRun,

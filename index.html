@@ -602,6 +602,19 @@
             </article>
           </div>
 
+          <article class="card run-block" id="stepsCard" aria-labelledby="stepsTitle">
+            <div class="today-head"><h3 id="stepsTitle">Passos</h3><button class="text-button" id="stepsGoalOpen" type="button"></button></div>
+            <div class="run-big steps-big" aria-live="polite"><strong id="stepsCount">0</strong><p id="stepsOf"></p></div>
+            <div class="run-track steps-track" id="stepsTrack" role="img" hidden><i></i></div>
+            <p class="run-note" id="stepsNote"></p>
+            <div class="steps-week" id="stepsWeek" hidden><div class="steps-days" id="stepsDays"></div></div>
+            <p class="run-note" id="stepsAverage" hidden></p>
+            <div class="run-actions is-even">
+              <button class="primary-button" id="stepsAdd" type="button">Escrever passos</button>
+              <button class="secondary-button" id="stepsPhoneOpen" type="button">Receber do telemóvel</button>
+            </div>
+          </article>
+
           <article class="card money-chart" id="runPaceCard" hidden>
             <h3 class="money-chart-title">O teu ritmo</h3>
             <p class="money-chart-caption">Minutos por quilómetro. Quanto mais acima, mais rápido.</p>
@@ -1438,6 +1451,109 @@
       </section>
     </div>
 
+    <div class="modal-backdrop" id="stepsModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="stepsModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Passos</p>
+            <h2 id="stepsModalTitle">Escrever passos</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <form id="stepsForm" class="entry-form" autocomplete="off" novalidate>
+          <label>Passos
+            <input id="stepsInput" type="text" inputmode="numeric" placeholder="8000" />
+          </label>
+          <label>Data
+            <input id="stepsDate" type="date" />
+          </label>
+          <p class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="stepsGoalModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="stepsGoalModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Passos</p>
+            <h2 id="stepsGoalModalTitle">Objetivo de passos</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <form id="stepsGoalForm" class="entry-form" autocomplete="off" novalidate>
+          <label>Passos por dia
+            <input id="stepsGoalInput" type="text" inputmode="numeric" placeholder="8000" />
+          </label>
+          <label class="entry-done-row"><input id="stepsStreak" type="checkbox" /> Contar para a chama</label>
+          <p class="entry-error" role="alert"></p>
+          <div class="entry-actions">
+            <button class="text-button entry-delete" id="stepsGoalOff" type="button" hidden>Tirar objetivo</button>
+            <button class="primary-button" type="submit">Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="stepsPhoneModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="stepsPhoneModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Passos</p>
+            <h2 id="stepsPhoneModalTitle">Receber do telemóvel</h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <div class="steps-phone">
+          <p class="run-note">O telemóvel manda os passos sozinho para o Prumo. Preparas uma vez, em cerca de 5 minutos.</p>
+          <p class="run-note" id="phoneOut">Precisas de ter conta e sessão iniciada. Sem conta, escreve os passos à mão.</p>
+          <div class="steps-phone" id="phoneIn">
+            <p class="run-note steps-status" id="phoneStatus" role="status"></p>
+            <p class="run-note" id="phoneNoCode" hidden>O código só aparece quando é criado. Se já não o tens, cria outro.</p>
+            <div class="steps-phone" id="phoneCodeBox" hidden>
+              <div class="steps-copy"><div><strong>Endereço</strong><code id="phoneAddress" translate="no"></code></div><button class="secondary-button" id="phoneAddressCopy" type="button" aria-label="Copiar o endereço">Copiar</button></div>
+              <div class="steps-copy"><div><strong>O teu código</strong><code id="phoneCode" translate="no"></code></div><button class="secondary-button" id="phoneCodeCopy" type="button" aria-label="Copiar o código">Copiar</button></div>
+              <p class="run-note">Não mostres o código a ninguém. Só serve para escrever passos na tua conta.</p>
+            </div>
+            <div class="run-actions is-even">
+              <button class="primary-button" id="phoneCreate" type="button">Criar o meu código</button>
+              <button class="text-button" id="phoneOff" type="button" hidden>Desligar</button>
+            </div>
+            <div class="run-choice is-two" id="phoneKind" role="group" aria-label="Telemóvel">
+              <button type="button" data-v="iphone" aria-pressed="true">iPhone</button>
+              <button type="button" data-v="android" aria-pressed="false">Android</button>
+            </div>
+            <div id="phoneIphone">
+              <ol class="steps-list">
+                <li>Abre a app Atalhos e cria um atalho novo.</li>
+                <li>Junta "Encontrar amostras de saúde". Escolhe Passos e a data de início hoje.</li>
+                <li>Se usas relógio ou pulseira, junta um filtro para uma só origem. Sem isso, os passos contam a dobrar.</li>
+                <li>Junta "Calcular estatísticas" e escolhe Soma.</li>
+                <li>Junta "Obter conteúdo do URL" e cola o endereço. Em Método escolhe POST e em Corpo escolhe JSON.</li>
+                <li>No JSON junta um texto chamado <code translate="no">code</code> com o teu código, e um número chamado <code translate="no">steps</code> com a soma.</li>
+                <li>Carrega no play uma vez e autoriza. Depois, em Automatização, corre o atalho sempre que abres uma app que usas todos os dias.</li>
+              </ol>
+              <p class="settings-note">Os nomes podem mudar um pouco com a versão do iPhone. Com ele bloqueado, não dá para ler os passos, por isso uma hora certa pode falhar.</p>
+            </div>
+            <div id="phoneAndroid" hidden>
+              <ol class="steps-list">
+                <li>Instala a app Health Connect e liga lá a app que conta os teus passos.</li>
+                <li>Instala a app HC Webhook, da Play Store. Não é nossa e pode ser paga.</li>
+                <li>Em Data Types liga só Steps, com a opção Daily.</li>
+                <li>Em Webhooks junta o endereço.</li>
+                <li>No mesmo sítio junta um header chamado <code translate="no">x-prumo-code</code> com o teu código.</li>
+                <li>Escolhe de quanto em quanto tempo manda e carrega em Sync Now para experimentar.</li>
+              </ol>
+            </div>
+            <p class="settings-note">O telemóvel nunca baixa o número de um dia, só o pode subir.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <div class="modal-backdrop" id="runLogModal" aria-hidden="true">
       <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="runLogTitle">
         <div class="modal-header">
@@ -1680,6 +1796,7 @@
           <label class="entry-done-row"><input id="streakWaterInput" type="checkbox" /> Beber a água toda</label>
           <label class="entry-done-row"><input id="streakFoodInput" type="checkbox" /> Registar uma refeição</label>
           <label class="entry-done-row"><input id="streakRunInput" type="checkbox" /> Correr nos dias marcados</label>
+          <label class="entry-done-row" id="streakStepsRow"><input id="streakStepsInput" type="checkbox" /> Cumprir o objetivo de passos</label>
         </div>
       </section>
     </div>

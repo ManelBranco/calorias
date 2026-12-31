@@ -53,6 +53,7 @@ export function exportCharts(state, today) {
     ...lifts,
     bar(t("Km a correr ou a caminhar por semana"), week, "Km", perWeek(run.runs, today, r => r.km)),
     bar(t("Copos de água por dia, últimos 30 dias"), day, t("Copos"), perDay(state.water, today, w => w.glasses)),
+    bar(t("Passos por dia, últimos 30 dias"), day, t("Passos"), perDay(state.steps, today, d => d.steps)),
     bar(t("Despesas por mês (€)"), t("Mês"), t("Despesas (€)"), fromFirst(spent)),
   ].filter(c => c.points.length > (c.type === "line" ? 1 : 0));
 }

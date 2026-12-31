@@ -77,6 +77,8 @@ export function buildDemoState(raw, today) {
   const water = [{ date: today, glasses: o.glasses, ml: 250 }];
   for (let i = 1; i < Math.min(o.flameDays, 30) + 1; i++) water.push({ date: addDays(today, -i), glasses: o.waterGoal, ml: 250 });
 
+  const steps = Array.from({ length: 7 }, (_, i) => ({ date: addDays(today, -i), steps: [6240, 9120, 7480, 8310, 5960, 10240, 8050][i] }));
+
   const habits = o.habits.map((name, position) => ({ id: id(), name, days: 127, position }));
   const habitChecks = habits.slice(0, o.habitsDone).map(h => ({ key: `${h.id}|${today}`, habitId: h.id, date: today, done: true }));
   // Os dias de trás, para as áreas e o resumo do mês não aparecerem vazios.
@@ -135,12 +137,12 @@ export function buildDemoState(raw, today) {
     theme: o.theme, ownerId: null,
     agenda: {
       entries, lists: [], listItems: [],
-      settings: { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: "23:30", defaultListsCreated: true, hasTimetable: false, moneyAutoDiary: false, moneyAutoCar: false, waterGoal: o.waterGoal, glassMl: 250, streakWater: true, streakFood: true, gymDays: "gngnlnn" },
+      settings: { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: "23:30", defaultListsCreated: true, hasTimetable: false, moneyAutoDiary: false, moneyAutoCar: false, waterGoal: o.waterGoal, glassMl: 250, streakWater: true, streakFood: true, stepGoal: 8000, gymDays: "gngnlnn" },
       timetable: { events: [], fetchedAt: null },
     },
     car: { cars: [], refuels: [], expenses: [], activeCarId: null },
     money: { transactions, budgets: [], goals: [], month: ym },
-    water, habits, habitChecks, streakDays, run, gym,
+    water, steps, habits, habitChecks, streakDays, run, gym,
     welcomed: true,
   };
 }

@@ -12,6 +12,7 @@ import { byDate, activePlan } from "./runModel.js";
 import { adapt, betterTime, easyPace, tempoPace, targetPace, clashes } from "./runPlan.js";
 import { drawLongChart, drawPaceChart } from "./runCharts.js";
 import { km, clock, longDate, shortDate, whenLabel, goalLabel, KIND_LABELS, DAY_LONG, DAY_SHORT, dayIndex } from "./runFormat.js";
+import { init as initSteps, showSteps } from "./stepsUI.js";
 import { init as initModals, openGoal, openLog, openGymDay } from "./runModals.js";
 
 const $ = selector => document.querySelector(selector);
@@ -226,10 +227,12 @@ function render() {
 export function showRun() {
   legs = "ok";
   render();
+  showSteps();
 }
 
 export function init() {
   initModals(() => { legs = "ok"; render(); });
+  initSteps();
   onChange(render);
   ["#runNewPlan", "#runEdit", "#runNextPlan"].forEach(id => $(id).addEventListener("click", openGoal));
   ["#runAdd", "#runEmptyAdd"].forEach(id => $(id).addEventListener("click", () => openLog()));

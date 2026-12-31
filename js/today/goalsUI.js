@@ -42,6 +42,7 @@ const MISSING = {
   water: n => plural(n, "copo de água", "copos de água"),
   food: () => t("registar uma refeição"),
   run: () => t("a corrida de hoje"),
+  steps: n => t("{0} passos", numberFormatter.format(n)),
 };
 
 function joinList(parts) {
@@ -257,7 +258,7 @@ let goalsDialog = null;
 const liters = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
 function renderGoalsForm() {
-  const { waterGoal, glassMl, streakWater, streakFood, streakRun } = state.agenda.settings;
+  const { waterGoal, glassMl, streakWater, streakFood, streakRun, stepGoal, streakSteps } = state.agenda.settings;
   $("#waterGoalValue").textContent = plural(waterGoal, "copo", "copos");
   $("#waterGoalTotal").textContent = `São ${liters.format((waterGoal * glassMl) / 1000)} L por dia`;
   $("#waterGoalLess").disabled = waterGoal <= 1;
@@ -267,6 +268,8 @@ function renderGoalsForm() {
   $("#streakWaterInput").checked = streakWater;
   $("#streakFoodInput").checked = streakFood;
   $("#streakRunInput").checked = streakRun;
+  $("#streakStepsRow").hidden = !stepGoal;
+  $("#streakStepsInput").checked = streakSteps;
 }
 
 function changeGoal(delta) {
@@ -339,5 +342,6 @@ export function init() {
   $("#streakWaterInput").addEventListener("change", e => updateSettings({ streakWater: e.target.checked }));
   $("#streakFoodInput").addEventListener("change", e => updateSettings({ streakFood: e.target.checked }));
   $("#streakRunInput").addEventListener("change", e => updateSettings({ streakRun: e.target.checked }));
+  $("#streakStepsInput").addEventListener("change", e => updateSettings({ streakSteps: e.target.checked }));
 }
 

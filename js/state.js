@@ -15,6 +15,8 @@ import { normalizeTransaction, normalizeBudget, normalizeGoal } from "./money/mo
 import { mergeRemoteMoney } from "./money/moneyState.js";
 import { validateWater } from "./today/waterModel.js";
 import { mergeRemoteWater } from "./today/waterState.js";
+import { mergeRemoteSteps } from "./run/stepsState.js";
+import { validateSteps, normalizeStepGoal } from "./run/stepsModel.js";
 import { normalizeHabit, normalizeCheck, normalizeStreakDay } from "./today/streakModel.js";
 import { mergeRemoteHabits } from "./today/habitsState.js";
 import { normalizePlan, normalizeRun, normalizeGymDays, NO_GYM } from "./run/runModel.js";
@@ -60,7 +62,7 @@ export const PROFILE_LIMITS = {
 };
 
 // Agenda: valores por omissão e limites das definições do sono.
-export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: null, defaultListsCreated: false, hasTimetable: false, moneyAutoDiary: true, moneyAutoCar: true, waterGoal: 8, glassMl: 250, streakWater: true, streakFood: true, streakRun: true, gymDays: NO_GYM, areas: normalizeAreas(null) };
+export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: null, defaultListsCreated: false, hasTimetable: false, moneyAutoDiary: true, moneyAutoCar: true, waterGoal: 8, glassMl: 250, streakWater: true, streakFood: true, streakRun: true, stepGoal: null, streakSteps: false, gymDays: NO_GYM, areas: normalizeAreas(null) };
 export const SETTINGS_LIMITS = { sleepMinutes: { min: 240, max: 720, step: 15 }, prepMinutes: { min: 0, max: 240, step: 1 }, waterGoal: { min: 1, max: 40, step: 1 }, glassMl: { min: 50, max: 1000, step: 10 } };
 
 // Camadas do calendário (só locais, nunca vão para a fila).
@@ -116,6 +118,7 @@ function emptyState(theme) {
     car: emptyCar(),
     money: emptyMoney(),
     water: [], // copos de água por dia: { date, glasses, ml }
+    steps: [], // passos por dia: { date, steps }
     habits: [],
     habitChecks: [],
     run: { plans: [], runs: [] },
@@ -326,6 +329,8 @@ export function normalizeSettings(raw) {
     streakWater: s.streakWater !== false,
     streakFood: s.streakFood !== false,
     streakRun: s.streakRun !== false,
+    stepGoal: normalizeStepGoal(s.stepGoal ?? null),
+    streakSteps: s.streakSteps === true,
     gymDays: normalizeGymDays(s.gymDays),
     areas: normalizeAreas(s.areas),
   };
@@ -412,6 +417,7 @@ export function loadState() {
     car: validateCar(saved.car),
     money: validateMoney(saved.money),
     water: validateWater(saved.water),
+    steps: validateSteps(saved.steps),
     habits: validArray(saved.habits, normalizeHabit),
     habitChecks: validArray(saved.habitChecks, normalizeCheck),
     streakDays: validArray(saved.streakDays, normalizeStreakDay),
@@ -604,12 +610,13 @@ export function mergeRemoteState(remote, userId) {
   // E o dinheiro (movimentos, orçamentos, objetivos), igualmente antes do commit.
   const money = mergeRemoteMoney(remote, userId, ownerIsNull);
   const water = mergeRemoteWater(remote, userId, ownerIsNull);
+  const steps = mergeRemoteSteps(remote, userId, ownerIsNull);
   const habits = mergeRemoteHabits(remote, userId, ownerIsNull);
   const run = mergeRemoteRun(remote, userId, ownerIsNull);
   const gym = mergeRemoteGym(remote, userId, ownerIsNull);
   commit({
     ...state, items, weightHistory: sortByDate(weightHistory), profile,
-    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, money: { ...state.money, ...money }, water, ...habits, run, gym, ownerId: userId,
+    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, money: { ...state.money, ...money }, water, steps, ...habits, run, gym, ownerId: userId,
     // Conta que já tinha perfil: não é nova, não precisa das boas-vindas.
     welcomed: state.welcomed || !!remote.profile,
   });

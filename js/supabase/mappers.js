@@ -97,6 +97,8 @@ export function settingsToRow(settings, userId) {
     streak_water: settings.streakWater !== false,
     streak_food: settings.streakFood !== false,
     streak_run: settings.streakRun !== false,
+    step_goal: settings.stepGoal ?? null,
+    streak_steps: settings.streakSteps === true,
     gym_days: settings.gymDays ?? "nnnnnnn",
     areas: settings.areas ?? null,
   };
@@ -116,6 +118,8 @@ export function rowToSettings(row) {
     streakWater: row.streak_water !== false,
     streakFood: row.streak_food !== false,
     streakRun: row.streak_run !== false,
+    stepGoal: row.step_goal ?? null,
+    streakSteps: row.streak_steps === true,
     gymDays: row.gym_days ?? "nnnnnnn",
     areas: row.areas ?? null,
   };

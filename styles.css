@@ -3031,3 +3031,25 @@ button.year-row:disabled { opacity: 1; cursor: default; }
 .gym .cup { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--link, var(--primary)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gym .was em { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--primary); color: #fff; font-size: .8rem; font-style: normal; font-weight: 700; }
 .gym .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .gym .picks select { padding-inline: 12px 8px; text-overflow: ellipsis; }
+
+/* Passos */
+.steps-big strong { font-size: 2.8rem; font-variant-numeric: tabular-nums; }
+.steps-track { margin: 0; }
+.steps-days { --line: 0; position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.steps-days button { display: grid; justify-items: center; gap: 6px; padding: 0 0 6px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; }
+.steps-days .is-today { color: var(--text); font-weight: 700; }
+.steps-column { display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 96px; border-bottom: 1px solid var(--border); }
+.steps-column i { width: min(100%, 26px); border-radius: 6px 6px 0 0; background: var(--viz-1); }
+.steps-days .is-reached i { background: var(--viz-2); }
+.steps-days.has-goal::before { content: ""; position: absolute; inset: calc((1 - var(--line)) * 96px) 0 auto; border-top: 2px dashed color-mix(in oklch, var(--text) 45%, transparent); pointer-events: none; }
+.run-actions.is-even { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.steps-phone { display: grid; gap: 14px; min-width: 0; }
+.steps-copy { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; }
+.steps-copy > div { min-width: 0; }
+.steps-copy code { display: block; overflow-wrap: anywhere; color: var(--muted); font-family: inherit; font-size: 0.82rem; user-select: all; }
+.steps-copy button { flex: none; }
+.steps-list { display: grid; gap: 10px; margin: 0 0 12px; padding-left: 22px; color: var(--text); line-height: 1.5; }
+.steps-list code { padding: 1px 6px; border-radius: 6px; background: var(--surface-soft); font-family: inherit; font-weight: 600; }
+/* Com o cartão dos passos são cinco: o último ocupa a linha toda. */
+.today-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 1100px) { .today-tiles:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); } .today-tiles > :last-child:nth-child(odd) { grid-column: auto; } }

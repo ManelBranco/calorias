@@ -55,7 +55,7 @@ test("exportar: todas as secções da demonstração, sem perder linhas", async 
 
 test("exportar: sem dados sai só o perfil, e o link do horário nunca vai", () => {
   const state = buildDemoState(normalizeDemo({}), "2027-01-07");
-  Object.assign(state, { items: [], water: [], habits: [], habitChecks: [], streakDays: [], weightHistory: [], run: { plans: [], runs: [] }, car: { cars: [], refuels: [], expenses: [] }, money: { transactions: [], budgets: [], goals: [] }, gym: { ...state.gym, workouts: [], logs: [], measures: [] } });
+  Object.assign(state, { items: [], water: [], steps: [], habits: [], habitChecks: [], streakDays: [], weightHistory: [], run: { plans: [], runs: [] }, car: { cars: [], refuels: [], expenses: [] }, money: { transactions: [], budgets: [], goals: [] }, gym: { ...state.gym, workouts: [], logs: [], measures: [] } });
   state.agenda = { ...state.agenda, entries: [], lists: [], listItems: [], settings: { ...state.agenda.settings, areas: [] } };
   assert.deepEqual(exportSheets(state, labels).map(s => s.name), ["Perfil"]);
   state.agenda.timetable = { events: [{ title: "Aula", start: "2027-01-05T09:00:00", end: "2027-01-05T10:00:00", location: "Sala 1", url: "https://segredo.example" }] };
@@ -64,7 +64,7 @@ test("exportar: sem dados sai só o perfil, e o link do horário nunca vai", () 
 });
 
 test("exportar: gráficos só com dados, com as contas certas", () => {
-  const state = full(), empty = { ...state, items: [], water: [], weightHistory: [], gym: { ...state.gym, logs: [] }, run: { plans: [], runs: [] }, money: { transactions: [], budgets: [], goals: [] }, car: { cars: [], refuels: [], expenses: [] } };
+  const state = full(), empty = { ...state, items: [], water: [], steps: [], weightHistory: [], gym: { ...state.gym, logs: [] }, run: { plans: [], runs: [] }, money: { transactions: [], budgets: [], goals: [] }, car: { cars: [], refuels: [], expenses: [] } };
   assert.deepEqual(exportCharts(empty, "2027-01-07"), []);
   state.weightHistory = [{ date: "2027-01-03", weight: 71 }, { date: "2027-01-01", weight: 72 }];
   const charts = exportCharts(state, "2027-01-07"), by = n => charts.find(c => c.title.startsWith(n));

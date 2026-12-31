@@ -85,7 +85,7 @@ export function nextUp(items, now) {
 }
 
 // Dia -> o que foi registado nesse dia ("comida", "dinheiro", ...). Dias futuros não contam.
-export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [], water = [], runs = [], logs = [], checks = [] }, today) {
+export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [], water = [], steps = [], stepGoal = null, runs = [], logs = [], checks = [] }, today) {
   const days = new Map();
   const add = (date, kind) => {
     const d = typeof date === "string" ? date.slice(0, 10) : "";
@@ -103,6 +103,8 @@ export function activityByDay({ items = [], entries = [], transactions = [], ref
   logs.forEach(l => add(l.date, "treino"));
   weights.forEach(w => add(w.date, "peso"));
   water.forEach(w => { if (w.glasses > 0) add(w.date, "água"); });
+  // Os passos podem chegar sozinhos todos os dias: só contam os dias com o objetivo cumprido.
+  if (stepGoal) steps.forEach(d => { if (d.steps >= stepGoal) add(d.date, "passos"); });
   return days;
 }
 

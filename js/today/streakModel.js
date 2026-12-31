@@ -68,7 +68,7 @@ export const habitsOn = (habits, date, checks = []) =>
   habits.filter(h => isHabitOn(h, date) && !isSkipped(checks, h.id, date)).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
 
 // O que o dia pede. Aulas e eventos não contam: acabam sozinhos.
-export function dayGoals({ today, plan = [], habits = [], checks = [], glasses = 0, waterGoal = 8, foodLogged = false, run = null, useWater = true, useFood = true, useRun = true }) {
+export function dayGoals({ today, plan = [], habits = [], checks = [], glasses = 0, waterGoal = 8, foodLogged = false, run = null, steps = 0, stepGoal = null, useWater = true, useFood = true, useRun = true }) {
   const goals = [];
   const tasks = plan.filter(i => i.canToggle);
   const doneChecks = new Set(checks.filter(c => c.done && c.date === today).map(c => c.habitId));
@@ -79,11 +79,13 @@ export function dayGoals({ today, plan = [], habits = [], checks = [], glasses =
   // Só nos dias em que há corrida marcada (ou já feita).
   if (useRun && run) group("run", 1, run.done ? 1 : 0);
   if (useWater) group("water", waterGoal, glasses);
+  // Só com objetivo escolhido e se a pessoa quis que contasse.
+  if (stepGoal) group("steps", stepGoal, steps);
   if (useFood) group("food", 1, foodLogged ? 1 : 0);
   return goals;
 }
 
-// A pontuação do dia: cada tarefa e cada hábito valem um; a água, a corrida e a comida também valem um cada.
+// A pontuação do dia: cada tarefa e cada hábito valem um; a água, a corrida, os passos e a comida também valem um cada.
 export function dayScore(goals) {
   let done = 0;
   let total = 0;

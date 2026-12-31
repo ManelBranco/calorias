@@ -39,6 +39,7 @@ export function exportSheets(state, { today, meals, activities, goals }) {
     sheet("Diário", ["Data", "Refeição", "Alimento", "Quantidade (g)", "Calorias", "Proteína (g)", "Hidratos (g)", "Gordura (g)", "Preço (€)"],
       recent(state.items).map(i => [day(i.date), t(meals[i.meal]), i.name, i.quantity || null, round(i.calories), round(i.protein), round(i.carbs), round(i.fat), i.price ? round(i.price, 2) : null])),
     sheet("Água", ["Data", "Copos", "Copo (ml)", "Total (ml)"], recent(state.water).map(w => [day(w.date), w.glasses, w.ml, w.glasses * w.ml])),
+    sheet("Passos", ["Data", "Passos"], recent(state.steps).map(d => [day(d.date), d.steps])),
     sheet("Peso", ["Data", "Peso (kg)"], recent(state.weightHistory).map(w => [day(w.date), w.weight])),
     sheet("Agenda", ["Data", "Início", "Fim", "Tipo", "Título", "Feito", "Área", "Notas"],
       recent(agenda.entries).map(e => [day(e.date), e.startTime, e.endTime, t(e.kind === "event" ? "Evento" : "Tarefa"), e.title, e.kind === "event" ? null : yes(e.done), area(e.area, e.title), e.notes])),
@@ -80,6 +81,7 @@ export function exportSheets(state, { today, meals, activities, goals }) {
     [t("Sexo"), t(p.gender === "female" ? "Feminino" : "Masculino")], [t("Idade"), p.age], [t("Altura (cm)"), p.height], [t("Peso (kg)"), p.weight],
     [t("Atividade"), t(activities[p.activity].label)], [t("Objetivo"), t(goals[p.goal].label)],
     [t("Copos de água por dia"), agenda.settings.waterGoal],
+    ...(agenda.settings.stepGoal ? [[t("Objetivo de passos por dia"), agenda.settings.stepGoal]] : []),
     ...all.map(s => [t("Linhas em {0}", s.name), s.rows.length]),
   ]);
   // Os gráficos vêm primeiro: é a folha que se vê ao abrir.

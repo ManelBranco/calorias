@@ -25,6 +25,7 @@ import { icon } from "../icons.js";
 import { parseCapture } from "./quickCapture.js";
 import { MAX_GLASSES, glassesOn } from "./waterModel.js";
 import { addGlasses } from "./waterState.js";
+import { stepsOn } from "../run/stepsModel.js";
 import { dayPlan, progress, nextUp, activityByDay, yearRows } from "./todayModel.js";
 import { init as initGoals, renderFlame, renderHabits } from "./goalsUI.js";
 import { init as initAreas, renderAreas, openMonth } from "./areasUI.js";
@@ -166,7 +167,7 @@ function renderPlan(plan) {
 
 // ---------- Resumos ----------
 
-function tile({ key, label, iconName, value, unit, note, share, warn, go }) {
+function tile({ key, label, iconName, value, unit, note, share, warn, go, target }) {
   const b = el("button", `today-tile${warn ? " is-warn" : ""}`);
   b.type = "button";
   b.dataset.key = key;
@@ -185,7 +186,12 @@ function tile({ key, label, iconName, value, unit, note, share, warn, go }) {
     track.append(fill);
     b.append(track);
   }
-  b.addEventListener("click", () => (go === "settings" ? openAgendaSettings() : openView(go)));
+  b.addEventListener("click", () => {
+    if (go === "settings") return openAgendaSettings();
+    openView(go);
+    if (target) $(target).scrollIntoView({ block: "center" });
+    return undefined;
+  });
   return b;
 }
 
@@ -245,8 +251,19 @@ function carTile(today) {
   };
 }
 
+// Só aparece a quem escolheu um objetivo de passos.
+function stepsTile(today) {
+  const { stepGoal } = state.agenda.settings;
+  if (!stepGoal) return [];
+  const n = stepsOn(state.steps, today);
+  return [{
+    key: "steps", label: "Passos", iconName: "run", go: "runView", target: "#stepsCard", value: numberFormatter.format(n),
+    note: n >= stepGoal ? "objetivo cumprido" : t("de {0} por dia", numberFormatter.format(stepGoal)), share: n / stepGoal,
+  }];
+}
+
 function renderTiles(now, today) {
-  paint($("#todayTiles"), "tiles", [foodTile(today), moneyTile(today), sleepTile(now), carTile(today)], models => models.map(tile));
+  paint($("#todayTiles"), "tiles", [foodTile(today), moneyTile(today), sleepTile(now), carTile(today), ...stepsTile(today)], models => models.map(tile));
 }
 
 // ---------- Água ----------
@@ -300,7 +317,7 @@ function describeDay(date) {
 function renderYear(today) {
   days = activityByDay({
     items: state.items, entries: state.agenda.entries, transactions: state.money.transactions,
-    refuels: state.car.refuels, carExpenses: state.car.expenses, weights: state.weightHistory, water: state.water, runs: state.run.runs, logs: state.gym.logs, checks: state.habitChecks,
+    refuels: state.car.refuels, carExpenses: state.car.expenses, weights: state.weightHistory, water: state.water, steps: state.steps, stepGoal: state.agenda.settings.stepGoal, runs: state.run.runs, logs: state.gym.logs, checks: state.habitChecks,
   }, today);
   const year = today.slice(0, 4);
   const logged = [...days.keys()].filter(d => d.startsWith(year)).length;

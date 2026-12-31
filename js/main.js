@@ -28,6 +28,7 @@ import { init as initTodayUI, setVisible as setTodayVisible } from "./today/toda
 import { init as initWelcome, maybeWelcome } from "./welcome.js";
 import { init as initAdmin, checkAdmin } from "./admin/adminUI.js";
 import { checkToday } from "./today/goalsUI.js";
+import { refreshSteps } from "./run/stepsState.js";
 import { init as initPush, disablePush, resumePush } from "./push.js";
 import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
 import { fetchRemoteState, flushOutbox, clearOutbox, hasPendingMutations, setSyncSession, isSyncSessionArmed } from "./supabase/dataService.js";
@@ -242,6 +243,8 @@ function startApp() {
       retryConnectIfNeeded();
       handleDayChange();
       resumePush();
+      // Os passos que o telemóvel mandou entretanto.
+      refreshSteps().then(checkToday).catch(() => {});
       setTodayVisible(document.querySelector("#todayView").classList.contains("active"));
       // O cartão do sono pode estar desatualizado (o intervalo para em segundo plano).
       if (agendaActive()) {

@@ -29,6 +29,7 @@ const PICKERS = {
   height: { title: "Quanto medes?", unit: "cm", min: 120, max: 220, step: 1 },
   weight: { title: "Quanto pesas?", unit: "kg", min: 35, max: 200, step: 0.5 },
   water: { title: "Quantos copos de água por dia?", unit: "copos", min: 1, max: 40, step: 1 },
+  steps: { title: "Quantos passos queres dar por dia?", unit: "passos", min: 1000, max: 40000, step: 500 },
   sleep: { title: "Quantas horas queres dormir?", unit: "horas", min: 4, max: 12, step: 0.5 },
 };
 const ACTIVITY_BARS = { sedentary: 1, light: 2, moderate: 3, very: 4, athlete: 5 };
@@ -39,6 +40,7 @@ const SECTIONS = [
   { id: "habits", label: "Objetivos e hábitos", note: "O que queres melhorar e fazer todos os dias", steps: ["focus", "habits"], done: () => false },
   { id: "gym", label: "Ginásio", note: "Um plano com os dias e os exercícios", steps: ["gym"], done: () => state.gym.workouts.length > 0 },
   { id: "run", label: "Corrida", note: "Um plano semana a semana", steps: ["run"], done: () => !!activePlan(state.run.plans) },
+  { id: "steps", label: "Passos", note: "Um objetivo para cada dia", steps: ["steps"], done: () => !!state.agenda.settings.stepGoal },
   { id: "money", label: "Dinheiro", note: "Quanto recebes, quanto queres gastar e poupar", steps: ["money", "saving"], done: () => state.money.budgets.length > 0 || state.money.goals.length > 0 || state.money.transactions.length > 0 },
   { id: "car", label: "Carro", note: "Para juntar abastecimentos e despesas", steps: ["car"], done: () => state.car.cars.length > 0 },
 ];
@@ -60,7 +62,7 @@ const has = name => answered.has(name) && steps().includes(name);
 function newAnswers() {
   const { waterGoal, sleepMinutes } = state.agenda.settings;
   return {
-    ...state.profile, weight: state.weightHistory.at(-1)?.weight ?? state.profile.weight, water: waterGoal, sleep: sleepMinutes / 60,
+    ...state.profile, weight: state.weightHistory.at(-1)?.weight ?? state.profile.weight, water: waterGoal, sleep: sleepMinutes / 60, steps: 8000,
     sections: new Set(), areas: new Map(), habits: new Set(), ownHabit: "",
     gym: { days: new Set(), home: false, trained: false, time: "" },
     run: { goalKm: 5, runs: false, nowKm: "", nowMin: "", perWeek: 3 },
@@ -130,6 +132,7 @@ const SAVES = {
   sections: () => { if (d.sections.size && !d.sections.has("food") && !state.items.length && !state.water.length) updateSettings({ streakFood: false, streakWater: false }); },
   water: () => updateSettings({ waterGoal: d.water }),
   sleep: () => updateSettings({ sleepMinutes: d.sleep * 60 }),
+  steps: () => updateSettings({ stepGoal: d.steps }),
   focus: () => { if (d.areas.size) saveAreas(); },
   habits: () => newHabits().forEach(h => saveHabit(h)),
   // O ginásio vem antes da corrida (ver SECTIONS), para o plano fugir aos dias de pernas.
@@ -407,6 +410,7 @@ function summary() {
   if (has("habits")) put("Hábitos", newHabits().map(h => h.name).join(", "));
   if (has("gym")) put("Ginásio", workouts().map(w => t(w.name)).join(", "));
   if (has("run")) { const r = runNow(); if (r.plan) put("Corrida", t("{0} km em {1} semanas", km(r.plan.goalKm), r.weeks)); }
+  if (has("steps")) put("Passos", t("{0} por dia", numberFormatter.format(d.steps)));
   if (has("money")) {
     const total = Object.values(d.budgets).reduce((s, v) => s + (amount(v) ?? 0), 0);
     if (total) put("Limite por mês", eur(total));
