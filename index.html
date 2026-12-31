@@ -2,7 +2,7 @@
 <html lang="pt-PT" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://agmoetqqqucrtmzuuluv.supabase.co wss://agmoetqqqucrtmzuuluv.supabase.co https://world.openfoodfacts.org https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://agmoetqqqucrtmzuuluv.supabase.co wss://agmoetqqqucrtmzuuluv.supabase.co https://world.openfoodfacts.org https://search.openfoodfacts.org https://cdn.jsdelivr.net https://esm.sh https://unpkg.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Prumo — a tua vida em ordem: calorias, agenda, carro e dinheiro." />
     <title>Prumo</title>
@@ -165,6 +165,11 @@
                 <p class="flame-note" id="flameNote" aria-live="polite"></p>
               </div>
             </div>
+            <div class="flame-score" id="flameScore" hidden>
+              <p><span id="scoreText"></span><strong id="scorePercent"></strong></p>
+              <div class="score-bar" id="scoreBar" aria-hidden="true"><i></i><b></b></div>
+              <small id="scoreMissing"></small>
+            </div>
             <ol class="flame-week" id="flameWeek" aria-label="Últimos 7 dias"></ol>
             <div class="flame-recover" id="flameRecover" hidden>
               <p id="recoverText"></p>
@@ -216,6 +221,24 @@
               </div>
             </div>
             <ul class="plan-list" id="habitList"></ul>
+            <details class="habit-ended" id="habitEnded" hidden>
+              <summary id="habitEndedCount"></summary>
+              <ul class="plan-list" id="habitEndedList"></ul>
+            </details>
+          </article>
+
+          <article class="card today-areas">
+            <div class="today-head">
+              <h3>As tuas áreas</h3>
+            </div>
+            <div id="areaStall"></div>
+            <div class="area-tabs" id="areaTabs" role="group" aria-label="Ver por semana ou por ano">
+              <button type="button" data-tab="week" aria-pressed="true">Esta semana</button>
+              <button type="button" data-tab="goals" id="areaGoalsTab" aria-pressed="false"></button>
+            </div>
+            <div class="area-days" id="areaDays" aria-hidden="true"></div>
+            <ol class="area-list" id="areaList"></ol>
+            <p class="area-key" id="areaKey" aria-hidden="true"><span class="is-done">Feito</span><span class="is-planned">Marcado</span><span class="is-missed">Ficou por fazer</span></p>
           </article>
 
           <div class="today-stack">
@@ -243,7 +266,7 @@
               <h3>O teu ano</h3>
               <button class="text-button" id="weekButton" type="button">Resumo da semana</button>
             </div>
-            <div class="year-grid" id="todayYear" role="img"></div>
+            <div class="year-grid" id="todayYear" role="group"></div>
             <p class="year-note" id="todayYearNote"></p>
           </article>
         </section>
@@ -487,6 +510,7 @@
           <div class="calendar-layers" id="calendarLayers" role="group" aria-label="Mostrar no calendário">
             <button type="button" data-layer="timetable" aria-pressed="true">Aulas</button>
             <button type="button" data-layer="entries" aria-pressed="true">Tarefas</button>
+            <button type="button" data-layer="habits" aria-pressed="true">Hábitos</button>
             <button type="button" data-layer="lists" aria-pressed="true">Listas</button>
             <button type="button" data-layer="car" aria-pressed="true">Carro</button>
             <button type="button" data-layer="run" aria-pressed="true">Corrida</button>
@@ -848,7 +872,7 @@
       <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal-header">
           <div>
-            <p class="eyebrow">Código de barras / entrada manual / TCA Local</p>
+            <p class="eyebrow">Pesquisa / foto / código de barras</p>
             <h2 id="modalTitle">Adicionar alimento</h2>
           </div>
           <button class="icon-button" id="closeModalButton" type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
@@ -865,7 +889,7 @@
         <div class="search-panel">
             <label>
                 Pesquisar Alimento (Por Nome)
-                <input id="foodSearchInput" type="text" placeholder="Ex: Frango, Aveia, Arroz..." autocomplete="off" />
+                <input id="foodSearchInput" type="text" placeholder="Ex.: arroz cozido, ovo, banana" autocomplete="off" />
             </label>
             <ul id="searchResults" class="search-results"></ul>
         </div>
@@ -938,6 +962,11 @@
             <button class="segment active" type="button" data-kind="task" role="radio" aria-checked="true">Tarefa</button>
             <button class="segment" type="button" data-kind="event" role="radio" aria-checked="false">Evento</button>
           </div>
+          <p class="settings-note" id="entryKindNote"></p>
+          <div class="entry-week-note" id="entryWeekNote" hidden>
+            <p>Repete-se todas as semanas. O que mudares aqui só mexe neste dia.</p>
+            <button class="text-button" id="entryEditWeekly" type="button">Mudar todas as semanas</button>
+          </div>
           <label>Título
             <input id="entryTitleInput" type="text" maxlength="200" placeholder="Ex.: Entregar relatório" />
           </label>
@@ -947,6 +976,19 @@
           <label id="entryUntilRow"><span>Repetir todos os dias até <span class="entry-optional">(opcional)</span></span>
             <input id="entryUntilInput" type="date" />
           </label>
+          <label class="entry-done-row" id="entryWeeklyRow"><input id="entryWeeklyInput" type="checkbox" /> Repetir todas as semanas</label>
+          <fieldset class="pick-field" id="entryDaysField" hidden>
+            <legend>Em que dias</legend>
+            <div class="day-picker" id="entryDays">
+              <button type="button" data-day="1" aria-pressed="false" aria-label="Segunda">S</button>
+              <button type="button" data-day="2" aria-pressed="false" aria-label="Terça">T</button>
+              <button type="button" data-day="3" aria-pressed="false" aria-label="Quarta">Q</button>
+              <button type="button" data-day="4" aria-pressed="false" aria-label="Quinta">Q</button>
+              <button type="button" data-day="5" aria-pressed="false" aria-label="Sexta">S</button>
+              <button type="button" data-day="6" aria-pressed="false" aria-label="Sábado">S</button>
+              <button type="button" data-day="0" aria-pressed="false" aria-label="Domingo">D</button>
+            </div>
+          </fieldset>
           <div class="form-grid entry-times">
             <label><span>Início <span class="entry-optional" id="entryStartHint">(opcional)</span></span>
               <input id="entryStartInput" type="time" />
@@ -955,7 +997,10 @@
               <input id="entryEndInput" type="time" />
             </label>
           </div>
-          <label>Notas
+          <label>Área
+            <select id="entryAreaSelect"></select>
+          </label>
+          <label id="entryNotesRow">Notas
             <textarea id="entryNotesInput" rows="3"></textarea>
           </label>
           <label class="entry-done-row" id="entryDoneRow">
@@ -1495,12 +1540,85 @@
             </div>
             <button class="text-button" id="habitThisMonth" type="button">Este mês inteiro</button>
           </fieldset>
+          <fieldset class="pick-field">
+            <legend>A que horas <span class="entry-optional">(opcional)</span></legend>
+            <div class="form-grid entry-times">
+              <label>Início
+                <input id="habitTimeStart" type="time" />
+              </label>
+              <label>Fim
+                <input id="habitTimeEnd" type="time" />
+              </label>
+            </div>
+            <p class="settings-note">Com hora, também aparece na Agenda.</p>
+          </fieldset>
+          <label class="entry-done-row"><input id="habitEvent" type="checkbox" /> É um evento: passa sozinho e não conta para a chama</label>
+          <label>Área
+            <select id="habitArea"></select>
+          </label>
           <p id="habitError" class="entry-error" role="alert"></p>
           <div class="entry-actions">
             <button class="text-button entry-delete" id="habitDelete" type="button" hidden>Apagar</button>
             <button class="primary-button" type="submit">Guardar</button>
           </div>
         </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="areaModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="areaModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow" id="areaRank"></p>
+            <h2 id="areaModalTitle"></h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <div class="entry-form">
+          <label>Objetivos, um por linha
+            <textarea id="areaGoals" rows="4" maxlength="1800"></textarea>
+          </label>
+          <div>
+            <h3 class="area-sub">Esta semana</h3>
+            <ul class="plan-list" id="areaItems"></ul>
+            <button class="secondary-button" id="areaAdd" type="button">Juntar à agenda</button>
+          </div>
+          <div>
+            <h3 class="area-sub">Prioridade</h3>
+            <div class="area-actions">
+              <button class="secondary-button" id="areaUp" type="button">Subir</button>
+              <button class="secondary-button" id="areaDown" type="button">Descer</button>
+              <button class="secondary-button" id="areaPause" type="button"></button>
+            </div>
+            <p class="settings-note" id="areaPauseNote"></p>
+          </div>
+          <label>Nome da área
+            <input id="areaName" type="text" maxlength="30" />
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="monthModal" aria-hidden="true">
+      <section class="modal refuel-modal" role="dialog" aria-modal="true" aria-labelledby="monthModalTitle">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow" id="monthYear"></p>
+            <h2 id="monthModalTitle" aria-live="polite"></h2>
+          </div>
+          <button class="icon-button" data-dialog-close type="button" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button>
+        </div>
+        <p id="monthLead"></p>
+        <div class="month-grid" id="monthGrid"></div>
+        <div class="month-day" id="monthDay" aria-live="polite"></div>
+        <div id="monthAreas">
+          <h3 class="area-sub">Por área</h3>
+          <div id="monthTally"></div>
+        </div>
+        <div class="month-nav">
+          <button class="text-button" id="monthPrev" type="button">Mês anterior</button>
+          <button class="text-button" id="monthNext" type="button">Mês seguinte</button>
+        </div>
       </section>
     </div>
 
@@ -1535,7 +1653,7 @@
         </div>
         <div class="settings-block">
           <strong>O que acende a chama</strong>
-          <p class="settings-note">As tarefas e os hábitos do dia contam sempre. As aulas não contam.</p>
+          <p class="settings-note">A chama acende com 70% feito. As tarefas e os hábitos contam sempre. As aulas, os eventos e as áreas em pausa não contam.</p>
           <label class="entry-done-row"><input id="streakWaterInput" type="checkbox" /> Beber a água toda</label>
           <label class="entry-done-row"><input id="streakFoodInput" type="checkbox" /> Registar uma refeição</label>
           <label class="entry-done-row"><input id="streakRunInput" type="checkbox" /> Correr nos dias marcados</label>

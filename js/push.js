@@ -36,7 +36,7 @@ function buildMessages() {
   const { entries, lists, listItems, timetable, settings } = state.agenda;
   return morningMessages({
     now: new Date(), morning: state.morning, settings, events: timetable.events, entries, lists, listItems,
-    runs: upcomingRuns(today), habits: state.habits, perDay: moneyPerDay(today), streak: streakInfo(state.streakDays, today).count,
+    runs: upcomingRuns(today), habits: state.habits, checks: state.habitChecks, perDay: moneyPerDay(today), streak: streakInfo(state.streakDays, today).count,
   });
 }
 

@@ -1,8 +1,9 @@
 import { state, addItem, updateItem, MEALS, toggleFavorite } from "./state.js";
-import { searchFoodCombined, fetchProductByEan, handleApiError, nutrimentsPer100g, packageQuantityOf } from "./api.js";
+import { searchOpenFoodFacts, fetchProductByEan, handleApiError, nutrimentsPer100g, packageQuantityOf } from "./api.js";
 import * as scanner from "./scanner.js";
 import { parseDecimal, decimalToInput, showToast } from "./utils.js";
 import { icon } from "./icons.js";
+import { searchLocalFoods } from "./food/foodSearch.js";
 import { init as initMealPhoto, resetMealPhoto, pickMealPhoto } from "./food/mealPhoto.js";
 
 const $ = selector => document.querySelector(selector);
@@ -15,6 +16,7 @@ let editingItem = null;
 let lastFocusedElement = null;
 let searchTimer;
 let searchRequestId = 0;
+let mealPhotoName = ""; // nome posto pela foto: só muda sozinho se não o tiveres editado
 
 function renderMealSelectOptions() {
   const select = $("#itemMealSelect");
@@ -79,9 +81,7 @@ export function openModal(meal = "snacks", itemToEdit = null) {
   $("#itemForm").reset();
   $("#foodSearchInput").value = "";
   $("#barcodeInput").value = currentBarcode;
-  const resultList = $("#searchResults");
-  resultList.replaceChildren();
-  resultList.classList.remove("active");
+  cancelSearch();
 
   const submitButton = $("#itemForm button[type='submit']");
 
@@ -111,6 +111,7 @@ export function openModal(meal = "snacks", itemToEdit = null) {
 }
 
 async function closeModal() {
+  cancelSearch();
   resetMealPhoto();
   document.removeEventListener("keydown", handleModalKeydown);
   try {
@@ -132,12 +133,28 @@ export function openMealPhoto() {
 }
 
 // Total dos alimentos vistos na foto. Mudar a quantidade ajusta calorias e macros.
-function applyMealPhoto(total) {
-  fillForm(total);
+// `first`: a foto acabou de chegar. Depois disso, o preço e um nome escrito à mão ficam como estão.
+function applyMealPhoto(total, first) {
+  if (first) {
+    fillForm(total);
+    currentBarcode = "";
+    $("#barcodeInput").value = "";
+  } else {
+    $("#itemQuantityInput").value = decimalToInput(total.quantity);
+    if ($("#itemNameInput").value === mealPhotoName) $("#itemNameInput").value = total.name;
+    fillNutrition(total);
+    updateCalculatedPrice();
+  }
+  mealPhotoName = total.name;
   currentProductPer100g = per100gFromItem(total);
-  currentBarcode = "";
-  $("#barcodeInput").value = "";
-  updateFavoriteButtonVisual(total.name);
+  updateFavoriteButtonVisual($("#itemNameInput").value.trim());
+}
+
+function fillNutrition(values) {
+  $("#itemCaloriesInput").value = Math.round(values.calories);
+  $("#itemProteinInput").value = decimalToInput(values.protein);
+  $("#itemFatInput").value = decimalToInput(values.fat);
+  $("#itemCarbsInput").value = decimalToInput(values.carbs);
 }
 
 function updateItemNutritionFromProduct() {
@@ -147,10 +164,7 @@ function updateItemNutritionFromProduct() {
     const value = currentProductPer100g[key] * factor;
     return Number.isFinite(value) ? value : 0;
   };
-  $("#itemCaloriesInput").value = Math.round(scaled("calories"));
-  $("#itemProteinInput").value = decimalToInput(scaled("protein"));
-  $("#itemFatInput").value = decimalToInput(scaled("fat"));
-  $("#itemCarbsInput").value = decimalToInput(scaled("carbs"));
+  fillNutrition({ calories: scaled("calories"), protein: scaled("protein"), fat: scaled("fat"), carbs: scaled("carbs") });
 }
 
 // Preenche o formulário com um produto (por 100 g) vindo da pesquisa ou do código de barras.
@@ -193,70 +207,91 @@ async function lookupBarcode(raw) {
   }
 }
 
-function renderSearchResults(results) {
+// Fecha a lista e descarta respostas que ainda venham a caminho.
+function cancelSearch() {
+  clearTimeout(searchTimer);
+  searchRequestId++;
   const resultList = $("#searchResults");
   resultList.replaceChildren();
-
-  if (results.length === 0) {
-    const li = document.createElement("li");
-    li.className = "search-result-item";
-    li.textContent = "Sem resultados.";
-    resultList.append(li);
-    resultList.classList.add("active");
-    return;
-  }
-
-  results.forEach(food => {
-    const li = document.createElement("li");
-    li.className = "search-result-item";
-
-    const info = document.createElement("div");
-    const strong = document.createElement("strong");
-    strong.textContent = food.name;
-    const small = document.createElement("small");
-    small.textContent = `${food.calories} kcal/100g`;
-    info.append(strong, small);
-
-    const tag = document.createElement("span");
-    tag.className = `source-tag ${food.isLocal ? "insa" : "off"}`;
-    tag.textContent = food.source;
-
-    li.append(info, tag);
-    li.addEventListener("click", () => {
-      applyProduct({
-        name: food.name,
-        per100g: { calories: food.calories, protein: food.protein, fat: food.fat, carbs: food.carbs },
-        packageQuantity: food.packageQuantity,
-      });
-      resultList.classList.remove("active");
-      $("#foodSearchInput").value = "";
-      showToast("Alimento selecionado.");
-    });
-    resultList.append(li);
-  });
-  resultList.classList.add("active");
+  resultList.classList.remove("active");
 }
+
+function searchResultNode(food, tagText, tagClass) {
+  const li = document.createElement("li");
+  li.className = "search-result-item";
+
+  const info = document.createElement("div");
+  const strong = document.createElement("strong");
+  strong.translate = false; // é um nome, não uma frase da app
+  strong.textContent = food.name;
+  const small = document.createElement("small");
+  small.textContent = `${food.calories} kcal/100g`;
+  info.append(strong, small);
+
+  const tag = document.createElement("span");
+  tag.className = `source-tag ${tagClass}`;
+  tag.textContent = tagText;
+
+  li.append(info, tag);
+  li.addEventListener("click", () => {
+    applyProduct({
+      name: food.name,
+      per100g: { calories: food.calories, protein: food.protein, fat: food.fat, carbs: food.carbs },
+      packageQuantity: food.packageQuantity,
+      barcode: food.barcode,
+    });
+    cancelSearch();
+    $("#foodSearchInput").value = "";
+    showToast("Alimento selecionado.");
+  });
+  return li;
+}
+
+const BRAND_LOADING = "A procurar também produtos de marca…";
+const BRAND_OFFLINE = "Sem ligação à internet: os produtos de marca não aparecem.";
+const BRAND_FAILED = "A Open Food Facts não respondeu. Tenta daqui a pouco.";
+const NO_RESULTS = "Sem resultados. Preenche os valores em baixo: fica guardado e volta a aparecer nesta pesquisa.";
+// As licenças da BLS (CC BY 4.0) e da Open Food Facts (ODbL) pedem que se diga a fonte.
+const SOURCES = "Fontes: USDA, BLS 4.0 do Max Rubner-Institut (CC BY 4.0, adaptado) e Open Food Facts.";
 
 function bindSearch() {
   $("#foodSearchInput").addEventListener("input", e => {
-    clearTimeout(searchTimer);
-    const query = e.target.value;
+    cancelSearch();
+    const query = e.target.value.trim();
+    if (query.length < 2) return;
+    const requestId = searchRequestId;
     const resultList = $("#searchResults");
-    if (query.length < 2) {
-      searchRequestId++; // ignora respostas de pesquisas anteriores
-      resultList.classList.remove("active");
-      return;
-    }
+
+    // Os teus e os genéricos aparecem logo, sem rede. Os de marca juntam-se por baixo, sem mudar a ordem.
+    const local = searchLocalFoods(query, { items: state.items, history: state.history });
+    const status = document.createElement("li");
+    status.className = "search-note";
+    status.setAttribute("role", "status");
+    status.textContent = BRAND_LOADING;
+    resultList.append(...local.map(f => (f.isOwn ? searchResultNode(f, "Teu", "own") : searchResultNode(f, "Genérico", "generic"))), status);
+    resultList.scrollTop = 0;
+    resultList.classList.add("active");
+
     searchTimer = setTimeout(async () => {
-      const requestId = ++searchRequestId;
-      $("#scannerStatus").textContent = "A pesquisar no INSA e Open Food Facts...";
+      let brands = [];
+      let problem = "";
       try {
-        const results = await searchFoodCombined(query);
-        // Uma pesquisa mais recente já foi feita: esta resposta chegou tarde.
-        if (requestId === searchRequestId) renderSearchResults(results);
+        brands = await searchOpenFoodFacts(query);
       } catch (err) {
-        showToast(handleApiError(err));
+        console.warn(handleApiError(err), err);
+        problem = navigator.onLine ? BRAND_FAILED : BRAND_OFFLINE;
       }
+      if (requestId !== searchRequestId) return; // já há uma pesquisa mais recente
+      status.before(...brands.map(f => searchResultNode(f, f.source, "off")));
+      if (local.length + brands.length > 0) {
+        const credit = document.createElement("li");
+        credit.className = "search-note";
+        credit.textContent = SOURCES;
+        status.after(credit);
+      }
+      if (problem) status.textContent = problem;
+      else if (local.length + brands.length === 0) status.textContent = NO_RESULTS;
+      else status.remove();
     }, 400);
   });
 }

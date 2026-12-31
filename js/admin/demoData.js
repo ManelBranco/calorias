@@ -79,6 +79,11 @@ export function buildDemoState(raw, today) {
 
   const habits = o.habits.map((name, position) => ({ id: id(), name, days: 127, position }));
   const habitChecks = habits.slice(0, o.habitsDone).map(h => ({ key: `${h.id}|${today}`, habitId: h.id, date: today, done: true }));
+  // Os dias de trás, para as áreas e o resumo do mês não aparecerem vazios.
+  for (let i = 1; i < Math.min(o.flameDays, 30) + first; i++) {
+    const date = addDays(today, -i);
+    habits.forEach((h, n) => { if ((i + n) % 4) habitChecks.push({ key: `${h.id}|${date}`, habitId: h.id, date, done: true }); });
+  }
 
   const entries = o.tasks.map((title, i) => ({ id: id(), kind: "task", title, date: today, startTime: i === 0 ? "18:00" : null, endTime: null, done: i < o.tasksDone, notes: "" }));
 

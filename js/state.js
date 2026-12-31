@@ -19,6 +19,7 @@ import { normalizeHabit, normalizeCheck, normalizeStreakDay } from "./today/stre
 import { mergeRemoteHabits } from "./today/habitsState.js";
 import { normalizePlan, normalizeRun, normalizeGymDays, NO_GYM } from "./run/runModel.js";
 import { mergeRemoteRun } from "./run/runState.js";
+import { normalizeArea, normalizeAreas } from "./today/areasModel.js";
 import { normalizeMorning } from "./today/morningModel.js";
 import { normalizeCar, normalizeRefuel, normalizeExpense } from "./car/carModel.js";
 
@@ -57,11 +58,11 @@ export const PROFILE_LIMITS = {
 };
 
 // Agenda: valores por omissão e limites das definições do sono.
-export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: null, defaultListsCreated: false, hasTimetable: false, moneyAutoDiary: true, moneyAutoCar: true, waterGoal: 8, glassMl: 250, streakWater: true, streakFood: true, streakRun: true, gymDays: NO_GYM };
+export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: null, defaultListsCreated: false, hasTimetable: false, moneyAutoDiary: true, moneyAutoCar: true, waterGoal: 8, glassMl: 250, streakWater: true, streakFood: true, streakRun: true, gymDays: NO_GYM, areas: normalizeAreas(null) };
 export const SETTINGS_LIMITS = { sleepMinutes: { min: 240, max: 720, step: 15 }, prepMinutes: { min: 0, max: 240, step: 1 }, waterGoal: { min: 1, max: 40, step: 1 }, glassMl: { min: 50, max: 1000, step: 10 } };
 
 // Camadas do calendário (só locais, nunca vão para a fila).
-export const DEFAULT_LAYERS = { timetable: true, entries: true, lists: true, car: true, run: true };
+export const DEFAULT_LAYERS = { timetable: true, entries: true, lists: true, car: true, run: true, habits: true };
 
 function emptyAgenda() {
   return {
@@ -128,7 +129,21 @@ const listeners = [];
 export function onChange(listener) {
   listeners.push(listener);
 }
+// Várias alterações que são uma só para a pessoa: os ecrãs e a chama só veem o resultado final.
+let batching = 0;
+let changed = false;
+export function batch(fn) {
+  batching += 1;
+  try {
+    return fn();
+  } finally {
+    batching -= 1;
+    if (!batching && changed) notify();
+  }
+}
 function notify() {
+  if (batching) { changed = true; return; }
+  changed = false;
   listeners.forEach(listener => listener(state));
 }
 
@@ -247,6 +262,7 @@ export function normalizeEntry(raw) {
     kind, title, date, startTime, endTime,
     done: !!raw.done,
     notes: typeof raw.notes === "string" ? raw.notes : "",
+    area: normalizeArea(raw.area),
   };
 }
 
@@ -308,6 +324,7 @@ export function normalizeSettings(raw) {
     streakFood: s.streakFood !== false,
     streakRun: s.streakRun !== false,
     gymDays: normalizeGymDays(s.gymDays),
+    areas: normalizeAreas(s.areas),
   };
 }
 

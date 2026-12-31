@@ -1,6 +1,6 @@
 // Service worker do Prumo: shell offline, rede primeiro para ficheiros da app.
 // Nunca toca em pedidos que não sejam GET nem no Supabase / Open Food Facts.
-const CACHE = "calorias-shell-v12";
+const CACHE = "calorias-shell-v13";
 const NETWORK_TIMEOUT_MS = 4000;
 const CDN_PREFIXES = ["https://cdn.jsdelivr.net/", "https://esm.sh/", "https://unpkg.com/"];
 
@@ -33,6 +33,8 @@ const PRECACHE = [
   "./js/agenda/feedUrl.js",
   "./supabase/functions/horario/safeUrl.js",
   "./js/api.js",
+  "./js/food/foodSearch.js",
+  "./js/food/genericFoods.js",
   "./js/auth.js",
   "./js/authUI.js",
   "./js/calculations.js",
@@ -93,6 +95,9 @@ const PRECACHE = [
   "./js/today/morningModel.js",
   "./js/today/quickCapture.js",
   "./js/today/streakModel.js",
+  "./js/today/areaSelect.js",
+  "./js/today/areasModel.js",
+  "./js/today/areasUI.js",
   "./js/today/todayModel.js",
   "./js/today/todayUI.js",
   "./js/today/voice.js",
@@ -170,7 +175,7 @@ self.addEventListener("fetch", event => {
     return;
   }
   if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") return;
-  if (url.hostname.endsWith(".supabase.co") || url.hostname === "world.openfoodfacts.org") return;
+  if (url.hostname.endsWith(".supabase.co") || url.hostname.endsWith(".openfoodfacts.org")) return;
 
   if (url.origin === self.location.origin) {
     event.respondWith(networkFirst(request));

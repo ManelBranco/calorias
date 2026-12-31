@@ -1,19 +1,20 @@
 // habitsState.js
 // Hábitos, marcas e chama: aplica-se primeiro localmente e vai para a fila da conta (se houver).
 
-import { state, mutate, syncUserId, getUserId, createId, isDemo } from "../state.js";
+import { state, mutate, batch, syncUserId, getUserId, createId, isDemo } from "../state.js";
 import {
   syncHabitUpsert, syncHabitDelete, syncCheckUpsert, syncStreakDay,
   getPendingKeys, getPendingRows, isSyncSessionArmed, CHECK_HISTORY_DAYS,
 } from "../supabase/dataService.js";
 import { mergeCollection } from "../sync/merge.js";
-import { todayLocal, addDays } from "../utils.js";
+import { todayLocal, toLocalDateString, parseLocalDate, addDays } from "../utils.js";
 import { dayPlan } from "./todayModel.js";
-import { runGoalToday } from "../run/runState.js";
+import { areaOf } from "./areasModel.js";
+import { runGoalToday, currentPlan } from "../run/runState.js";
 import { glassesOn } from "./waterModel.js";
 import {
   normalizeHabit, normalizeCheck, normalizeStreakDay, rowToHabit, rowToCheck, rowToStreakDay,
-  dayGoals, isComplete, streakInfo, MAX_HABITS,
+  dayGoals, isComplete, streakInfo, emptyDays, splitHabit, MAX_HABITS,
 } from "./streakModel.js";
 
 function withUser(fn) {
@@ -23,15 +24,32 @@ function withUser(fn) {
 
 // ---------- Hábitos ----------
 
-export function saveHabit({ id, name, days, startDate = null, endDate = null }) {
-  const current = state.habits.find(h => h.id === id);
-  if (!current && state.habits.length >= MAX_HABITS) throw new Error("Demasiados hábitos");
-  const position = current?.position ?? state.habits.reduce((max, h) => Math.max(max, h.position), -1) + 1;
-  const habit = normalizeHabit({ id: current?.id ?? createId(), name, days, position, startDate, endDate });
+function putHabit(habit) {
   if (!habit) throw new Error("Hábito inválido");
   mutate(s => ({ ...s, habits: [...s.habits.filter(h => h.id !== habit.id), habit] }));
   withUser(userId => syncHabitUpsert(habit, userId));
   return habit;
+}
+
+// data: { id?, name, days, startDate, endDate, startTime, endTime, event, area }. O que faltar fica como estava.
+export function saveHabit({ id, ...data }) {
+  const today = todayLocal();
+  const current = state.habits.find(h => h.id === id);
+  const active = state.habits.filter(h => !h.endDate || h.endDate >= today).length;
+  if (!current && active >= MAX_HABITS) throw new Error("Demasiados hábitos");
+  const position = current?.position ?? state.habits.reduce((max, h) => Math.max(max, h.position), -1) + 1;
+  // Um hábito novo só conta a partir de hoje.
+  const startDate = current ? data.startDate ?? null : data.startDate ?? today;
+  const habit = normalizeHabit({ ...current, ...data, startDate, id: current?.id ?? createId(), position });
+  const split = habit && current && splitHabit(current, habit, state.habitChecks, today, createId());
+  if (!split) return putHabit(habit);
+  return batch(() => {
+    putHabit(split.old);
+    putHabit(split.next);
+    // A marca muda de hábito: no antigo deixa de contar, senão somava duas vezes.
+    split.checks.forEach(c => { putCheck({ ...c, habitId: current.id, done: false, skipped: false }); putCheck(c); });
+    return split.next;
+  });
 }
 
 export function removeHabit(id) {
@@ -54,8 +72,31 @@ export function restoreHabit({ habit, checks }) {
 }
 
 export function toggleHabit(habitId, date) {
-  const done = !state.habitChecks.some(c => c.habitId === habitId && c.date === date && c.done);
-  const check = normalizeCheck({ habitId, date, done });
+  putCheck({ habitId, date, done: !state.habitChecks.some(c => c.habitId === habitId && c.date === date && c.done) });
+}
+
+// Tira (ou volta a pôr) o hábito só nesse dia.
+// Devolve como desfazer.
+export function skipHabit(habitId, date) {
+  const before = state.habitChecks.find(c => c.habitId === habitId && c.date === date);
+  putCheck({ habitId, date, done: false, skipped: true });
+  return () => putCheck(before ?? { habitId, date, done: false });
+}
+
+// Acaba o hábito na véspera; se ainda não tinha começado, apaga-o. Devolve como desfazer.
+export function endHabit(id, date) {
+  const habit = state.habits.find(h => h.id === id);
+  if (!habit) return () => {};
+  if (habit.startDate && habit.startDate >= date) {
+    const removed = removeHabit(id);
+    return () => restoreHabit(removed);
+  }
+  putHabit({ ...habit, endDate: addDays(date, -1) });
+  return () => putHabit(habit);
+}
+
+function putCheck(raw) {
+  const check = normalizeCheck(raw);
   const oldest = addDays(todayLocal(), -CHECK_HISTORY_DAYS);
   mutate(s => ({ ...s, habitChecks: [...s.habitChecks.filter(c => c.key !== check.key && c.date >= oldest), check] }));
   withUser(userId => syncCheckUpsert(check, userId));
@@ -63,11 +104,14 @@ export function toggleHabit(habitId, date) {
 
 // ---------- Chama ----------
 
-function setDay(date, fields) {
-  const current = state.streakDays.find(d => d.date === date) ?? normalizeStreakDay({ date });
-  mutate(s => ({ ...s, streakDays: [...s.streakDays.filter(d => d.date !== date), { ...current, ...fields }] }));
-  withUser(userId => syncStreakDay(date, fields, userId));
+// De uma só vez, para não redesenhar o ecrã a cada dia.
+function setDays(dates, fields) {
+  if (!dates.length) return;
+  const changed = dates.map(date => ({ ...(state.streakDays.find(d => d.date === date) ?? normalizeStreakDay({ date })), ...fields }));
+  mutate(s => ({ ...s, streakDays: [...s.streakDays.filter(d => !dates.includes(d.date)), ...changed] }));
+  withUser(userId => dates.forEach(date => syncStreakDay(date, fields, userId)));
 }
+const setDay = (date, fields) => setDays([date], fields);
 
 export const setRest = rest => setDay(todayLocal(), { rest });
 
@@ -80,17 +124,23 @@ export function recoverStreak() {
 }
 
 export function todaysGoals(now = new Date()) {
-  const today = todayLocal();
+  const today = toLocalDateString(now);
+  const past = today < todayLocal();
   const { entries, lists, listItems, timetable, settings } = state.agenda;
+  // Uma área em pausa continua no plano do dia, mas não conta para a chama.
+  const paused = new Set(settings.areas.filter(a => a.paused).map(a => a.id));
+  const counts = (area, title) => !paused.has(areaOf(area, title));
   return dayGoals({
-    today, plan: dayPlan({ now, events: timetable.events, entries, lists, listItems }),
-    habits: state.habits, checks: state.habitChecks,
+    today, plan: dayPlan({ now, events: timetable.events, entries: entries.filter(e => counts(e.area, e.title)), lists, listItems }),
+    habits: state.habits.filter(h => counts(h.area, h.name)), checks: state.habitChecks,
     glasses: glassesOn(state.water, today), waterGoal: settings.waterGoal,
     foodLogged: state.items.some(i => i.date === today),
-    run: runGoalToday(today),
+    run: paused.has("body") ? null : past ? pastRun(today) : runGoalToday(today),
     useWater: settings.streakWater, useFood: settings.streakFood, useRun: settings.streakRun,
   });
 }
+
+const pastRun = date => (currentPlan()?.weeks ?? []).some(w => w.sessions?.some(s => s.date === date)) ? { done: false } : null;
 
 // Grava se o dia de hoje está concluído. Corre a cada alteração, em qualquer separador.
 // Devolve true quando o dia acabou de ficar completo.
@@ -101,6 +151,8 @@ export function evaluateToday() {
   const userId = getUserId() ?? state.ownerId;
   if (userId && !isSyncSessionArmed(userId) && navigator.onLine) return false;
   const today = todayLocal();
+  // Dias que ficaram para trás sem nada para fazer não apagam a chama.
+  setDays(emptyDays(state.streakDays, today, date => todaysGoals(parseLocalDate(date)).length > 0), { rest: true });
   const complete = isComplete(todaysGoals());
   const stored = state.streakDays.find(d => d.date === today)?.complete ?? false;
   if (complete !== stored) setDay(today, { complete });

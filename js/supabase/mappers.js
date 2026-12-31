@@ -45,6 +45,7 @@ export function entryToRow(entry, userId) {
     end_time: entry.endTime ?? null,
     done: !!entry.done,
     notes: entry.notes ? entry.notes : null,
+    area: entry.area ?? null,
   };
 }
 
@@ -58,6 +59,7 @@ export function rowToEntry(row) {
     endTime: toHHMM(row.end_time),
     done: !!row.done,
     notes: row.notes ?? "",
+    area: row.area ?? null,
   };
 }
 
@@ -96,6 +98,7 @@ export function settingsToRow(settings, userId) {
     streak_food: settings.streakFood !== false,
     streak_run: settings.streakRun !== false,
     gym_days: settings.gymDays ?? "nnnnnnn",
+    areas: settings.areas ?? null,
   };
 }
 
@@ -114,5 +117,6 @@ export function rowToSettings(row) {
     streakFood: row.streak_food !== false,
     streakRun: row.streak_run !== false,
     gymDays: row.gym_days ?? "nnnnnnn",
+    areas: row.areas ?? null,
   };
 }

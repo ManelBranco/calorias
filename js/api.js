@@ -1,25 +1,8 @@
+import { rankFoods } from "./food/foodSearch.js";
+
 export const OPEN_FOOD_FACTS_FIELDS = [
   "product_name", "generic_name", "brands", "quantity", "product_quantity", "serving_size", "nutriments", "nutrition_grades", "image_front_url"
 ].join(",");
-
-// Base de Dados Local - Valores de Referência (por 100g/100ml) Baseados no INSA
-const LOCAL_TCA = [
-  { name: "Peito de Frango (Cru)", calories: 110, protein: 23, fat: 1.2, carbs: 0, source: "TCA INSA" },
-  { name: "Peito de Frango (Grelhado)", calories: 165, protein: 31, fat: 3.6, carbs: 0, source: "TCA INSA" },
-  { name: "Carne de Vaca Magra", calories: 130, protein: 22, fat: 4.5, carbs: 0, source: "TCA INSA" },
-  { name: "Ovo Inteiro Cozido", calories: 155, protein: 13, fat: 11, carbs: 1.1, source: "TCA INSA" },
-  { name: "Clara de Ovo", calories: 52, protein: 11, fat: 0.2, carbs: 0.7, source: "TCA INSA" },
-  { name: "Arroz Branco Cozido", calories: 130, protein: 2.7, fat: 0.3, carbs: 28, source: "TCA INSA" },
-  { name: "Arroz Basmati Cozido", calories: 120, protein: 3.5, fat: 0.4, carbs: 25, source: "TCA INSA" },
-  { name: "Massa Esparguete Cozida", calories: 158, protein: 5.8, fat: 0.9, carbs: 31, source: "TCA INSA" },
-  { name: "Batata Doce Cozida", calories: 86, protein: 1.6, fat: 0.1, carbs: 20, source: "TCA INSA" },
-  { name: "Azeite Virgem Extra", calories: 884, protein: 0, fat: 100, carbs: 0, source: "TCA INSA" },
-  { name: "Atum em Água (Lata)", calories: 116, protein: 26, fat: 1, carbs: 0, source: "TCA INSA" },
-  { name: "Salmão Grelhado", calories: 206, protein: 22, fat: 12, carbs: 0, source: "TCA INSA" },
-  { name: "Aveia em Flocos", calories: 389, protein: 16.9, fat: 6.9, carbs: 66, source: "TCA INSA" },
-  { name: "Maçã", calories: 52, protein: 0.3, fat: 0.2, carbs: 14, source: "TCA INSA" },
-  { name: "Banana", calories: 89, protein: 1.1, fat: 0.3, carbs: 23, source: "TCA INSA" }
-];
 
 const REQUEST_TIMEOUT_MS = 10000;
 
@@ -72,37 +55,37 @@ export function packageQuantityOf(product) {
   return fromText > 0 ? fromText : null;
 }
 
-export async function searchFoodCombined(query) {
-  if (!query || query.trim().length < 2) return [];
-  const cleanQuery = query.toLowerCase().trim();
+// As marcas vêm como ["xx:pingo-doce", "xx:sonae"]: fica só a primeira, "pingo doce".
+export function brandLabel(brands) {
+  const list = Array.isArray(brands) ? brands : brands ? [brands] : [];
+  return list.map(b => String(b).replace(/^[a-z]{2}:/, "").replace(/-/g, " ").trim()).find(Boolean) ?? "";
+}
 
-  // 1. Pesquisa na Base Local (TCA)
-  const localMatches = LOCAL_TCA.filter(food =>
-    food.name.toLowerCase().includes(cleanQuery)
-  ).map(item => ({ ...item, isLocal: true }));
+const hasEnergy = nut => ["energy-kcal_100g", "energy-kj_100g", "energy_100g"].some(k => nut[k] != null && nut[k] !== "");
 
-  // 2. Pesquisa na Open Food Facts
-  let apiMatches = [];
-  try {
-    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(cleanQuery)}&search_simple=1&action=process&json=1&page_size=8&fields=${OPEN_FOOD_FACTS_FIELDS}`;
-    const data = await fetchWithTimeout(url);
+// Produtos com nome e energia, no formato da pesquisa.
+export function parseOffHits(hits) {
+  return (Array.isArray(hits) ? hits : [])
+    .filter(p => typeof p?.product_name === "string" && p.product_name.trim() && isValidNutriments(p.nutriments) && hasEnergy(p.nutriments))
+    .map(p => {
+      const brand = brandLabel(p.brands);
+      return {
+        name: p.product_name.trim(),
+        ...nutrimentsPer100g(p.nutriments),
+        source: brand ? `OFF - ${brand}` : "Open Food Facts",
+        packageQuantity: packageQuantityOf(p),
+      };
+    });
+}
 
-    if (data && Array.isArray(data.products)) {
-      apiMatches = data.products
-        .filter(p => p && typeof p.product_name === "string" && isValidNutriments(p.nutriments))
-        .map(p => ({
-          name: p.product_name || "Produto OFF",
-          ...nutrimentsPer100g(p.nutriments),
-          source: p.brands ? `OFF - ${p.brands}` : "Open Food Facts",
-          isLocal: false,
-          packageQuantity: packageQuantityOf(p),
-        }));
-    }
-  } catch (err) {
-    console.warn(handleApiError(err), err);
-  }
-  // Combina resultados locais e da API, garantindo que os locais aparecem primeiro
-  return [...localMatches, ...apiMatches];
+// Produtos de marca, pelo serviço de pesquisa da Open Food Facts (o antigo search.pl falha muitas vezes com 503).
+// Lança erro se não houver resposta, para o ecrã poder dizer porquê.
+export async function searchOpenFoodFacts(query) {
+  const fields = "product_name,brands,quantity,product_quantity,nutriments";
+  const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(query.trim())}&langs=pt&page_size=20&fields=${fields}`;
+  const foods = parseOffHits((await fetchWithTimeout(url))?.hits);
+  const matches = rankFoods(foods, query);
+  return (matches.length ? matches : foods).slice(0, 8);
 }
 
 export async function fetchProductByEan(barcode) {

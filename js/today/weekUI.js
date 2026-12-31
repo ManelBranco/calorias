@@ -60,8 +60,8 @@ export function openWeek() {
   const before = summaryFor({ start: addDays(range.start, -7), end: addDays(range.end, -7) }, today);
   $("#weekRange").textContent = rangeLabel(range);
   $("#weekLead").textContent = s.complete
-    ? t(s.days === 1 ? "{0} de {1} dia com tudo feito" : "{0} de {1} dias com tudo feito", s.complete, s.days)
-    : "Ainda sem dias com tudo feito";
+    ? t(s.days === 1 ? "{0} de {1} dia com a chama acesa" : "{0} de {1} dias com a chama acesa", s.complete, s.days)
+    : "Ainda sem dias com a chama acesa";
   $("#weekStats").replaceChildren(
     stat("utensils", s.foodDays ? numberFormatter.format(s.calories) : "–", s.foodDays ? "kcal" : "", s.foodDays ? t(s.foodDays === 1 ? "por dia, em {0} dia registado" : "por dia, em {0} dias registados", s.foodDays) : "sem refeições registadas"),
     stat("wallet", eur(s.spent), "", moneyNote(s, before)),
@@ -128,7 +128,7 @@ async function drawImage() {
   text("de chama acesa", 374, 572, 38, 500, "#cfe0ff");
 
   const stats = [
-    [`${s.complete}/${s.days}`, "dias com tudo feito"],
+    [`${s.complete}/${s.days}`, "dias de chama"],
     [`${litersFormatter.format(s.liters)} L`, "de água"],
     [String(s.tasksDone), s.tasksDone === 1 ? "tarefa feita" : "tarefas feitas"],
     [String(s.habitsDone), s.habitsDone === 1 ? "hábito cumprido" : "hábitos cumpridos"],

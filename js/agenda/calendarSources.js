@@ -1,8 +1,10 @@
 // calendarSources.js
 // Eventos do calendário vindos das listas (itens com dia/hora) e do carro.
-// Módulo puro, sem imports: os títulos levam texto do utilizador, que só entra
+// Módulo puro: os títulos levam texto do utilizador, que só entra
 // em `title` (o FullCalendar escreve-o com textContent).
 import { locale } from "../i18n.js";
+import { addDays } from "../utils.js";
+import { habitsOn } from "../today/streakModel.js";
 
 
 const CATEGORY_LABELS = {
@@ -30,6 +32,29 @@ export function listItemEvents(listItems, lists) {
       ? { ...base, start: `${item.dueDate}T${item.dueTime}` }
       : { ...base, start: item.dueDate, allDay: true }];
   });
+}
+
+// O que se repete todas as semanas com hora, em cada dia de start até end (exclusive).
+export function habitEvents(habits, checks, start, end) {
+  const timed = (habits || []).filter(h => h.startTime);
+  const done = new Set((checks || []).filter(c => c.done).map(c => c.key));
+  const out = [];
+  if (!timed.length) return out;
+  for (let date = start; date < end; date = addDays(date, 1)) {
+    for (const h of habitsOn(timed, date, checks)) {
+      const isDone = !h.event && done.has(`${h.id}|${date}`);
+      out.push({
+        id: `hb-${h.id}-${date}`,
+        title: isDone ? `✓ ${h.name}` : h.name,
+        start: `${date}T${h.startTime}`,
+        ...(h.endTime ? { end: `${date}T${h.endTime}` } : {}),
+        classNames: [h.event ? "entry-event" : "entry-task", ...(isDone ? ["entry-done"] : [])],
+        editable: false,
+        extendedProps: { source: "habit", id: h.id, date },
+      });
+    }
+  }
+  return out;
 }
 
 const REMINDER_TITLES = {

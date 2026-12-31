@@ -67,3 +67,12 @@ test("carEvents: despesa e prazos", () => {
   assert.equal(insp.extendedProps.kind, "inspecao");
   assert.equal(iuc.title, "IUC até fim do mês (Clio)");
 });
+
+test("hábitos com hora: uma vez por dia marcado, sem os dias tirados", async () => {
+  const { habitEvents } = await import("../js/agenda/calendarSources.js");
+  const { normalizeHabit, normalizeCheck } = await import("../js/today/streakModel.js");
+  const habits = [normalizeHabit({ id: "a", name: "Treinar", days: 62, startTime: "14:30", startDate: "2026-12-15" }), normalizeHabit({ id: "b", name: "Ler" })];
+  const checks = [normalizeCheck({ habitId: "a", date: "2026-12-15" }), normalizeCheck({ habitId: "a", date: "2026-12-16", skipped: true })];
+  const out = habitEvents(habits, checks, "2026-12-14", "2026-12-21");
+  assert.deepEqual(out.map(e => [e.start, e.title]), [["2026-12-15T14:30", "✓ Treinar"], ["2026-12-17T14:30", "Treinar"], ["2026-12-18T14:30", "Treinar"]]);
+});

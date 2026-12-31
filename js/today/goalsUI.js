@@ -6,10 +6,12 @@ import { updateSettings } from "../agenda/agendaState.js";
 import { createDialog } from "../car/dialogs.js";
 import { icon } from "../icons.js";
 import { el } from "../money/moneyFormat.js";
+import { onEditHabit } from "../agenda/entryModal.js";
+import { fillAreaSelect } from "./areaSelect.js";
 import { todayLocal, toLocalDateString, parseLocalDate, addDays, numberFormatter, showToast } from "../utils.js";
-import { streakInfo, lastDays, isHabitOn, RESTORES_PER_MONTH, EVERY_DAY } from "./streakModel.js";
+import { streakInfo, lastDays, isHabitOn, isSkipped, dayScore, FLAME_PERCENT, RESTORES_PER_MONTH, EVERY_DAY } from "./streakModel.js";
 import {
-  saveHabit, removeHabit, restoreHabit, toggleHabit, setRest, recoverStreak, todaysGoals, evaluateToday,
+  saveHabit, removeHabit, restoreHabit, endHabit, toggleHabit, setRest, recoverStreak, todaysGoals, evaluateToday,
 } from "./habitsState.js";
 import { resizeGlass } from "./waterState.js";
 import { locale, lang, t, translateText, dayNames, monthNames } from "../i18n.js";
@@ -46,13 +48,19 @@ function joinList(parts) {
   return parts.length < 2 ? parts.join("") : t("{0} e {1}", parts.slice(0, -1).join(", "), parts.at(-1));
 }
 
-function flameNote(info, goals) {
-  if (info.completeToday) return "Tudo feito por hoje";
+function flameNote(info, score) {
+  if (score.total && score.done === score.total) return "Tudo feito por hoje";
+  if (info.completeToday) return "A chama de hoje está acesa";
   if (info.restToday) return "Dia de descanso, a chama fica acesa";
+  if (!score.total) return "Hoje não tens nada para fazer. A chama não se perde.";
+  return score.need === 1 ? "Falta 1 para acender a chama" : t("Faltam {0} para acender a chama", score.need);
+}
+
+// O que ainda está por fazer, mesmo com a chama já acesa.
+function missingNote(goals) {
   const open = goals.filter(g => g.done < g.total);
-  if (!open.length) return "Tudo feito por hoje";
-  const only = open.length === 1 && open[0].total - open[0].done === 1;
-  return t(only || ["food", "run"].includes(open[0]?.kind) ? "Falta {0}" : "Faltam {0}", joinList(open.map(g => MISSING[g.kind](g.total - g.done))));
+  if (!open.length) return "";
+  return t("Por fazer: {0}", joinList(open.map(g => MISSING[g.kind](g.total - g.done))));
 }
 
 // Grava o dia e festeja se foi agora que ficou completo.
@@ -81,7 +89,15 @@ export function renderFlame(today) {
   card.classList.toggle("is-lit", info.litToday);
   $("#flameCount").textContent = numberFormatter.format(info.count);
   $("#flameUnit").textContent = info.count === 1 ? "dia seguido" : "dias seguidos";
-  $("#flameNote").textContent = flameNote(info, todaysGoals());
+  const goals = todaysGoals();
+  const score = dayScore(goals);
+  $("#flameNote").textContent = flameNote(info, score);
+  $("#flameScore").hidden = !score.total;
+  $("#scoreText").textContent = t("{0} de {1} que contam", score.done, score.total);
+  $("#scorePercent").textContent = `${score.percent}%`;
+  $("#scoreBar").style.setProperty("--done", `${score.percent}%`);
+  $("#scoreBar").style.setProperty("--mark", `${FLAME_PERCENT}%`);
+  $("#scoreMissing").textContent = info.restToday ? "" : missingNote(goals);
 
   const rest = $("#restButton");
   rest.hidden = info.completeToday;
@@ -126,6 +142,8 @@ const shortDate = new Intl.DateTimeFormat(locale, { day: "numeric", month: "shor
 const dateLabel = date => shortDate.format(parseLocalDate(date));
 
 function rangeLabel({ startDate, endDate }) {
+  // Já começou e não tem fim: não há nada para dizer.
+  if (startDate && !endDate && startDate <= todayLocal()) return "";
   if (startDate && endDate) return t("De {0} a {1}", dateLabel(startDate), dateLabel(endDate));
   if (startDate) return t("Desde {0}", dateLabel(startDate));
   return endDate ? t("Até {0}", dateLabel(endDate)) : "";
@@ -136,7 +154,7 @@ function habitRow({ habit, on, done }, today) {
   const name = el("button", "plan-text habit-name", habit.name);
   name.type = "button";
   name.dataset.key = `edit-${habit.id}`;
-  name.append(el("small", "", daysLabel(habit.days)));
+  name.append(el("small", "", habit.startTime ? `${t(daysLabel(habit.days))}, ${habit.startTime}` : daysLabel(habit.days)));
   const range = rangeLabel(habit);
   if (range) name.append(el("small", "", range));
   name.append(el("span", "sr-only", "Editar"));
@@ -157,8 +175,16 @@ function habitRow({ habit, on, done }, today) {
 
 export function renderHabits(today) {
   const done = new Set(state.habitChecks.filter(c => c.date === today && c.done).map(c => c.habitId));
-  const rows = state.habits
-    .map(habit => ({ habit, on: isHabitOn(habit, today), done: done.has(habit.id) }))
+  const ended = h => !!h.endDate && h.endDate < today;
+  // Metade antiga de um hábito a que se mudaram os dias: só serve para o passado.
+  const replaced = h => state.habits.some(o => o.name === h.name && o.startDate === addDays(h.endDate, 1));
+  const old = state.habits.filter(h => ended(h) && !replaced(h)).sort((a, b) => b.endDate.localeCompare(a.endDate));
+  $("#habitEnded").hidden = !old.length;
+  $("#habitEndedCount").textContent = t("Acabados ({0})", old.length);
+  paint($("#habitEndedList"), "ended", [today, old], () => old.map(habit => habitRow({ habit, on: false, done: false }, today)));
+  // Os eventos semanais vivem na Agenda: passam sozinhos.
+  const rows = state.habits.filter(h => !ended(h) && !h.event)
+    .map(habit => ({ habit, on: isHabitOn(habit, today) && !isSkipped(state.habitChecks, habit.id, today), done: done.has(habit.id) }))
     .sort((a, b) => b.on - a.on || a.habit.position - b.habit.position);
   paint($("#habitList"), "habits", [today, rows], () => rows.map(r => habitRow(r, today)));
   $("#habitEmpty").hidden = rows.length > 0;
@@ -175,6 +201,10 @@ function openHabit(habit = null, name = "") {
   document.querySelectorAll("#habitDays button").forEach(b => b.setAttribute("aria-pressed", String((days & (1 << Number(b.dataset.day))) !== 0)));
   $("#habitStart").value = habit?.startDate ?? "";
   $("#habitEnd").value = habit?.endDate ?? "";
+  $("#habitTimeStart").value = habit?.startTime ?? "";
+  $("#habitTimeEnd").value = habit?.endTime ?? "";
+  $("#habitEvent").checked = !!habit?.event;
+  fillAreaSelect($("#habitArea"), habit?.area, $("#habitName"));
   $("#habitError").textContent = "";
   $("#habitDelete").hidden = !habit;
   habitDialog.open($("#habitName"));
@@ -192,8 +222,14 @@ function submitHabit(event) {
     $("#habitError").textContent = "A data de fim tem de ser depois da data de início.";
     return $("#habitEnd").focus();
   }
+  const startTime = $("#habitTimeStart").value || null;
+  const endTime = $("#habitTimeEnd").value || null;
+  const isEvent = $("#habitEvent").checked;
+  if (endTime && !startTime) { $("#habitError").textContent = "Indica também a hora de início."; return $("#habitTimeStart").focus(); }
+  if (endTime && endTime <= startTime) { $("#habitError").textContent = "A hora de fim tem de ser depois da hora de início."; return $("#habitTimeEnd").focus(); }
+  if (isEvent && !endTime) { $("#habitError").textContent = "Um evento precisa de hora de início e de fim."; return $("#habitTimeStart").focus(); }
   try {
-    saveHabit({ id: editing?.id, name, days, startDate, endDate });
+    saveHabit({ id: editing?.id, name, days, startDate, endDate, startTime, endTime, event: isEvent, area: $("#habitArea").value || null });
   } catch {
     $("#habitError").textContent = "Já tens 20 hábitos. Apaga um para juntares outro.";
     return undefined;
@@ -203,9 +239,16 @@ function submitHabit(event) {
 }
 
 function deleteHabit() {
-  const removed = editing && removeHabit(editing.id);
+  const habit = editing;
+  if (!habit) return;
+  // Acaba hoje e guarda-se o que já foi feito; um hábito já acabado é que sai de vez.
+  let undo;
+  if (habit.endDate && habit.endDate < todayLocal()) {
+    const removed = removeHabit(habit.id);
+    undo = () => restoreHabit(removed);
+  } else undo = endHabit(habit.id, todayLocal());
   habitDialog.close();
-  if (removed) showToast("Hábito apagado", { actionLabel: "Anular", onAction: () => restoreHabit(removed) });
+  showToast("Hábito apagado", { actionLabel: "Anular", onAction: undo });
 }
 
 // ---------- Objetivos (água e o que conta para a chama) ----------
@@ -249,6 +292,7 @@ export function openGoals() {
 
 export function init() {
   onChange(checkToday);
+  onEditHabit(habit => openHabit(habit));
   habitDialog = createDialog("habitModal", { fallbackFocus: "#newHabitButton" });
   goalsDialog = createDialog("goalsModal");
 

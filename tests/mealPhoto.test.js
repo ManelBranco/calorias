@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildRequest, failureOf, isImage, parseMeal, MAX_IMAGE_CHARS } from "../supabase/functions/prato/meal.js";
-import { mealTotal } from "../js/food/mealTotal.js";
+import { mealTotal, scaleItem } from "../js/food/mealTotal.js";
 
 const rice = { name: "Arroz", grams: 150, calories: 195, protein: 4, fat: 0.5, carbs: 42 };
 const chicken = { name: "Frango", grams: 120, calories: 198, protein: 37.2, fat: 4.3, carbs: 0 };
@@ -45,4 +45,14 @@ test("foto: distingue chave errada, quota do dia gasta e falhas passageiras", ()
 test("foto: total da refeição", () => {
   assert.deepEqual(mealTotal([rice, chicken]), { name: "Arroz, Frango", quantity: 270, calories: 393, protein: 41.2, fat: 4.8, carbs: 42 });
   assert.deepEqual(mealTotal([]), { name: "", quantity: 0, calories: 0, protein: 0, fat: 0, carbs: 0 });
+});
+
+test("foto: mudar a quantidade ajusta tudo a partir da estimativa", () => {
+  assert.deepEqual(scaleItem(rice, 300), { name: "Arroz", grams: 300, calories: 390, protein: 8, fat: 1, carbs: 84 });
+  assert.deepEqual(scaleItem(rice, 150), rice);
+  // Apagar o número (0) e escrever outro não perde os valores, porque a base não muda.
+  assert.equal(scaleItem(rice, 0).calories, 0);
+  assert.equal(scaleItem(rice, 75).calories, 97.5);
+  assert.equal(scaleItem({ ...rice, grams: 0 }, 50).calories, 0);
+  assert.deepEqual(mealTotal([scaleItem(rice, 75), chicken]), { name: "Arroz, Frango", quantity: 195, calories: 295.5, protein: 39.2, fat: 4.6, carbs: 21 });
 });

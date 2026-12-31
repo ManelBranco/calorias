@@ -14,6 +14,7 @@ import {
   syncSettingsUpsert, getPendingKeys, remapOutboxLists,
 } from "../supabase/dataService.js";
 import { rowToEntry, rowToList, rowToListItem, rowToSettings } from "../supabase/mappers.js";
+import { todayLocal } from "../utils.js";
 import { mergeCollection, reconcileDefaultLists, mergeSettings } from "../sync/merge.js";
 
 export const DEFAULT_LISTS = [
@@ -68,6 +69,8 @@ export function updateEntry(id, patch) {
   const current = agenda().entries.find(e => e.id === id);
   if (!current) return undefined;
   const updated = normalizeEntry({ ...current, ...patch, id });
+  // Uma tarefa feita que muda para um dia que ainda não chegou volta a estar por fazer.
+  if (updated && updated.date !== current.date && updated.date > todayLocal()) updated.done = false;
   if (!updated) throw new Error("Entrada inválida");
   setAgenda({ entries: agenda().entries.map(e => (e.id === id ? updated : e)) });
   withUser(userId => syncEntryUpsert(updated, userId));

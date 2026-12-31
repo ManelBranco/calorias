@@ -3,13 +3,14 @@
 // Puro (sem DOM nem estado), para ser testado com node --test.
 
 import { addDays, toLocalDateString } from "../utils.js";
+import { habitsOn } from "./streakModel.js";
 
 const pad = n => String(n).padStart(2, "0");
 const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 // Aulas, tarefas, eventos e itens de lista de hoje, por hora (sem hora no fim).
 // Uma aula ou evento fica feito sozinho quando acaba; uma tarefa só quando é marcada.
-export function dayPlan({ now, events = [], entries = [], listItems = [], lists = [], runs = [] }) {
+export function dayPlan({ now, events = [], entries = [], listItems = [], lists = [], runs = [], habits = [], checks = [] }) {
   const today = toLocalDateString(now);
   const clock = hhmm(now);
   const items = [];
@@ -35,7 +36,15 @@ export function dayPlan({ now, events = [], entries = [], listItems = [], lists 
     const ended = e.kind === "event" && !!e.endTime && e.endTime <= clock;
     items.push({
       key: `e-${e.id}`, source: "entry", id: e.id, title: e.title, detail: "",
-      time: e.startTime, endTime: e.endTime, done: e.done || ended, canToggle: e.kind === "task",
+      time: e.startTime, endTime: e.endTime, done: e.done || ended, canToggle: e.kind === "task", area: e.area ?? null,
+    });
+  }
+  // Só os hábitos com hora: os outros têm o seu próprio cartão.
+  for (const h of habitsOn(habits, today, checks)) {
+    if (!h.startTime) continue;
+    items.push({
+      key: `h-${h.id}`, source: "habit", id: h.id, title: h.name, detail: "", time: h.startTime, endTime: h.endTime, area: h.area,
+      done: h.event ? h.endTime <= clock : checks.some(c => c.done && c.habitId === h.id && c.date === today), canToggle: !h.event,
     });
   }
   const names = new Map(lists.map(l => [l.id, l.name]));
@@ -71,7 +80,7 @@ export function nextUp(items, now) {
 }
 
 // Dia -> o que foi registado nesse dia ("comida", "dinheiro", ...). Dias futuros não contam.
-export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [], water = [], runs = [] }, today) {
+export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [], water = [], runs = [], checks = [] }, today) {
   const days = new Map();
   const add = (date, kind) => {
     const d = typeof date === "string" ? date.slice(0, 10) : "";
@@ -81,6 +90,7 @@ export function activityByDay({ items = [], entries = [], transactions = [], ref
   };
   items.forEach(i => add(i.date, "comida"));
   entries.forEach(e => { if (e.done) add(e.date, "tarefas"); });
+  checks.forEach(c => { if (c.done) add(c.date, "hábitos"); });
   transactions.forEach(t => add(t.date, "dinheiro"));
   refuels.forEach(r => add(r.date, "carro"));
   carExpenses.forEach(e => add(e.date, "carro"));

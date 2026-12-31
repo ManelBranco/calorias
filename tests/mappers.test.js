@@ -31,11 +31,11 @@ const {
 } = await import("../js/supabase/mappers.js");
 
 test("entryToRow/rowToEntry: ida e volta e nomes das colunas", () => {
-  const entry = { id: "e1", kind: "event", title: "Teste", date: "2026-12-14", startTime: "14:00", endTime: "15:30", done: false, notes: "sala 2" };
+  const entry = { id: "e1", kind: "event", title: "Teste", date: "2026-12-14", startTime: "14:00", endTime: "15:30", done: false, notes: "sala 2", area: "body" };
   const row = entryToRow(entry, "u1");
   assert.deepEqual(row, {
     id: "e1", user_id: "u1", kind: "event", title: "Teste", entry_date: "2026-12-14",
-    start_time: "14:00", end_time: "15:30", done: false, notes: "sala 2",
+    start_time: "14:00", end_time: "15:30", done: false, notes: "sala 2", area: "body",
   });
   assert.deepEqual(rowToEntry(row), entry);
 });
@@ -86,13 +86,13 @@ test("settingsToRow não leva hasTimetable; rowToSettings corta segundos", () =>
   assert.deepEqual(row, {
     user_id: "u1", sleep_minutes: 450, prep_minutes: 45, free_day_bedtime: "23:30", default_lists_created: true,
     money_auto_diary: true, money_auto_car: true,
-    water_goal: 8, glass_ml: 250, streak_water: true, streak_food: true, streak_run: true, gym_days: "nnnnnnn",
+    water_goal: 8, glass_ml: 250, streak_water: true, streak_food: true, streak_run: true, gym_days: "nnnnnnn", areas: null,
   });
   assert.equal("hasTimetable" in row, false);
   assert.equal("has_timetable" in row, false);
   const back = rowToSettings({ ...row, free_day_bedtime: "23:30:00", updated_at: "x" });
   assert.equal(back.freeDayBedtime, "23:30");
-  assert.deepEqual(back, { sleepMinutes: 450, prepMinutes: 45, freeDayBedtime: "23:30", defaultListsCreated: true, moneyAutoDiary: true, moneyAutoCar: true, waterGoal: 8, glassMl: 250, streakWater: true, streakFood: true, streakRun: true, gymDays: "nnnnnnn" });
+  assert.deepEqual(back, { sleepMinutes: 450, prepMinutes: 45, freeDayBedtime: "23:30", defaultListsCreated: true, moneyAutoDiary: true, moneyAutoCar: true, waterGoal: 8, glassMl: 250, streakWater: true, streakFood: true, streakRun: true, gymDays: "nnnnnnn", areas: null });
   assert.equal(rowToSettings({ ...row, free_day_bedtime: null }).freeDayBedtime, null);
 });
 

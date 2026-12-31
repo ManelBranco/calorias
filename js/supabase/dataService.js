@@ -16,7 +16,8 @@ import { remapQueue } from "../sync/outbox.js";
 
 const OUTBOX_KEY = "calorias-orcamento-outbox-v1";
 const FLUSH_DELAY_MS = 2000;
-export const CHECK_HISTORY_DAYS = 30;
+// As marcas dos hábitos fazem o resumo de cada mês do ano.
+export const CHECK_HISTORY_DAYS = 400;
 
 function readOutbox() {
   const queue = readJSON(OUTBOX_KEY);
@@ -333,12 +334,24 @@ export function syncRunDelete(id, userId) {
 
 // ---------- Leitura inicial (usada uma vez no arranque, online) ----------
 
+// O Supabase devolve no máximo 1000 linhas de cada vez: o que pode passar disso vem por páginas.
+const PAGE = 1000;
+async function fetchAll(build) {
+  const data = [];
+  for (let from = 0; ; from += PAGE) {
+    const page = await build().range(from, from + PAGE - 1);
+    if (page.error) return { data: null, error: page.error };
+    data.push(...page.data);
+    if (page.data.length < PAGE) return { data, error: null };
+  }
+}
+
 export async function fetchRemoteState(userId) {
   const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals, waterDays, habits, habitChecks, streakDays, runPlans, runs] = await Promise.all([
     supabase.from("items").select("*").eq("user_id", userId),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("weight_history").select("*").eq("user_id", userId),
-    supabase.from("agenda_entries").select("*").eq("user_id", userId),
+    fetchAll(() => supabase.from("agenda_entries").select("*").eq("user_id", userId).order("id")),
     supabase.from("lists").select("*").eq("user_id", userId),
     supabase.from("list_items").select("*").eq("user_id", userId),
     supabase.from("user_settings").select("*").eq("user_id", userId).maybeSingle(),
@@ -349,9 +362,9 @@ export async function fetchRemoteState(userId) {
     supabase.from("money_budgets").select("*").eq("user_id", userId),
     supabase.from("money_goals").select("*").eq("user_id", userId),
     supabase.from("water_days").select("log_date, glasses, glass_ml").eq("user_id", userId).order("log_date", { ascending: false }),
-    supabase.from("habits").select("id, name, days, position, start_date, end_date").eq("user_id", userId),
-    // As marcas antigas não são precisas: o que fica para sempre é o registo da chama.
-    supabase.from("habit_checks").select("habit_id, log_date, done").eq("user_id", userId).gte("log_date", addDays(todayLocal(), -CHECK_HISTORY_DAYS)),
+    supabase.from("habits").select("id, name, days, position, start_date, end_date, start_time, end_time, event, area").eq("user_id", userId),
+    fetchAll(() => supabase.from("habit_checks").select("habit_id, log_date, done, skipped").eq("user_id", userId)
+      .gte("log_date", addDays(todayLocal(), -CHECK_HISTORY_DAYS)).order("log_date", { ascending: false }).order("habit_id")),
     supabase.from("streak_days").select("log_date, complete, rest, restored").eq("user_id", userId).order("log_date", { ascending: false }),
     supabase.from("run_plans").select("*").eq("user_id", userId),
     supabase.from("runs").select("*").eq("user_id", userId).order("run_date", { ascending: false }),

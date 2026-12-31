@@ -1,15 +1,21 @@
 // entryModal.js
 // Formulário de tarefa/evento da Agenda (criar, editar, marcar feita, apagar).
 
-import { state } from "../state.js";
+import { state, batch } from "../state.js";
 import { addEntry, addEntries, updateEntry, removeEntry, removeEntries, restoreEntries } from "./agendaState.js";
-import { showToast, todayLocal, addDays } from "../utils.js";
+import { saveHabit, removeHabit, skipHabit, endHabit, toggleHabit } from "../today/habitsState.js";
+import { fillAreaSelect } from "../today/areaSelect.js";
+import { showToast, todayLocal, addDays, parseLocalDate } from "../utils.js";
 
 const $ = selector => document.querySelector(selector);
 const TITLE_MAX = 200;
 const MAX_REPEAT = 92; // dias seguidos criados de uma vez
+const WEEKLY_TITLE_MAX = 60; // o que se repete todas as semanas é um hábito com hora
 
 let editingId = null;
+let occurrence = null; // { habit, date }: um dia de uma coisa que se repete todas as semanas
+let editHabit = () => {};
+export const onEditHabit = fn => { editHabit = fn; };
 let currentKind = "task";
 let lastFocused = null;
 
@@ -44,10 +50,28 @@ function setKind(kind) {
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-checked", String(active));
   });
+  showFields();
+}
+
+const isWeekly = () => !editingId && !occurrence && $("#entryWeeklyInput").checked;
+
+function showFields() {
   const isEvent = currentKind === "event";
-  $("#entryStartHint").hidden = isEvent;
+  const creating = !editingId && !occurrence;
+  const weekly = isWeekly();
+  $("#entryStartHint").hidden = isEvent || weekly;
   $("#entryEndHint").hidden = isEvent;
-  $("#entryDoneRow").hidden = isEvent;
+  $("#entryDoneRow").hidden = isEvent || weekly;
+  $("#entryUntilRow").hidden = !creating || weekly;
+  $("#entryWeeklyRow").hidden = !creating;
+  $("#entryDaysField").hidden = !weekly;
+  $("#entryNotesRow").hidden = weekly;
+  $("#entryKindNote").textContent = isEvent ? "Passa sozinho. Não conta para a chama." : "Marcas quando fizeres. Conta para a chama.";
+}
+
+const weekDays = () => [...document.querySelectorAll('#entryDays [aria-pressed="true"]')].reduce((m, b) => m | (1 << Number(b.dataset.day)), 0);
+function setWeekDays(days) {
+  document.querySelectorAll("#entryDays button").forEach(b => b.setAttribute("aria-pressed", String((days & (1 << Number(b.dataset.day))) !== 0)));
 }
 
 function setError(message, field) {
@@ -94,7 +118,20 @@ function readForm() {
     setError("A hora de fim tem de ser depois da hora de início.", endInput);
     return null;
   }
-  const until = editingId ? "" : $("#entryUntilInput").value;
+  const weekly = isWeekly();
+  if (weekly && !startTime) {
+    setError("Para repetir todas as semanas falta a hora de início.", startInput);
+    return null;
+  }
+  if (weekly && !weekDays()) {
+    setError("Escolhe pelo menos um dia.");
+    return null;
+  }
+  if (weekly && title.length > WEEKLY_TITLE_MAX) {
+    setError(`Para repetir, o título tem de ter até ${WEEKLY_TITLE_MAX} caracteres.`, titleInput);
+    return null;
+  }
+  const until = editingId || occurrence || weekly ? "" : $("#entryUntilInput").value;
   if (until && until < date) {
     setError("A data de fim tem de ser depois da data de início.", $("#entryUntilInput"));
     return null;
@@ -105,6 +142,8 @@ function readForm() {
   }
   return {
     until: until || null,
+    weekly,
+    area: $("#entryAreaSelect").value || null,
     kind: currentKind,
     title,
     date,
@@ -119,7 +158,9 @@ function handleSubmit(event) {
   event.preventDefault();
   const form = readForm();
   if (!form) return;
-  const { until, ...data } = form;
+  const { until, weekly, ...data } = form;
+  if (weekly) return saveWeekly(data);
+  if (occurrence) return saveOccurrence(data);
   let created = [];
   try {
     if (editingId) updateEntry(editingId, data);
@@ -143,7 +184,49 @@ function handleSubmit(event) {
   showToast(data.kind === "event" ? "Evento guardado." : "Tarefa guardada.");
 }
 
+function saveWeekly({ title, date, startTime, endTime, area, kind }) {
+  let habit;
+  try {
+    habit = saveHabit({ name: title, days: weekDays(), startDate: date, startTime, endTime, event: kind === "event", area });
+  } catch {
+    return setError("Já tens 20 hábitos. Apaga um para juntares outro.");
+  }
+  closeEntryModal();
+  return showToast("Guardado em todas as semanas.", { actionLabel: "Anular", onAction: () => removeHabit(habit.id) });
+}
+
+// Mudar um dia só mexe nesse dia: sai da repetição e fica como entrada normal.
+function saveOccurrence(data) {
+  const { habit, date } = occurrence;
+  const wasDone = isHabitDone(habit, date);
+  const same = data.title === habit.name && data.date === date && data.startTime === habit.startTime && data.endTime === habit.endTime
+    && (data.kind === "event") === habit.event && data.area === habit.area && !data.notes.trim();
+  if (same) {
+    if (data.kind === "task" && data.done !== wasDone) toggleHabit(habit.id, date);
+    return closeEntryModal();
+  }
+  let entry;
+  let undo;
+  try {
+    batch(() => {
+      entry = addEntry({ ...data, done: data.done && data.date <= todayLocal() });
+      undo = skipHabit(habit.id, date);
+    });
+  } catch {
+    return setError("Não foi possível guardar. Confirma os dados.");
+  }
+  closeEntryModal();
+  return showToast("Mudado só neste dia.", { actionLabel: "Anular", onAction: () => batch(() => { removeEntry(entry.id); undo(); }) });
+}
+
+const isHabitDone = (habit, date) => state.habitChecks.some(c => c.habitId === habit.id && c.date === date && c.done);
+
 function handleDelete() {
+  if (occurrence) {
+    const undo = skipHabit(occurrence.habit.id, occurrence.date);
+    closeEntryModal();
+    return showToast("Tirado só neste dia.", { actionLabel: "Anular", onAction: undo });
+  }
   if (!editingId) return;
   const removed = removeEntry(editingId);
   closeEntryModal();
@@ -161,6 +244,13 @@ function laterCopies(entry) {
 }
 
 function handleDeleteSeries() {
+  if (occurrence) {
+    // O que já passou fica.
+    const today = todayLocal();
+    const undo = endHabit(occurrence.habit.id, occurrence.date > today ? occurrence.date : today);
+    closeEntryModal();
+    return showToast("Já não se repete.", { actionLabel: "Anular", onAction: undo });
+  }
   const entry = state.agenda.entries.find(e => e.id === editingId);
   if (!entry) return;
   const removed = removeEntries([entry, ...laterCopies(entry)].map(e => e.id));
@@ -175,13 +265,19 @@ function handleKeydown(event) {
   if (event.key === "Tab") trapFocus(event, backdrop.querySelector(".modal"));
 }
 
-// Abre o formulário: com `entry` edita; sem ela cria (data/hora/tipo opcionais).
-export function openEntryModal({ entry, date, startTime, kind } = {}) {
+// Abre o formulário: com `entry` edita; com `habit` mexe num dia do que se repete; sem nada cria.
+// moveTo: o dia novo já escrito, para marcar para outro dia.
+export function openEntryModal({ entry, habit, date, startTime, kind, area, moveTo } = {}) {
   // Nunca dois diálogos abertos ao mesmo tempo (ex.: o do alimento).
   if (anyDialogOpen()) return;
-  const current = entry ? state.agenda.entries.find(e => e.id === entry.id) || entry : null;
+  const repeated = habit ? state.habits.find(h => h.id === habit.id) : null;
+  if (habit && !repeated) return;
+  const current = repeated
+    ? { kind: repeated.event ? "event" : "task", title: repeated.name, date, startTime: repeated.startTime, endTime: repeated.endTime, area: repeated.area, done: isHabitDone(repeated, date) }
+    : entry ? state.agenda.entries.find(e => e.id === entry.id) || entry : null;
   lastFocused = document.activeElement;
-  editingId = current ? current.id : null;
+  editingId = current && !repeated ? current.id : null;
+  occurrence = repeated ? { habit: repeated, date } : null;
 
   $("#entryForm").reset();
   setError("");
@@ -190,20 +286,25 @@ export function openEntryModal({ entry, date, startTime, kind } = {}) {
     ? (current.kind === "event" ? "Editar evento" : "Editar tarefa")
     : "Nova entrada";
   $("#entryTitleInput").value = current?.title ?? "";
-  $("#entryDateInput").value = current?.date ?? date ?? todayLocal();
+  $("#entryDateInput").value = moveTo ?? current?.date ?? date ?? todayLocal();
   $("#entryStartInput").value = current?.startTime ?? startTime ?? "";
   $("#entryEndInput").value = current?.endTime ?? "";
   $("#entryNotesInput").value = current?.notes ?? "";
   $("#entryDoneInput").checked = !!current?.done;
   $("#deleteEntryButton").hidden = !current;
-  $("#entryUntilRow").hidden = !!current;
-  $("#deleteSeriesButton").hidden = !current || laterCopies(current).length === 0;
+  $("#deleteEntryButton").textContent = repeated ? "Tirar só este dia" : "Apagar";
+  $("#deleteSeriesButton").hidden = !repeated && (!current || laterCopies(current).length === 0);
+  $("#deleteSeriesButton").textContent = repeated ? "Apagar daqui para a frente" : "Apagar esta e as seguintes";
+  $("#entryWeekNote").hidden = !repeated;
+  setWeekDays(1 << parseLocalDate($("#entryDateInput").value).getDay());
+  fillAreaSelect($("#entryAreaSelect"), current ? current.area : area, $("#entryTitleInput"));
+  showFields();
 
   const modal = $("#entryModal");
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   document.addEventListener("keydown", handleKeydown);
-  $("#entryTitleInput").focus();
+  $(moveTo ? "#entryDateInput" : "#entryTitleInput").focus();
 }
 
 export function closeEntryModal() {
@@ -212,6 +313,7 @@ export function closeEntryModal() {
   modal.classList.remove("open");
   modal.setAttribute("aria-hidden", "true");
   editingId = null;
+  occurrence = null;
   if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
 }
 
@@ -220,6 +322,21 @@ export function init() {
   $("#closeEntryModalButton").addEventListener("click", closeEntryModal);
   $("#deleteEntryButton").addEventListener("click", handleDelete);
   $("#deleteSeriesButton").addEventListener("click", handleDeleteSeries);
+  $("#entryWeeklyInput").addEventListener("change", () => { showFields(); setError(""); });
+  // Enquanto só há um dia escolhido, ele acompanha a data.
+  $("#entryDateInput").addEventListener("change", e => {
+    const days = weekDays();
+    if (e.target.value && (days & (days - 1)) === 0) setWeekDays(1 << parseLocalDate(e.target.value).getDay());
+  });
+  $("#entryDays").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (b) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+  });
+  $("#entryEditWeekly").addEventListener("click", () => {
+    const habit = occurrence?.habit;
+    closeEntryModal();
+    if (habit) editHabit(habit);
+  });
   $("#entryModal").addEventListener("click", event => {
     if (event.target.id === "entryModal") closeEntryModal();
   });

@@ -30,7 +30,7 @@ test("demo: calorias, água, dinheiro, hábitos e tarefas como pedido", () => {
   const m = monthSummary(tx, [], "2026-12");
   assert.equal(m.income, 850);
   assert.equal(Math.round(m.expense * 100) / 100, 312.4);
-  assert.equal(s.habitChecks.length, 2);
+  assert.equal(s.habitChecks.filter(c => c.date === today).length, 2);
   assert.equal(s.agenda.entries.filter(e => e.done).length, 1);
   assert.equal(s.ownerId, null);
 });

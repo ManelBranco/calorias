@@ -23,9 +23,9 @@ export function normalizeMorning(raw) {
   };
 }
 
-function bodyFor(date, { events, entries, lists, listItems, habits, runs, perDay, streak, today }) {
+function bodyFor(date, { events, entries, lists, listItems, habits, checks, runs, perDay, streak, today }) {
   const d = parseLocalDate(date);
-  const plan = dayPlan({ now: d, events, entries, lists, listItems }); // meia-noite: nada acabou ainda
+  const plan = dayPlan({ now: d, events, entries, lists, listItems, habits: habits.filter(h => h.event), checks }); // meia-noite: nada acabou ainda
   const classes = plan.filter(i => i.source === "timetable" && i.time);
   const todo = plan.filter(i => i.source !== "timetable" && !i.done);
   const parts = [];
@@ -37,7 +37,7 @@ function bodyFor(date, { events, entries, lists, listItems, habits, runs, perDay
   else if (todo.length) parts.push(t("{0} coisas para fazer", todo.length));
   const run = runs.find(r => r.date === date);
   if (run) parts.push(t(run.kind === "walk" ? "caminhada de {0} km" : "corrida de {0} km", kms.format(run.km)));
-  const n = habitsOn(habits, date).length;
+  const n = habitsOn(habits, date, checks).filter(h => !h.event).length;
   if (n) parts.push(n === 1 ? t("1 hábito") : t("{0} hábitos", n));
   if (perDay > 0 && date.slice(0, 7) === today.slice(0, 7)) parts.push(t("{0} para gastar", euros.format(Math.floor(perDay))));
   // A sequência só é certa para o dia seguinte.
@@ -48,7 +48,7 @@ function bodyFor(date, { events, entries, lists, listItems, habits, runs, perDay
 }
 
 // [{ send_at (ISO), title, body }], só no futuro.
-export function morningMessages({ now, morning, settings, events = [], entries = [], lists = [], listItems = [], habits = [], runs = [], perDay = 0, streak = 0 }) {
+export function morningMessages({ now, morning, settings, events = [], entries = [], lists = [], listItems = [], habits = [], checks = [], runs = [], perDay = 0, streak = 0 }) {
   const today = toLocalDateString(now);
   const out = [];
   for (let i = 0; i < MORNING_DAYS; i++) {
@@ -66,7 +66,7 @@ export function morningMessages({ now, morning, settings, events = [], entries =
     out.push({
       send_at: at.toISOString(),
       title: t("Bom dia, {0}", WEEKDAYS[base.getDay()]),
-      body: bodyFor(date, { events, entries, lists, listItems, habits, runs, perDay, streak, today }),
+      body: bodyFor(date, { events, entries, lists, listItems, habits, checks, runs, perDay, streak, today }),
     });
   }
   return out;

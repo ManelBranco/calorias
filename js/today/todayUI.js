@@ -25,6 +25,9 @@ import { MAX_GLASSES, glassesOn } from "./waterModel.js";
 import { addGlasses } from "./waterState.js";
 import { dayPlan, progress, nextUp, activityByDay, yearRows } from "./todayModel.js";
 import { init as initGoals, renderFlame, renderHabits } from "./goalsUI.js";
+import { init as initAreas, renderAreas, openMonth } from "./areasUI.js";
+import { toggleHabit } from "./habitsState.js";
+import { openEntryModal } from "../agenda/entryModal.js";
 import { init as initWeek, renderTeaser } from "./weekUI.js";
 import { canListen, startListening, spokenToText } from "./voice.js";
 import { locale, lang, t, dayNames, monthNames, capitalize } from "../i18n.js";
@@ -109,7 +112,13 @@ function renderHero(now, plan) {
 function planRow(item) {
   const li = el("li", `plan-row${item.done ? " is-done" : ""}`);
   li.append(el("span", "plan-time", item.time ?? ""));
-  const text = el("span", "plan-text", item.title);
+  const editable = item.source === "entry" || item.source === "habit";
+  const text = el(editable ? "button" : "span", `plan-text${editable ? " habit-name" : ""}`, item.title);
+  if (editable) {
+    text.type = "button";
+    text.dataset.key = `open-${item.key}`;
+    text.addEventListener("click", () => openEntryModal(item.source === "habit" ? { habit: { id: item.id }, date: todayLocal() } : { entry: { id: item.id } }));
+  }
   if (item.detail) text.append(el("small", "", item.detail));
   li.append(text);
   if (item.source === "run" && !item.done) {
@@ -126,7 +135,11 @@ function planRow(item) {
     b.setAttribute("aria-pressed", String(item.done));
     b.setAttribute("aria-label", t("{0}: feito", item.title));
     b.append(icon("check"));
-    b.addEventListener("click", () => (item.source === "entry" ? toggleEntryDone(item.id) : toggleListItem(item.id)));
+    b.addEventListener("click", () => {
+      if (item.source === "entry") toggleEntryDone(item.id);
+      else if (item.source === "habit") toggleHabit(item.id, todayLocal());
+      else toggleListItem(item.id);
+    });
     li.append(b);
   } else if (item.done) {
     const ended = el("span", "plan-ended");
@@ -278,7 +291,7 @@ function describeDay(date) {
 function renderYear(today) {
   days = activityByDay({
     items: state.items, entries: state.agenda.entries, transactions: state.money.transactions,
-    refuels: state.car.refuels, carExpenses: state.car.expenses, weights: state.weightHistory, water: state.water, runs: state.run.runs,
+    refuels: state.car.refuels, carExpenses: state.car.expenses, weights: state.weightHistory, water: state.water, runs: state.run.runs, checks: state.habitChecks,
   }, today);
   const year = today.slice(0, 4);
   const logged = [...days.keys()].filter(d => d.startsWith(year)).length;
@@ -288,7 +301,15 @@ function renderYear(today) {
   const grid = $("#todayYear");
   grid.setAttribute("aria-label", total);
   paint(grid, "year", [today, rows.map(row => row.map(c => c.level))], () => rows.map((row, m) => {
-    const line = el("div", "year-row");
+    const line = el("button", "year-row");
+    line.type = "button";
+    line.dataset.key = `month-${m}`;
+    line.disabled = row[0].level === null;
+    line.setAttribute("aria-label", t("Resumo de {0}", MONTHS[m]));
+    line.addEventListener("click", e => {
+      const cell = document.elementFromPoint(e.clientX, e.clientY);
+      openMonth(row[0].date.slice(0, 7), line.contains(cell) ? cell.dataset.date : undefined);
+    });
     line.append(el("span", "year-month", MONTHS[m].slice(0, 3)));
     row.forEach(({ date, level }) => {
       const cell = el("i", date === today ? "is-today" : "");
@@ -461,7 +482,7 @@ function render() {
   const now = new Date();
   const today = todayLocal();
   const { entries, listItems, lists, timetable } = state.agenda;
-  const plan = dayPlan({ now, events: timetable.events, entries, listItems, lists, runs: todaysRuns(today) });
+  const plan = dayPlan({ now, events: timetable.events, entries, listItems, lists, runs: todaysRuns(today), habits: state.habits, checks: state.habitChecks });
   renderHero(now, plan);
   renderTeaser(today);
   renderFlame(today);
@@ -470,6 +491,7 @@ function render() {
   renderWater(today);
   renderTiles(now, today);
   renderYear(today);
+  renderAreas(today);
 }
 
 // Com o ecrã à vista, acompanha o relógio (próxima coisa, aulas que acabam, mudança de dia).
@@ -484,6 +506,7 @@ export function setVisible(visible) {
 export function init() {
   initGoals();
   initWeek();
+  initAreas({ describeDay: date => ({ level: days.get(date)?.size ?? 0, text: describeDay(date) }) });
   onChange(render);
   const input = $("#captureInput");
   input.addEventListener("input", renderPreview);
