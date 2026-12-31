@@ -60,7 +60,7 @@ export const areaOf = (area, title) => (area === NO_AREA ? null : area ?? guessA
 // ---------- O que há entre dois dias ----------
 
 // runs: corridas feitas; planned: as que o plano marca. Um evento fica feito quando passa.
-export function itemsBetween({ start, end, today, clock = "00:00", entries = [], habits = [], checks = [], runs = [], planned = [] }) {
+export function itemsBetween({ start, end, today, clock = "00:00", entries = [], habits = [], checks = [], runs = [], planned = [], gym = [] }) {
   const out = [];
   const over = (date, endTime) => date < today || (date === today && !!endTime && endTime <= clock);
   for (const e of entries) {
@@ -78,6 +78,7 @@ export function itemsBetween({ start, end, today, clock = "00:00", entries = [],
   runs.filter(within).forEach(r => out.push({ source: "run", id: r.id, date: r.date, time: null, title: r.walk ? "Caminhada" : "Corrida", area: "body", event: false, done: true }));
   const ran = new Set(runs.map(r => r.date));
   planned.filter(r => within(r) && !ran.has(r.date)).forEach(r => out.push({ source: "run", id: null, date: r.date, time: null, title: r.kind === "walk" ? "Caminhada" : "Corrida", area: "body", event: false, done: false }));
+  gym.filter(within).forEach(g => out.push({ source: "gym", id: g.id, date: g.date, time: g.time ?? null, title: g.name, area: "body", event: false, done: g.done === true }));
   return out.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "99").localeCompare(b.time ?? "99") || a.title.localeCompare(b.title));
 }
 

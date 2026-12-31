@@ -109,18 +109,38 @@ export function buildDemoState(raw, today) {
     runs: [[1, 3, 1500], [3, 2.5, 1230], [5, 5, 2400]].map(([d, km, secs]) => ({ id: id(), planId, date: addDays(start, d), km, secs, createdAt: `${addDays(start, d)}T18:00:00.000Z` })),
   };
 
+  // Push, Pull e Pernas nas últimas quatro semanas, a subir de peso aos poucos.
+  const PLAN = [
+    ["Push", 0, [["supino", 50, 8], ["press-disc", 40, 10], ["lat-hal", 8, 12]]],
+    ["Pull", 2, [["pux", 45, 10], ["rem-cabo", 40, 10], ["curl-cabo", 15, 12]]],
+    ["Pernas", 4, [["prensa", 100, 10], ["romeno", 50, 8], ["ext-perna", 35, 12]]],
+  ];
+  const monday = addDays(start, 7);
+  const workouts = PLAN.map(([name, d, ex]) => ({ id: id(), name, days: [d], time: "14:00", createdAt: `${start}T08:00:00.000Z`, ex: ex.map(([ex, kg, reps]) => ({ id: ex, n: 3, rest: 90, kg, reps })) }));
+  const logs = [];
+  for (let w = 4; w >= 0; w--) {
+    workouts.forEach(({ id: workoutId, name, days, ex }) => {
+      const date = addDays(monday, days[0] - 7 * w);
+      if (date >= today) return;
+      const list = ex.map(e => ({ id: e.id, n: 3, sets: Array.from({ length: 3 }, (_, j) => ({ kg: e.kg - 2.5 * Math.ceil(w / 2), reps: e.reps - (w % 2 && j === 2 ? 1 : 0) })) }));
+      logs.push({ id: id(), workoutId, name, date, time: "14:00", min: 55, list, createdAt: `${date}T15:00:00.000Z` });
+    });
+  }
+  const measures = [[28, 84], [14, 83.5], [1, 83]].map(([ago, value]) => ({ id: id(), kind: "cintura", date: addDays(today, -ago), value }));
+  const gym = { workouts, logs, measures, prefs: { goals: {}, prio: ["dorsais"], notes: {} }, session: null };
+
   return {
     profile: profileFor(o.goalCalories),
     items, weightHistory: [], favorites: [], history: [],
     theme: o.theme, ownerId: null,
     agenda: {
       entries, lists: [], listItems: [],
-      settings: { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: "23:30", defaultListsCreated: true, hasTimetable: false, moneyAutoDiary: false, moneyAutoCar: false, waterGoal: o.waterGoal, glassMl: 250, streakWater: true, streakFood: true },
+      settings: { sleepMinutes: 480, prepMinutes: 60, freeDayBedtime: "23:30", defaultListsCreated: true, hasTimetable: false, moneyAutoDiary: false, moneyAutoCar: false, waterGoal: o.waterGoal, glassMl: 250, streakWater: true, streakFood: true, gymDays: "gngnlnn" },
       timetable: { events: [], fetchedAt: null },
     },
     car: { cars: [], refuels: [], expenses: [], activeCarId: null },
     money: { transactions, budgets: [], goals: [], month: ym },
-    water, habits, habitChecks, streakDays, run,
+    water, habits, habitChecks, streakDays, run, gym,
     welcomed: true,
   };
 }

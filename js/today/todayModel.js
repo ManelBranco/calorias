@@ -10,7 +10,7 @@ const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 // Aulas, tarefas, eventos e itens de lista de hoje, por hora (sem hora no fim).
 // Uma aula ou evento fica feito sozinho quando acaba; uma tarefa só quando é marcada.
-export function dayPlan({ now, events = [], entries = [], listItems = [], lists = [], runs = [], habits = [], checks = [] }) {
+export function dayPlan({ now, events = [], entries = [], listItems = [], lists = [], runs = [], gym = [], habits = [], checks = [] }) {
   const today = toLocalDateString(now);
   const clock = hhmm(now);
   const items = [];
@@ -60,6 +60,11 @@ export function dayPlan({ now, events = [], entries = [], listItems = [], lists 
     if (r.date !== today) continue;
     items.push({ key: `r-${r.id ?? r.kind}`, source: "run", id: null, title: r.title, detail: r.detail, time: null, endTime: null, done: r.done === true, canToggle: false });
   }
+  // Treinos do ginásio: ficam feitos quando o treino é guardado.
+  for (const g of gym) {
+    if (g.date !== today) continue;
+    items.push({ key: `g-${g.id}`, source: "gym", id: g.id, title: g.title, detail: g.detail ?? "", time: g.time ?? null, endTime: null, done: g.done === true, canToggle: false });
+  }
   return items.sort((a, b) => (a.time ?? "99").localeCompare(b.time ?? "99") || a.title.localeCompare(b.title));
 }
 
@@ -80,7 +85,7 @@ export function nextUp(items, now) {
 }
 
 // Dia -> o que foi registado nesse dia ("comida", "dinheiro", ...). Dias futuros não contam.
-export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [], water = [], runs = [], checks = [] }, today) {
+export function activityByDay({ items = [], entries = [], transactions = [], refuels = [], carExpenses = [], weights = [], water = [], runs = [], logs = [], checks = [] }, today) {
   const days = new Map();
   const add = (date, kind) => {
     const d = typeof date === "string" ? date.slice(0, 10) : "";
@@ -95,6 +100,7 @@ export function activityByDay({ items = [], entries = [], transactions = [], ref
   refuels.forEach(r => add(r.date, "carro"));
   carExpenses.forEach(e => add(e.date, "carro"));
   runs.forEach(r => add(r.date, "corrida"));
+  logs.forEach(l => add(l.date, "treino"));
   weights.forEach(w => add(w.date, "peso"));
   water.forEach(w => { if (w.glasses > 0) add(w.date, "água"); });
   return days;

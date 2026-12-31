@@ -63,6 +63,20 @@ const REMINDER_TITLES = {
   seguro: model => `Seguro (${model})`,
 };
 
+// Treinos do ginásio: os feitos e os que o plano marca. Sem hora, ou antes das 7h (o calendário só começa aí), ficam no topo do dia.
+export function gymEvents({ logs = [], planned = [] } = {}) {
+  const span = ({ date, time, min }) => {
+    if (!time || time < "07:00") return { start: date, allDay: true };
+    const end = new Date(`${date}T${time}:00`);
+    end.setMinutes(end.getMinutes() + Math.max(15, min || 0));
+    return { start: `${date}T${time}:00`, end, allDay: false };
+  };
+  return [
+    ...logs.map(l => ({ ...span(l), editable: false, id: `gym-${l.id}`, title: `✓ ${l.name}`, classNames: ["gym-event", "is-done"], extendedProps: { source: "gym", id: l.id, done: true } })),
+    ...planned.map(w => ({ ...span(w), editable: false, id: `gymplan-${w.id}-${w.date}`, title: w.name, classNames: ["gym-event"], extendedProps: { source: "gym", id: w.id, date: w.date, done: false } })),
+  ];
+}
+
 // runs: corridas feitas; planned: as que o plano marca de hoje em diante. Os títulos já vêm escritos.
 export function runEvents({ runs = [], planned = [] } = {}) {
   const base = { allDay: true, editable: false };

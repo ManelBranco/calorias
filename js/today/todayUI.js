@@ -18,6 +18,8 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "../money/moneyModel.js";
 import { el, eur, formatDate } from "../money/moneyFormat.js";
 import { formatKm } from "../car/carFormat.js";
 import { upcomingRuns } from "../run/runState.js";
+import { plannedBetween } from "../gym/gymState.js";
+import { openLogged, openPlanned } from "../gym/gymUI.js";
 import { km, KIND_LABELS } from "../run/runFormat.js";
 import { icon } from "../icons.js";
 import { parseCapture } from "./quickCapture.js";
@@ -127,6 +129,13 @@ function planRow(item) {
     b.dataset.key = item.key;
     b.setAttribute("aria-label", t("Abrir a Corrida"));
     b.addEventListener("click", () => openView("runView"));
+    li.append(b);
+  } else if (item.source === "gym") {
+    const b = el("button", "text-button", item.done ? "Ver" : "Abrir");
+    b.type = "button";
+    b.dataset.key = item.key;
+    b.setAttribute("aria-label", `${t(item.done ? "Ver" : "Abrir")}: ${item.title}`);
+    b.addEventListener("click", () => (item.done ? openLogged(item.id) : openPlanned(item.id, todayLocal())));
     li.append(b);
   } else if (item.canToggle) {
     const b = el("button", "plan-check");
@@ -291,7 +300,7 @@ function describeDay(date) {
 function renderYear(today) {
   days = activityByDay({
     items: state.items, entries: state.agenda.entries, transactions: state.money.transactions,
-    refuels: state.car.refuels, carExpenses: state.car.expenses, weights: state.weightHistory, water: state.water, runs: state.run.runs, checks: state.habitChecks,
+    refuels: state.car.refuels, carExpenses: state.car.expenses, weights: state.weightHistory, water: state.water, runs: state.run.runs, logs: state.gym.logs, checks: state.habitChecks,
   }, today);
   const year = today.slice(0, 4);
   const logged = [...days.keys()].filter(d => d.startsWith(year)).length;
@@ -475,6 +484,15 @@ function todaysRuns(today) {
   return [...done, ...open];
 }
 
+// Treinos do ginásio de hoje: os feitos e os que faltam.
+function todaysGym(today) {
+  const min = n => (n ? `${n} min` : "");
+  return [
+    ...state.gym.logs.filter(l => l.date === today).map(l => ({ id: l.id, date: today, title: l.name, detail: min(l.min), time: l.time, done: true })),
+    ...plannedBetween(today, addDays(today, 1), today).map(w => ({ id: w.id, date: today, title: w.name, detail: min(w.min), time: w.time, done: false })),
+  ];
+}
+
 // ---------- Ciclo de vida ----------
 
 function render() {
@@ -482,7 +500,7 @@ function render() {
   const now = new Date();
   const today = todayLocal();
   const { entries, listItems, lists, timetable } = state.agenda;
-  const plan = dayPlan({ now, events: timetable.events, entries, listItems, lists, runs: todaysRuns(today), habits: state.habits, checks: state.habitChecks });
+  const plan = dayPlan({ now, events: timetable.events, entries, listItems, lists, runs: todaysRuns(today), gym: todaysGym(today), habits: state.habits, checks: state.habitChecks });
   renderHero(now, plan);
   renderTeaser(today);
   renderFlame(today);

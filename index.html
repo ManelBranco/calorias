@@ -57,6 +57,7 @@
       <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol>
       <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol>
       <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol>
+      <symbol id="i-gym" viewBox="0 0 24 24"><path d="M7 6v12"/><path d="M17 6v12"/><path d="M3.5 9v6"/><path d="M20.5 9v6"/><path d="M7 12h10"/></symbol>
       <symbol id="i-run" viewBox="0 0 24 24"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></symbol>
       <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol>
       <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol>
@@ -514,6 +515,7 @@
             <button type="button" data-layer="lists" aria-pressed="true">Listas</button>
             <button type="button" data-layer="car" aria-pressed="true">Carro</button>
             <button type="button" data-layer="run" aria-pressed="true">Corrida</button>
+            <button type="button" data-layer="gym" aria-pressed="true">Ginásio</button>
           </div>
           <article class="card calendar-card">
             <div id="agendaCalendar"></div>
@@ -526,6 +528,10 @@
             </div>
           </div>
           <div id="agendaLists" class="agenda-lists" aria-labelledby="agendaListsTitle"></div>
+        </section>
+
+        <section class="view gym" id="gymView" aria-label="Ginásio">
+          <div id="gymMain"></div>
         </section>
 
         <section class="view run-view" id="runView" aria-label="Corrida">
@@ -788,6 +794,7 @@
         <button class="nav-item" type="button" data-view="diaryView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-utensils"></use></svg>Diário</button>
         <button class="nav-item" type="button" data-view="agendaView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg>Agenda</button>
         <button class="nav-item" type="button" data-view="runView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-run"></use></svg>Corrida</button>
+        <button class="nav-item" type="button" data-view="gymView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-gym"></use></svg>Ginásio</button>
         <button class="nav-item" type="button" data-view="carView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-car"></use></svg>Carro</button>
         <button class="nav-item" type="button" data-view="moneyView"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-wallet"></use></svg>Dinheiro</button>
       </nav>
@@ -1706,6 +1713,15 @@
       </div>
     </div>
 
+    <div class="gym rest" id="gymRest" hidden>
+      <div class="rrow" id="gymRrow"><strong id="gymRestT"></strong><span>Descanso</span><button type="button" data-a="more">+15 s</button><button type="button" data-a="skip">Saltar</button></div>
+      <div class="ask" id="gymAsk" hidden><strong id="gymAskN"></strong><span id="gymAskT">Quantas ainda fazias?</span><div role="group" aria-labelledby="gymAskT"><button type="button" data-a="rir" data-id="0">0</button><button type="button" data-a="rir" data-id="1">1</button><button type="button" data-a="rir" data-id="2">2</button><button type="button" data-a="rir" data-id="3">3</button><button type="button" data-a="rir" data-id="4">4+</button></div></div><i></i>
+    </div>
+    <dialog class="gym sheet" id="gymSheet" aria-labelledby="gymSheetT">
+      <div class="shead"><button class="icon-button x" type="button" data-a="back" aria-label="Voltar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg></button><h2 id="gymSheetT"></h2><button class="icon-button x" type="button" data-a="close" aria-label="Fechar"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
+      <p class="say" id="gymSay" role="status" aria-live="polite"></p>
+      <div class="sbody" id="gymSheetB"></div>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script type="module" src="./js/main.js"></script>

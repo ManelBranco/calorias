@@ -19,6 +19,8 @@ import { normalizeHabit, normalizeCheck, normalizeStreakDay } from "./today/stre
 import { mergeRemoteHabits } from "./today/habitsState.js";
 import { normalizePlan, normalizeRun, normalizeGymDays, NO_GYM } from "./run/runModel.js";
 import { mergeRemoteRun } from "./run/runState.js";
+import { normalizeWorkout, normalizeLog, normalizeMeasure, normalizePrefs, normalizeSession } from "./gym/gymModel.js";
+import { mergeRemoteGym } from "./gym/gymState.js";
 import { normalizeArea, normalizeAreas } from "./today/areasModel.js";
 import { normalizeMorning } from "./today/morningModel.js";
 import { normalizeCar, normalizeRefuel, normalizeExpense } from "./car/carModel.js";
@@ -62,7 +64,7 @@ export const DEFAULT_SETTINGS = { sleepMinutes: 480, prepMinutes: 60, freeDayBed
 export const SETTINGS_LIMITS = { sleepMinutes: { min: 240, max: 720, step: 15 }, prepMinutes: { min: 0, max: 240, step: 1 }, waterGoal: { min: 1, max: 40, step: 1 }, glassMl: { min: 50, max: 1000, step: 10 } };
 
 // Camadas do calendário (só locais, nunca vão para a fila).
-export const DEFAULT_LAYERS = { timetable: true, entries: true, lists: true, car: true, run: true, habits: true };
+export const DEFAULT_LAYERS = { timetable: true, entries: true, lists: true, car: true, run: true, gym: true, habits: true };
 
 function emptyAgenda() {
   return {
@@ -117,6 +119,7 @@ function emptyState(theme) {
     habits: [],
     habitChecks: [],
     run: { plans: [], runs: [] },
+    gym: { workouts: [], logs: [], measures: [], prefs: normalizePrefs(null), session: null }, // session: treino a meio, só deste aparelho
     streakDays: [], // a chama: { date, complete, rest, restored }
     morning: normalizeMorning(null), // resumo da manhã: só deste aparelho, nunca vai para a fila
     welcomed: false, // já viu as boas-vindas (só deste aparelho)
@@ -413,6 +416,10 @@ export function loadState() {
     habitChecks: validArray(saved.habitChecks, normalizeCheck),
     streakDays: validArray(saved.streakDays, normalizeStreakDay),
     run: { plans: validArray(saved.run?.plans, normalizePlan), runs: validArray(saved.run?.runs, normalizeRun) },
+    gym: {
+      workouts: validArray(saved.gym?.workouts, normalizeWorkout), logs: validArray(saved.gym?.logs, normalizeLog),
+      measures: validArray(saved.gym?.measures, normalizeMeasure), prefs: normalizePrefs(saved.gym?.prefs), session: normalizeSession(saved.gym?.session),
+    },
     morning: normalizeMorning(saved.morning),
     // Quem já usava a app antes das boas-vindas não as vê.
     welcomed: saved.welcomed !== false,
@@ -599,9 +606,10 @@ export function mergeRemoteState(remote, userId) {
   const water = mergeRemoteWater(remote, userId, ownerIsNull);
   const habits = mergeRemoteHabits(remote, userId, ownerIsNull);
   const run = mergeRemoteRun(remote, userId, ownerIsNull);
+  const gym = mergeRemoteGym(remote, userId, ownerIsNull);
   commit({
     ...state, items, weightHistory: sortByDate(weightHistory), profile,
-    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, money: { ...state.money, ...money }, water, ...habits, run, ownerId: userId,
+    agenda: { ...state.agenda, ...agenda }, car: { ...state.car, ...car }, money: { ...state.money, ...money }, water, ...habits, run, gym, ownerId: userId,
     // Conta que já tinha perfil: não é nova, não precisa das boas-vindas.
     welcomed: state.welcomed || !!remote.profile,
   });

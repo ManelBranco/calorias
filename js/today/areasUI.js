@@ -9,6 +9,7 @@ import { upcomingRuns } from "../run/runState.js";
 import { mondayOf } from "../run/runPlan.js";
 import { el } from "../money/moneyFormat.js";
 import { todayLocal, parseLocalDate, toLocalDateString, addDays } from "../utils.js";
+import { plannedBetween } from "../gym/gymState.js";
 import { itemsBetween, areaWeeks, stalledArea, defaultAreaName } from "./areasModel.js";
 import { areaName, areaById } from "./areaSelect.js";
 import { locale, lang, t, dayNames, monthNames, capitalize } from "../i18n.js";
@@ -55,6 +56,7 @@ function itemsIn(start, end) {
   return itemsBetween({
     start, end, today: toLocalDateString(now), clock: `${pad(now.getHours())}:${pad(now.getMinutes())}`,
     entries: state.agenda.entries, habits: state.habits, checks: state.habitChecks, runs: state.run.runs, planned: upcomingRuns(),
+    gym: [...state.gym.logs.map(l => ({ ...l, done: true })), ...plannedBetween(start, addDays(end, 1))],
   });
 }
 

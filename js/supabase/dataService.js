@@ -12,6 +12,7 @@ import { addDays, todayLocal } from "../utils.js";
 import { carToRow, refuelToRow, expenseToRow } from "../car/carModel.js";
 import { transactionToRow, budgetToRow, goalToRow } from "../money/moneyModel.js";
 import { planToRow, runToRow } from "../run/runModel.js";
+import { workoutToRow, logToRow, measureToRow, prefsToRow } from "../gym/gymModel.js";
 import { remapQueue } from "../sync/outbox.js";
 
 const OUTBOX_KEY = "calorias-orcamento-outbox-v1";
@@ -110,6 +111,10 @@ export const UPSERT_CONFLICT = {
   streak_days: "user_id,log_date",
   run_plans: "id",
   runs: "id",
+  gym_workouts: "id",
+  gym_logs: "id",
+  body_measures: "id",
+  gym_prefs: "user_id",
 };
 
 // Coluna que identifica a linha a apagar (por omissão, id). Os orçamentos não
@@ -332,6 +337,25 @@ export function syncRunDelete(id, userId) {
   enqueueMutation(userId, "runs", "delete", { id });
 }
 
+// Ginásio.
+const stamped = row => ({ ...row, updated_at: new Date().toISOString() });
+export const syncWorkoutUpsert = (w, userId) => enqueueMutation(userId, "gym_workouts", "upsert", stamped(workoutToRow(w, userId)));
+export const syncWorkoutDelete = (id, userId) => enqueueMutation(userId, "gym_workouts", "delete", { id });
+export const syncLogUpsert = (l, userId) => enqueueMutation(userId, "gym_logs", "upsert", stamped(logToRow(l, userId)));
+export const syncLogDelete = (id, userId) => enqueueMutation(userId, "gym_logs", "delete", { id });
+export const syncMeasureUpsert = (m, userId) => enqueueMutation(userId, "body_measures", "upsert", stamped(measureToRow(m, userId)));
+export const syncGymPrefs = (p, userId) => enqueueMutation(userId, "gym_prefs", "upsert", stamped(prefsToRow(p, userId)));
+
+// Instruções de um exercício: só quando a pessoa o abre. Precisa de conta e de internet.
+export async function fetchExerciseSteps(id, lang) {
+  if (!sessionUserId) return null;
+  const { data, error } = await supabase.from("exercises").select("steps_en, steps_es").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const es = lang === "es" && data.steps_es?.length > 0;
+  return { steps: es ? data.steps_es : data.steps_en ?? [], lang: es ? "es" : "en" };
+}
+
 // ---------- Leitura inicial (usada uma vez no arranque, online) ----------
 
 // O Supabase devolve no máximo 1000 linhas de cada vez: o que pode passar disso vem por páginas.
@@ -347,7 +371,7 @@ async function fetchAll(build) {
 }
 
 export async function fetchRemoteState(userId) {
-  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals, waterDays, habits, habitChecks, streakDays, runPlans, runs] = await Promise.all([
+  const [items, profile, weightHistory, agendaEntries, lists, listItems, settings, cars, refuels, expenses, moneyTx, moneyBudgets, moneyGoals, waterDays, habits, habitChecks, streakDays, runPlans, runs, gymWorkouts, gymLogs, bodyMeasures, gymPrefs] = await Promise.all([
     supabase.from("items").select("*").eq("user_id", userId),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
     supabase.from("weight_history").select("*").eq("user_id", userId),
@@ -368,12 +392,17 @@ export async function fetchRemoteState(userId) {
     supabase.from("streak_days").select("log_date, complete, rest, restored").eq("user_id", userId).order("log_date", { ascending: false }),
     supabase.from("run_plans").select("*").eq("user_id", userId),
     supabase.from("runs").select("*").eq("user_id", userId).order("run_date", { ascending: false }),
+    supabase.from("gym_workouts").select("*").eq("user_id", userId),
+    fetchAll(() => supabase.from("gym_logs").select("*").eq("user_id", userId).order("id")),
+    fetchAll(() => supabase.from("body_measures").select("*").eq("user_id", userId).order("id")),
+    supabase.from("gym_prefs").select("*").eq("user_id", userId).maybeSingle(),
   ]);
   const error = items.error || profile.error || weightHistory.error
     || agendaEntries.error || lists.error || listItems.error || settings.error
     || cars.error || refuels.error || expenses.error
     || moneyTx.error || moneyBudgets.error || moneyGoals.error || waterDays.error
-    || habits.error || habitChecks.error || streakDays.error || runPlans.error || runs.error;
+    || habits.error || habitChecks.error || streakDays.error || runPlans.error || runs.error
+    || gymWorkouts.error || gymLogs.error || bodyMeasures.error || gymPrefs.error;
   if (error) throw error;
   return {
     items: items.data,
@@ -395,5 +424,9 @@ export async function fetchRemoteState(userId) {
     streakDays: streakDays.data,
     runPlans: runPlans.data,
     runs: runs.data,
+    gymWorkouts: gymWorkouts.data,
+    gymLogs: gymLogs.data,
+    bodyMeasures: bodyMeasures.data,
+    gymPrefs: gymPrefs.data,
   };
 }

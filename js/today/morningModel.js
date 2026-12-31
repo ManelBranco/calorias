@@ -23,7 +23,7 @@ export function normalizeMorning(raw) {
   };
 }
 
-function bodyFor(date, { events, entries, lists, listItems, habits, checks, runs, perDay, streak, today }) {
+function bodyFor(date, { events, entries, lists, listItems, habits, checks, runs, gym, perDay, streak, today }) {
   const d = parseLocalDate(date);
   const plan = dayPlan({ now: d, events, entries, lists, listItems, habits: habits.filter(h => h.event), checks }); // meia-noite: nada acabou ainda
   const classes = plan.filter(i => i.source === "timetable" && i.time);
@@ -37,6 +37,8 @@ function bodyFor(date, { events, entries, lists, listItems, habits, checks, runs
   else if (todo.length) parts.push(t("{0} coisas para fazer", todo.length));
   const run = runs.find(r => r.date === date);
   if (run) parts.push(t(run.kind === "walk" ? "caminhada de {0} km" : "corrida de {0} km", kms.format(run.km)));
+  const workout = gym.find(w => w.date === date);
+  if (workout) parts.push(t("treino de ginásio: {0}", workout.name));
   const n = habitsOn(habits, date, checks).filter(h => !h.event).length;
   if (n) parts.push(n === 1 ? t("1 hábito") : t("{0} hábitos", n));
   if (perDay > 0 && date.slice(0, 7) === today.slice(0, 7)) parts.push(t("{0} para gastar", euros.format(Math.floor(perDay))));
@@ -48,7 +50,7 @@ function bodyFor(date, { events, entries, lists, listItems, habits, checks, runs
 }
 
 // [{ send_at (ISO), title, body }], só no futuro.
-export function morningMessages({ now, morning, settings, events = [], entries = [], lists = [], listItems = [], habits = [], checks = [], runs = [], perDay = 0, streak = 0 }) {
+export function morningMessages({ now, morning, settings, events = [], entries = [], lists = [], listItems = [], habits = [], checks = [], runs = [], gym = [], perDay = 0, streak = 0 }) {
   const today = toLocalDateString(now);
   const out = [];
   for (let i = 0; i < MORNING_DAYS; i++) {
@@ -66,7 +68,7 @@ export function morningMessages({ now, morning, settings, events = [], entries =
     out.push({
       send_at: at.toISOString(),
       title: t("Bom dia, {0}", WEEKDAYS[base.getDay()]),
-      body: bodyFor(date, { events, entries, lists, listItems, habits, checks, runs, perDay, streak, today }),
+      body: bodyFor(date, { events, entries, lists, listItems, habits, checks, runs, gym, perDay, streak, today }),
     });
   }
   return out;

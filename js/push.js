@@ -6,9 +6,10 @@ import { state, mutate, onChange, getUserId } from "./state.js";
 import { supabase } from "./supabase/supabaseClient.js";
 import { isSyncSessionArmed } from "./supabase/dataService.js";
 import { debounce } from "./storage.js";
-import { todayLocal, showToast } from "./utils.js";
+import { todayLocal, addDays, showToast } from "./utils.js";
 import { morningMessages, normalizeMorning } from "./today/morningModel.js";
 import { upcomingRuns } from "./run/runState.js";
+import { plannedBetween } from "./gym/gymState.js";
 import { streakInfo } from "./today/streakModel.js";
 import { autoExpenses, monthSummary, daysInMonth } from "./money/moneyCalc.js";
 
@@ -36,7 +37,7 @@ function buildMessages() {
   const { entries, lists, listItems, timetable, settings } = state.agenda;
   return morningMessages({
     now: new Date(), morning: state.morning, settings, events: timetable.events, entries, lists, listItems,
-    runs: upcomingRuns(today), habits: state.habits, checks: state.habitChecks, perDay: moneyPerDay(today), streak: streakInfo(state.streakDays, today).count,
+    runs: upcomingRuns(today), gym: plannedBetween(today, addDays(today, 8), today), habits: state.habits, checks: state.habitChecks, perDay: moneyPerDay(today), streak: streakInfo(state.streakDays, today).count,
   });
 }
 
