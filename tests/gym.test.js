@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { EX, exercise } from "../js/gym/gymData.js";
 import {
   normalizeWorkout, normalizeLog, normalizeMeasure, normalizePrefs, normalizeSession, workoutToRow, logToRow, measureToRow, prefsToRow,
-  rowToWorkout, rowToLog, plannedWorkouts, gymDaysFrom, mergeGymDays, withWeeks, advise, groupSets, liftLog, recordOf, beaten, looksWrong, records,
+  rowToWorkout, rowToLog, plannedWorkouts, gymDaysFrom, mergeGymDays, withWeeks, advise, groupSets, liftLog, recordOf, beaten, looksWrong, records, habits, doneFirst,
 } from "../js/gym/gymModel.js";
 import { gymEvents } from "../js/agenda/calendarSources.js";
 import { dayPlan } from "../js/today/todayModel.js";
@@ -81,6 +81,15 @@ test("ginásio: há sempre uma sugestão de peso", () => {
   assert.equal(tip([log("2027-01-04", three(60, 6))]).sets[0].kg, 60);
   assert.ok(tip([log("2026-12-10", three(60, 8))]).sets[0].kg < 60);
   for (const id of Object.keys(EX)) assert.equal(advise({ id, n: 3, rest: 90, kg: 20, reps: 10 }, [], "2027-01-07").sets.length, 3);
+});
+
+test("ginásio: primeiro os exercícios já feitos", () => {
+  const day = (date, ...ids) => log(date, [], { list: ids.map(id => ({ id, sets: [{ kg: 20, reps: 8 }] })) });
+  const h = habits([day("2027-01-04", "supino", "dips"), day("2026-12-28", "dips", "romeno"), { date: "2027-01-05", list: [{ id: "supino", sets: [{ kg: 20, reps: 8, warm: true }] }] }]);
+  assert.deepEqual(h.dips, { date: "2027-01-04", n: 2 });
+  assert.equal(h.supino.date, "2027-01-04", "só aquecimento não conta");
+  const l = ["pux", "romeno", "supino", "elev", "dips"].map(id => ({ id }));
+  assert.deepEqual(doneFirst(l, h).map(e => e.id), ["dips", "supino", "romeno", "pux", "elev"]);
 });
 
 test("ginásio: recordes", () => {

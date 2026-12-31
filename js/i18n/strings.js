@@ -1581,4 +1581,5 @@ export default [
 ["É o peso mais alto que já fizeste num exercício. Com o mesmo peso, ganha a série com mais repetições. O aquecimento não conta.","It's the heaviest weight you've done in an exercise. At the same weight, more reps counts. Warm-ups don't count.","Es el peso más alto que has hecho en un ejercicio. Con el mismo peso, cuenta hacer más repeticiones. El calentamiento no cuenta."],
 ["O recorde de força é outra coisa: levantaste menos peso, mas com tantas repetições que a força estimada é a maior de sempre. Só conta até 10 repetições.","A strength record is different: you lifted less weight, but for so many reps that your estimated strength is the highest ever. It only counts up to 10 reps.","El récord de fuerza es otra cosa: levantaste menos peso, pero con tantas repeticiones que la fuerza estimada es la mayor hasta ahora. Solo cuenta hasta 10 repeticiones."],
 ["Todos","All","Todos"],
+["Fizeste a {0}","Done on {0}","Hecho el {0}"],
 ];

@@ -159,6 +159,18 @@ export function liftLog(id, done) {
     return { date: dayOf(d), best, v: load ? Math.round(rm(best) * 10) / 10 : best.reps, load };
   }).sort((a, b) => a.date - b.date);
 }
+// Quando fizeste cada exercício pela última vez e em quantos treinos.
+export function habits(done) {
+  const h = {};
+  for (const d of done) for (const id of new Set(d.list.filter(e => work(e).length).map(e => e.id))) {
+    const x = h[id] ??= { date: d.date, n: 0 };
+    x.n++; if (d.date > x.date) x.date = d.date;
+  }
+  return h;
+}
+// Primeiro os que já fizeste, do mais recente para o mais antigo; no mesmo dia, o que fazes mais vezes.
+export const doneFirst = (list, h) => [...list].sort((a, b) => !h[a.id] - !h[b.id] || (h[a.id] ? h[b.id].date.localeCompare(h[a.id].date) || h[b.id].n - h[a.id].n : 0));
+
 // O recorde é o peso mais alto; com o mesmo peso, mais repetições. Sem peso, no tempo e no cardio, conta a série maior.
 const heavier = (a, b, id) => (kind(id) === "kg" ? a.kg - b.kg || a.reps - b.reps : a.reps - b.reps || a.kg - b.kg);
 const topSet = (list, id) => list.reduce((a, s) => (!a || heavier(s, a, id) > 0 ? s : a), null);

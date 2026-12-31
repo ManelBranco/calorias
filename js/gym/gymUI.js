@@ -9,7 +9,7 @@ import { fetchExerciseSteps } from "../supabase/dataService.js";
 import { EX, exercise } from "./gymData.js";
 import { CLIPS } from "./gymBody.js";
 import {
-  advise, groupSets, load, recordOf, beaten, looksWrong, records, vol, work, kind, num, plural, minutes, amount, setText, shortSet, kgn, kgCol, COLS,
+  advise, groupSets, load, recordOf, beaten, looksWrong, records, habits, doneFirst, vol, work, kind, num, plural, minutes, amount, setText, shortSet, kgn, kgCol, COLS,
   stepOf, floorOf, isDb, isBar, loaded, newest, weekday,
 } from "./gymModel.js";
 import { saveWorkout, removeWorkout, saveLog, removeLog, saveMeasure, setPrefs, keepSession } from "./gymState.js";
@@ -185,9 +185,9 @@ async function loadSteps(id) {
   if (p?.t === "how" && p.id === id) $("#gymSteps").innerHTML = stepsHtml(e);
 }
 const thumb = e => e.media ? `<svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></svg>` : "";
-const exRow = (e, p) => {
+const exRow = (e, p, h = {}) => {
   const on = p.pick === "draft" && draft.ex.some(x => x.id === e.id) || p.pick === "live" && session.ex.some(x => x.id === e.id);
-  return `<li><div class="line"><button class="how" type="button" data-a="how" data-id="${e.id}" aria-label="Ver como se faz: ${nameOf(e.id)}">${thumb(e)}<span>${nameOf(e.id)}<small>${EQUIP[e.eq]}. ${names(e.m)}</small></span></button>${p.pick ? `<button class="add" type="button" data-a="pick" data-id="${e.id}" aria-pressed="${on}" aria-label="${on ? "Já está no treino" : "Juntar"}: ${nameOf(e.id)}">${on ? "Está" : p.pick === "swap" ? "Trocar" : "Juntar"}</button>` : `<button class="add" type="button" data-a="use" data-id="${e.id}" aria-label="Pôr num treino: ${nameOf(e.id)}">Pôr num treino</button>`}</div></li>`;
+  return `<li><div class="line"><button class="how" type="button" data-a="how" data-id="${e.id}" aria-label="Ver como se faz: ${nameOf(e.id)}">${thumb(e)}<span>${nameOf(e.id)}<small>${h[e.id] ? `<span class="tag">${tr("Fizeste a {0}", short(at(h[e.id])))}</span>` : ""}${EQUIP[e.eq]}. ${names(e.m)}</small></span></button>${p.pick ? `<button class="add" type="button" data-a="pick" data-id="${e.id}" aria-pressed="${on}" aria-label="${on ? "Já está no treino" : "Juntar"}: ${nameOf(e.id)}">${on ? "Está" : p.pick === "swap" ? "Trocar" : "Juntar"}</button>` : `<button class="add" type="button" data-a="use" data-id="${e.id}" aria-label="Pôr num treino: ${nameOf(e.id)}">Pôr num treino</button>`}</div></li>`;
 };
 const flat = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // Quem procura em português também encontra os nomes que ainda estão em inglês.
@@ -196,8 +196,9 @@ const find = (e, q) => { const n = flat(`${nameOf(e.id)} ${e.alias}`); return q.
 const more = (l, p, k, row = e => exRow(e, p)) => { const n = p[k] || (k === "nr" ? 30 : 6); return l.slice(0, n).map(row).join("") + (l.length > n ? `<li><button class="text-button wide" type="button" data-a="more1" data-id="${k}" data-d="${n + 30}">Ver mais (${l.length - n})</button></li>` : ""); };
 function results(p) {
   const q = flat(p.q || "").trim();
-  const l = Object.values(EX).filter(e => (!p.eq || e.eq === p.eq) && (!p.g || p.g === "cardio" && kind(e.id) === "cardio" || Object.keys(e.m).some(m => e.m[m] === 1 && MUSCLE[m].g.id === p.g)) && (!q || find(e, q))).sort((a, b) => !a.pt - !b.pt);
-  return l.length ? `<li class="muted">${plural(l.length, "exercício", "exercícios")}</li>` + more(l, p, "nr") : `<li class="muted" style="padding:14px 0">Nenhum exercício com esta procura.</li>`;
+  const h = habits(done()), cur = p.pick === "swap" ? session.ex[p.i]?.id : null; // trocar por ele próprio não serve
+  const l = doneFirst(Object.values(EX).filter(e => e.id !== cur && (!p.eq || e.eq === p.eq) && (!p.g || p.g === "cardio" && kind(e.id) === "cardio" || Object.keys(e.m).some(m => e.m[m] === 1 && MUSCLE[m].g.id === p.g)) && (!q || find(e, q))).sort((a, b) => !a.pt - !b.pt), h);
+  return l.length ? `<li class="muted">${plural(l.length, "exercício", "exercícios")}</li>` + more(l, p, "nr", e => exRow(e, p, h)) : `<li class="muted" style="padding:14px 0">Nenhum exercício com esta procura.</li>`;
 }
 const PAGES = {
   how(p) {
@@ -210,14 +211,14 @@ const PAGES = {
       ${e.media ? `<p class="muted">Animação: <a href="https://github.com/laurentwu/open-exercises-dataset" target="_blank" rel="noopener">Open Exercises Dataset</a>, de Laurent Wu, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>` : ""}` };
   },
   muscle(p) {
-    const m = MUSCLE[p.id], v = week(), all = Object.values(EX).filter(e => e.m[p.id] && (!p.eq || e.eq === p.eq));
+    const m = MUSCLE[p.id], v = week(), h = habits(done()), all = doneFirst(Object.values(EX).filter(e => e.m[p.id] && (!p.eq || e.eq === p.eq)), h), row = e => exRow(e, p, h);
     const main = all.filter(e => e.m[p.id] === 1), help = all.filter(e => e.m[p.id] < 1);
     const last = done().filter(d => !d.ago && d.list.some(e => exercise(e.id).m[p.id])).sort(newest)[0];
     return { title: m.g.name, group: m.g, html: `<div class="zoom">${["front", "back"].map(s => body(s, v, { tap: 1, only: m.g.id, sel: p.id, label: `${m.name}, ${s === "front" ? "frente" : "costas"}` })).join("")}</div>
       ${m.g.muscles.length > 1 ? `<div class="chips" role="group" aria-label="Músculo">${m.g.muscles.map(x => `<button type="button" data-a="mus" data-id="${x.id}" aria-pressed="${x.id === p.id}">${x.name}</button>`).join("")}</div>` : ""}
       <p>${v[p.id] ? `<b>${sets(v[p.id])}</b> esta semana. Último treino: ${last.date === todayLocal() ? t("hoje") : LONG[last.day]}. Quando só ajuda, cada série conta metade.` : "Ainda não o trabalhaste esta semana."}</p>${eqField(p)}
-      <div><h3>Trabalham mais</h3><ul class="plain">${more(main, p, "n1") || `<li class="muted" style="padding:14px 0">Nenhum com este equipamento.</li>`}</ul></div>
-      ${help.length ? `<div><h3>Também ajudam</h3><ul class="plain">${more(help, p, "n2")}</ul></div>` : ""}` };
+      <div><h3>Trabalham mais</h3><ul class="plain">${more(main, p, "n1", row) || `<li class="muted" style="padding:14px 0">Nenhum com este equipamento.</li>`}</ul></div>
+      ${help.length ? `<div><h3>Também ajudam</h3><ul class="plain">${more(help, p, "n2", row)}</ul></div>` : ""}` };
   },
   use(p) { return { title: "Pôr em que treino?", html: `<p>${nameOf(p.id)}</p>${workouts().length ? "" : `<p class="muted">Ainda não tens treinos.</p><button class="primary-button" type="button" data-a="new">Criar treino</button>`}<ul class="plain">${workouts().map(w => { const on = w.ex.some(e => e.id === p.id); return `<li><div class="line"><span>${esc(w.name)}<small>${when(w)}</small></span><button class="add" type="button" data-a="into" data-id="${w.id}" aria-pressed="${on}">${on ? "Está" : "Juntar"}</button></div></li>`; }).join("")}</ul>` }; },
   lib(p) { return { title: p.pick === "swap" ? "Trocar exercício" : "Juntar exercício", html: `<label class="field">Procurar em ${num(Object.keys(EX).length)} exercícios<input id="gymQ" type="search" value="${esc(p.q || "")}" autocomplete="off"></label><div class="picks">${groupField(p)}${eqField(p)}</div><ul class="plain" id="gymRes">${results(p)}</ul>` }; },
