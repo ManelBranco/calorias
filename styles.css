@@ -3052,4 +3052,3 @@ button.year-row:disabled { opacity: 1; cursor: default; }
 .steps-list code { padding: 1px 6px; border-radius: 6px; background: var(--surface-soft); font-family: inherit; font-weight: 600; }
 /* Com o cartão dos passos são cinco: o último ocupa a linha toda. */
 .today-tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-@media (min-width: 1100px) { .today-tiles:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); } .today-tiles > :last-child:nth-child(odd) { grid-column: auto; } }

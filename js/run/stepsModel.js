@@ -47,6 +47,10 @@ export function stepWeek(steps, today, goal) {
   };
 }
 
+// Vale a pena voltar a ver esse dia? Só se ainda não está aceso e os passos já chegam ao objetivo.
+export const lateStepsCount = (streakDays, date, steps, goal) =>
+  !!goal && steps >= goal && !streakDays.some(d => d.date === date && d.complete);
+
 // Junta o que chegou da conta (só dos dias pedidos) sem estragar o que ainda está por enviar daqui.
 export function mergeRecent(local, remote, from, pending) {
   const keep = local.filter(d => d.date < from || pending.has(d.date));

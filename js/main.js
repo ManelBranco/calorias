@@ -28,6 +28,7 @@ import { init as initTodayUI, setVisible as setTodayVisible } from "./today/toda
 import { init as initWelcome, maybeWelcome } from "./welcome.js";
 import { init as initAdmin, checkAdmin } from "./admin/adminUI.js";
 import { checkToday } from "./today/goalsUI.js";
+import { evaluateYesterday } from "./today/habitsState.js";
 import { refreshSteps } from "./run/stepsState.js";
 import { init as initPush, disablePush, resumePush } from "./push.js";
 import { uploadPendingPhotos, downloadMissingPhotos, clearLocalPhotos } from "./car/photoSync.js";
@@ -166,6 +167,7 @@ async function runConnect(userId) {
     // Merge feito: a partir daqui o envio (temporizador, visibilidade, online) é seguro.
     setSyncSession(userId);
     failureToastShown = false;
+    evaluateYesterday();
     checkToday();
     resumePush();
     checkAdmin();
@@ -244,7 +246,7 @@ function startApp() {
       handleDayChange();
       resumePush();
       // Os passos que o telemóvel mandou entretanto.
-      refreshSteps().then(checkToday).catch(() => {});
+      refreshSteps().then(() => { evaluateYesterday(); checkToday(); }).catch(() => {});
       setTodayVisible(document.querySelector("#todayView").classList.contains("active"));
       // O cartão do sono pode estar desatualizado (o intervalo para em segundo plano).
       if (agendaActive()) {

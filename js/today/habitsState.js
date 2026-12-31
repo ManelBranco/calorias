@@ -12,7 +12,7 @@ import { dayPlan } from "./todayModel.js";
 import { areaOf } from "./areasModel.js";
 import { runGoalToday, currentPlan } from "../run/runState.js";
 import { glassesOn } from "./waterModel.js";
-import { stepsOn } from "../run/stepsModel.js";
+import { stepsOn, lateStepsCount } from "../run/stepsModel.js";
 import {
   normalizeHabit, normalizeCheck, normalizeStreakDay, rowToHabit, rowToCheck, rowToStreakDay,
   dayGoals, isComplete, streakInfo, emptyDays, splitHabit, MAX_HABITS,
@@ -142,7 +142,8 @@ export function todaysGoals(now = new Date()) {
   });
 }
 
-const pastRun = date => (currentPlan()?.weeks ?? []).some(w => w.sessions?.some(s => s.date === date)) ? { done: false } : null;
+const pastRun = date => (currentPlan()?.weeks ?? []).some(w => w.sessions?.some(s => s.date === date))
+  ? { done: state.run.runs.some(r => r.date === date) } : null;
 
 // Grava se o dia de hoje está concluído. Corre a cada alteração, em qualquer separador.
 // Devolve true quando o dia acabou de ficar completo.
@@ -159,6 +160,15 @@ export function evaluateToday() {
   const stored = state.streakDays.find(d => d.date === today)?.complete ?? false;
   if (complete !== stored) setDay(today, { complete });
   return complete && !stored;
+}
+
+// Os passos podem chegar do telemóvel depois do dia acabar: se ontem ficou cumprido com eles, acende a chama.
+// Nunca apaga um dia.
+export function evaluateYesterday() {
+  const { stepGoal, streakSteps } = state.agenda.settings;
+  const date = addDays(todayLocal(), -1);
+  if (isDemo || !streakSteps || !lateStepsCount(state.streakDays, date, stepsOn(state.steps, date), stepGoal)) return;
+  if (isComplete(todaysGoals(parseLocalDate(date)))) setDay(date, { complete: true });
 }
 
 // ---------- Merge no login ----------

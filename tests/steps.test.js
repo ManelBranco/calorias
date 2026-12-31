@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MAX_STEPS, GOAL, normalizeStepDay, normalizeStepGoal, validateSteps, parseSteps, stepsOn, stepWeek, mergeRecent, stepsToRow, rowToSteps } from "../js/run/stepsModel.js";
+import { MAX_STEPS, GOAL, normalizeStepDay, normalizeStepGoal, validateSteps, parseSteps, stepsOn, stepWeek, lateStepsCount, mergeRecent, stepsToRow, rowToSteps } from "../js/run/stepsModel.js";
 import { dayGoals } from "../js/today/streakModel.js";
 import { activityByDay } from "../js/today/todayModel.js";
 
@@ -46,6 +46,14 @@ test("passos: só contam para a chama com objetivo", () => {
   assert.deepEqual(dayGoals(base), []);
   assert.deepEqual(dayGoals({ ...base, stepGoal: 8000 }), [{ kind: "steps", total: 8000, done: 8000 }]);
   assert.deepEqual(dayGoals({ ...base, steps: 100, stepGoal: 8000 })[0].done, 100);
+});
+
+test("passos: os que chegam tarde só mexem num dia por acender e com o objetivo cumprido", () => {
+  assert.equal(lateStepsCount([], T, 8000, 8000), true);
+  assert.equal(lateStepsCount([{ date: T, complete: false }], T, 9000, 8000), true);
+  assert.equal(lateStepsCount([{ date: T, complete: true }], T, 9000, 8000), false);
+  assert.equal(lateStepsCount([], T, 7999, 8000), false);
+  assert.equal(lateStepsCount([], T, 9000, null), false);
 });
 
 test("passos: no ano em dias só entram os dias com o objetivo cumprido", () => {
