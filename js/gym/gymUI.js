@@ -6,11 +6,11 @@ import { state, onChange, addWeightEntry } from "../state.js";
 import { showToast, todayLocal, toLocalDateString } from "../utils.js";
 import { t, t as tr, lang } from "../i18n.js";
 import { fetchExerciseSteps } from "../supabase/dataService.js";
-import { EX, exercise } from "./gymData.js";
+import { EX, exercise, baseId } from "./gymData.js";
 import { CLIPS } from "./gymBody.js";
 import {
   advise, groupSets, load, recordOf, beaten, looksWrong, records, habits, doneFirst, vol, work, kind, num, plural, minutes, amount, setText, shortSet, kgn, kgCol, COLS,
-  stepOf, floorOf, isDb, isBar, loaded, newest, weekday,
+  stepOf, floorOf, sided, canSplit, flip, isDb, isBar, loaded, newest, weekday,
 } from "./gymModel.js";
 import { saveWorkout, removeWorkout, saveLog, removeLog, saveMeasure, setPrefs, keepSession } from "./gymState.js";
 import {
@@ -124,7 +124,7 @@ function card(e, i) {
   if (i !== S.cur) return `<article class="card ex shutx${allDone(e) ? " full" : ""}${tied ? " tied" : ""}" data-x="${i}"><button type="button" class="line" data-a="cur" data-i="${i}" aria-expanded="false"><span>${nameOf(X.id)}<small>${beaten(e, done()) ? `<span class="tag">PR</span>` : ""}${tag}${n ? tr("{0} de {1}", n, sets(t)) : `${sets(t)}. ${tr(e.tip.title)}`}</small></span>${allDone(e) ? ico("check") : ico("chevron-down")}</button></article>`;
   let w = 0;
   return `<article class="card ex${tied ? " tied" : ""}" data-x="${i}"><button class="how" type="button" data-a="how" data-id="${e.id}" aria-label="Ver como se faz: ${nameOf(X.id)}">${thumb(X)}<span><h3>${nameOf(X.id)}</h3><small>${tag}${names(X.m)}. Descanso de ${clock(e.rest)}</small></span></button>
-    <div class="tip ${e.tip.dir}"><b>${e.tip.title}</b><span>${e.tip.why}</span></div>${notes()[e.id] ? `<p class="note"><b>Nota:</b> ${esc(notes()[e.id])}</p>` : ""}${prLine(e)}
+    <div class="tip ${e.tip.dir}"><b>${e.tip.title}</b><span>${e.tip.why}</span></div>${notes()[e.id] ? `<p class="note"><b>Nota:</b> ${esc(notes()[e.id])}</p>` : ""}${prLine(e)}${sided(e.id) ? `<p class="muted side">Faz os dois lados e marca a série uma vez. O peso e as repetições são de cada lado.</p>` : ""}
     <div class="sets"><div class="set h" aria-hidden="true"><span></span><span>Antes</span><span>${kgCol(e.id)}</span><span>${COLS[kind(e.id)]}</span><span>Feita</span></div>${e.sets.map((s, j) => { const k = s.warm ? "A" : ++w, l = `${nameOf(X.id)}, ${s.warm ? tr("aquecimento") : tr("série {0}", k)}`; return `<div class="set${s.ok ? " ok" : ""}${s.warm ? " warm" : ""}"><b>${k}</b>${wasCell(e, s, w)}<input data-f="kg" data-i="${i}" data-j="${j}" inputmode="decimal" value="${kgn(s.kg)}" aria-label="${l}, ${tr(kgCol(e.id))}"><input data-f="reps" data-i="${i}" data-j="${j}" inputmode="numeric" value="${s.reps || ""}" aria-label="${l}, ${tr(COLS[kind(e.id)]).toLowerCase()}"><button class="tick" type="button" data-a="tick" data-i="${i}" data-j="${j}" aria-pressed="${s.ok}" aria-label="${tr("{0} feita", l)}">${ico("check")}</button></div>`; }).join("")}</div>
     <div class="exfoot"><button class="text-button" data-a="addset" data-i="${i}" type="button">Juntar série</button><button class="text-button" data-a="opts" data-i="${i}" type="button">Mais opções</button></div></article>`;
 }
@@ -180,23 +180,23 @@ function stepsHtml(e) {
 async function loadSteps(id) {
   const e = exercise(id);
   if (e.steps || (STEPS.has(id) && STEPS.get(id) !== "off")) return;
-  STEPS.set(id, await fetchExerciseSteps(id, lang).catch(() => null) ?? "off");
+  STEPS.set(id, await fetchExerciseSteps(baseId(id), lang).catch(() => null) ?? "off");
   const p = stack.at(-1);
   if (p?.t === "how" && p.id === id) $("#gymSteps").innerHTML = stepsHtml(e);
 }
 const thumb = e => e.media ? `<svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></svg>` : "";
 const exRow = (e, p, h = {}) => {
-  const on = p.pick === "draft" && draft.ex.some(x => x.id === e.id) || p.pick === "live" && session.ex.some(x => x.id === e.id);
+  const on = p.pick === "draft" && draft.ex.some(x => baseId(x.id) === e.id) || p.pick === "live" && session.ex.some(x => baseId(x.id) === e.id);
   return `<li><div class="line"><button class="how" type="button" data-a="how" data-id="${e.id}" aria-label="Ver como se faz: ${nameOf(e.id)}">${thumb(e)}<span>${nameOf(e.id)}<small>${h[e.id] ? `<span class="tag">${tr("Fizeste a {0}", short(at(h[e.id])))}</span>` : ""}${EQUIP[e.eq]}. ${names(e.m)}</small></span></button>${p.pick ? `<button class="add" type="button" data-a="pick" data-id="${e.id}" aria-pressed="${on}" aria-label="${on ? "Já está no treino" : "Juntar"}: ${nameOf(e.id)}">${on ? "Está" : p.pick === "swap" ? "Trocar" : "Juntar"}</button>` : `<button class="add" type="button" data-a="use" data-id="${e.id}" aria-label="Pôr num treino: ${nameOf(e.id)}">Pôr num treino</button>`}</div></li>`;
 };
 const flat = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // Quem procura em português também encontra os nomes que ainda estão em inglês.
-const PT = { supino: "bench press", remada: "row", agachamento: "squat", puxada: "pulldown", elevacoes: "pull-up|raise", elevacao: "raise", flexoes: "push-up", aberturas: "fly", "peso morto": "deadlift", gemeos: "calf", abdominais: "crunch|sit-up", encolhimento: "shrug", prensa: "leg press", rosca: "curl", cardio: "treadmill|bike|elliptical|rowing|stair", halteres: "dumbbell", halter: "dumbbell", barra: "barbell", cabo: "cable", maquina: "lever|smith|sled", martelo: "hammer", banco: "bench", inclinado: "incline", declinado: "decline", lateral: "lateral", laterais: "lateral", ombro: "shoulder", ombros: "shoulder", perna: "leg", pernas: "leg", afundos: "lunge", prancha: "plank", extensao: "extension", triceps: "tricep", biceps: "bicep|curl", kettlebell: "kettlebell", punho: "wrist" };
+const PT = { unilateral: "one arm|single arm|one leg|single leg|unilateral", supino: "bench press", remada: "row", agachamento: "squat", puxada: "pulldown", elevacoes: "pull-up|raise", elevacao: "raise", flexoes: "push-up", aberturas: "fly", "peso morto": "deadlift", gemeos: "calf", abdominais: "crunch|sit-up", encolhimento: "shrug", prensa: "leg press", rosca: "curl", cardio: "treadmill|bike|elliptical|rowing|stair", halteres: "dumbbell", halter: "dumbbell", barra: "barbell", cabo: "cable", maquina: "lever|smith|sled", martelo: "hammer", banco: "bench", inclinado: "incline", declinado: "decline", lateral: "lateral", laterais: "lateral", ombro: "shoulder", ombros: "shoulder", perna: "leg", pernas: "leg", afundos: "lunge", prancha: "plank", extensao: "extension", triceps: "tricep", biceps: "bicep|curl", kettlebell: "kettlebell", punho: "wrist" };
 const find = (e, q) => { const n = flat(`${nameOf(e.id)} ${e.alias}`); return q.replace("peso morto", "deadlift").split(/\s+/).filter(w => w && !/^(de|do|da|no|na|com|em|a|o)$/.test(w)).every(w => n.includes(w) || PT[w]?.split("|").some(x => n.includes(x))); };
 const more = (l, p, k, row = e => exRow(e, p)) => { const n = p[k] || (k === "nr" ? 30 : 6); return l.slice(0, n).map(row).join("") + (l.length > n ? `<li><button class="text-button wide" type="button" data-a="more1" data-id="${k}" data-d="${n + 30}">Ver mais (${l.length - n})</button></li>` : ""); };
 function results(p) {
   const q = flat(p.q || "").trim();
-  const h = habits(done()), cur = p.pick === "swap" ? session.ex[p.i]?.id : null; // trocar por ele próprio não serve
+  const h = habits(done()), cur = p.pick === "swap" ? session.ex[p.i] && baseId(session.ex[p.i].id) : null; // trocar por ele próprio não serve
   const l = doneFirst(Object.values(EX).filter(e => e.id !== cur && (!p.eq || e.eq === p.eq) && (!p.g || p.g === "cardio" && kind(e.id) === "cardio" || Object.keys(e.m).some(m => e.m[m] === 1 && MUSCLE[m].g.id === p.g)) && (!q || find(e, q))).sort((a, b) => !a.pt - !b.pt), h);
   return l.length ? `<li class="muted">${plural(l.length, "exercício", "exercícios")}</li>` + more(l, p, "nr", e => exRow(e, p, h)) : `<li class="muted" style="padding:14px 0">Nenhum exercício com esta procura.</li>`;
 }
@@ -220,7 +220,7 @@ const PAGES = {
       <div><h3>Trabalham mais</h3><ul class="plain">${more(main, p, "n1", row) || `<li class="muted" style="padding:14px 0">Nenhum com este equipamento.</li>`}</ul></div>
       ${help.length ? `<div><h3>Também ajudam</h3><ul class="plain">${more(help, p, "n2", row)}</ul></div>` : ""}` };
   },
-  use(p) { return { title: "Pôr em que treino?", html: `<p>${nameOf(p.id)}</p>${workouts().length ? "" : `<p class="muted">Ainda não tens treinos.</p><button class="primary-button" type="button" data-a="new">Criar treino</button>`}<ul class="plain">${workouts().map(w => { const on = w.ex.some(e => e.id === p.id); return `<li><div class="line"><span>${esc(w.name)}<small>${when(w)}</small></span><button class="add" type="button" data-a="into" data-id="${w.id}" aria-pressed="${on}">${on ? "Está" : "Juntar"}</button></div></li>`; }).join("")}</ul>` }; },
+  use(p) { return { title: "Pôr em que treino?", html: `<p>${nameOf(p.id)}</p>${workouts().length ? "" : `<p class="muted">Ainda não tens treinos.</p><button class="primary-button" type="button" data-a="new">Criar treino</button>`}<ul class="plain">${workouts().map(w => { const on = w.ex.some(e => baseId(e.id) === baseId(p.id)); return `<li><div class="line"><span>${esc(w.name)}<small>${when(w)}</small></span><button class="add" type="button" data-a="into" data-id="${w.id}" aria-pressed="${on}">${on ? "Está" : "Juntar"}</button></div></li>`; }).join("")}</ul>` }; },
   lib(p) { return { title: p.pick === "swap" ? "Trocar exercício" : "Juntar exercício", html: `<label class="field">Procurar em ${num(Object.keys(EX).length)} exercícios<input id="gymQ" type="search" value="${esc(p.q || "")}" autocomplete="off"></label><div class="picks">${groupField(p)}${eqField(p)}</div><ul class="plain" id="gymRes">${results(p)}</ul>` }; },
   edit(p) {
     const l = load(draft.ex);
@@ -230,7 +230,7 @@ const PAGES = {
       <div>${draft.ex.length ? `<h3>Exercícios</h3><ul class="plain">${draft.ex.map((e, i) => {
         const X = exercise(e.id), k = kind(e.id), st = (t, a, v, d, w) => `<span class="step"><i>${t}</i><button type="button" data-a="${a}" data-id="${i}" data-d="-${d}" aria-label="${nameOf(X.id)}: menos ${w}">−</button><b>${v}</b><button type="button" data-a="${a}" data-id="${i}" data-d="${d}" aria-label="${nameOf(X.id)}: mais ${w}">+</button></span>`;
         const tag = e.ss || draft.ex[i - 1]?.ss ? `<span class="tag">Supersérie</span>` : "";
-        return `<li class="edit"><button class="line" type="button" data-a="dopen" data-id="${i}" aria-expanded="${p.o === i}"><span>${nameOf(X.id)}<small>${tag}${sets(e.n)} de ${amount(e.reps, e.id)}, descanso de ${clock(e.rest)}</small></span>${ico("chevron-down")}</button>${p.o !== i ? "" : `<div class="steps">${st("Séries", "n", e.n, 1, "uma série")}${st(COLS[k], "p", e.reps, k === "time" ? 5 : 1, COLS[k].toLowerCase())}${st("Descanso", "r", clock(e.rest), 15, "15 segundos")}</div><div class="chips"><button type="button" data-a="how" data-id="${e.id}">Como se faz</button>${i ? `<button type="button" data-a="dshift" data-id="${i}" data-d="-1">Subir</button>` : ""}${i < draft.ex.length - 1 ? `<button type="button" data-a="dshift" data-id="${i}" data-d="1">Descer</button><button type="button" data-a="dss" data-id="${i}" aria-pressed="${!!e.ss}">Supersérie com o seguinte</button>` : ""}<button type="button" data-a="rm" data-id="${i}">Tirar</button></div>`}</li>`; }).join("")}</ul>` : `<p class="muted">Ainda sem exercícios.</p>`}</div>
+        return `<li class="edit"><button class="line" type="button" data-a="dopen" data-id="${i}" aria-expanded="${p.o === i}"><span>${nameOf(X.id)}<small>${tag}${sets(e.n)} de ${amount(e.reps, e.id)}, descanso de ${clock(e.rest)}</small></span>${ico("chevron-down")}</button>${p.o !== i ? "" : `<div class="steps">${st("Séries", "n", e.n, 1, "uma série")}${st(COLS[k], "p", e.reps, k === "time" ? 5 : 1, COLS[k].toLowerCase())}${st("Descanso", "r", clock(e.rest), 15, "15 segundos")}</div><div class="chips"><button type="button" data-a="how" data-id="${e.id}">Como se faz</button>${canSplit(e.id) ? `<button type="button" data-a="dside" data-id="${i}" aria-pressed="${sided(e.id)}">Um lado de cada vez</button>` : ""}${i ? `<button type="button" data-a="dshift" data-id="${i}" data-d="-1">Subir</button>` : ""}${i < draft.ex.length - 1 ? `<button type="button" data-a="dshift" data-id="${i}" data-d="1">Descer</button><button type="button" data-a="dss" data-id="${i}" aria-pressed="${!!e.ss}">Supersérie com o seguinte</button>` : ""}<button type="button" data-a="rm" data-id="${i}">Tirar</button></div>`}</li>`; }).join("")}</ul>` : `<p class="muted">Ainda sem exercícios.</p>`}</div>
       <button class="secondary-button" type="button" data-a="addex">Juntar exercício</button>
       ${draft.ex.length ? `<div><h3>O que este treino trabalha</h3><div style="max-width:250px;margin:10px auto 0">${bodies(l)}</div></div>` : ""}
       <div class="acts"><button class="primary-button" type="button" data-a="save">Guardar</button>${draft.id ? `<button class="secondary-button" type="button" data-a="go">Fazer agora</button>` : ""}</div>${draft.id ? `<button class="text-button danger" type="button" data-a="wdel" data-id="${draft.id}">Apagar este treino</button>` : ""}` };
@@ -249,7 +249,7 @@ const PAGES = {
   leave() { return { title: "Já tens um treino a meio", html: `<p><b>${esc(session.name)}</b>, ${plural(doneSets().reduce((s, e) => s + e.n, 0), "série feita", "séries feitas")}. ${t("Se o deitares fora, essas séries não ficam guardadas.")}</p><div class="acts"><button class="primary-button" type="button" data-a="resume">Continuar treino</button><button class="secondary-button" type="button" data-a="quit">Deitar fora</button></div>` }; },
   opts(p) {
     const e = session.ex[p.i], i = p.i, x = `data-i="${i}"`, n = session.ex.length;
-    return { title: nameOf(e.id), html: `<ul class="plain">${kind(e.id) === "kg" && work(e)[0].kg > floorOf(e.id) && !e.sets.some(s => s.warm) ? row("warm", "Juntar aquecimento", x) : ""}${row("rmset", "Tirar série", x)}${row("swap", "Trocar por outro exercício", x)}${row("note", notes()[e.id] ? "Mudar nota" : "Escrever nota", `data-id="${e.id}"`)}${i ? row("shift", "Fazer mais cedo", `${x} data-d="-1"`) : ""}${i < n - 1 ? row("shift", "Fazer mais tarde", `${x} data-d="1"`) + row("ss", e.ss ? "Desfazer supersérie" : `Supersérie com ${nameOf(session.ex[i + 1].id)}`, x) : ""}${row("rmex", "Tirar do treino de hoje", x)}</ul><p class="muted">As mudanças são só para hoje. O teu plano fica igual.</p>` };
+    return { title: nameOf(e.id), html: `<ul class="plain">${kind(e.id) === "kg" && work(e)[0].kg > floorOf(e.id) && !e.sets.some(s => s.warm) ? row("warm", "Juntar aquecimento", x) : ""}${canSplit(e.id) ? row("side", sided(e.id) ? "Fazer com os dois lados ao mesmo tempo" : "Fazer um lado de cada vez", x) : ""}${row("rmset", "Tirar série", x)}${row("swap", "Trocar por outro exercício", x)}${row("note", notes()[e.id] ? "Mudar nota" : "Escrever nota", `data-id="${e.id}"`)}${i ? row("shift", "Fazer mais cedo", `${x} data-d="-1"`) : ""}${i < n - 1 ? row("shift", "Fazer mais tarde", `${x} data-d="1"`) + row("ss", e.ss ? "Desfazer supersérie" : `Supersérie com ${nameOf(session.ex[i + 1].id)}`, x) : ""}${row("rmex", "Tirar do treino de hoje", x)}</ul><p class="muted">As mudanças são só para hoje. O teu plano fica igual.</p>` };
   },
   note(p) { return { title: "Nota", html: `<form id="gymNform" class="col"><label class="field">${nameOf(p.id)}<textarea id="gymNval" rows="3" maxlength="200" placeholder="Por exemplo, banco na posição 4">${esc(notes()[p.id] || "")}</textarea></label><p class="muted">Aparece sempre que fizeres este exercício.</p><button class="primary-button" type="submit">Guardar</button></form>` }; },
   pickw() { return { title: "Que treino queres fazer?", html: `<ul class="plain">${workouts().map(w => `<li><button class="line" type="button" data-a="start" data-id="${w.id}"><span>${esc(w.name)}<small>${cap1(focus(w))}</small></span><span class="end">${plural(w.ex.length, "exercício", "exercícios")}</span></button></li>`).join("")}${`<li><button class="line" type="button" data-a="free"><span>Treino livre<small>Escolhes os exercícios na hora</small></span></button></li>`}</ul>` }; },
@@ -276,7 +276,7 @@ const PAGES = {
     <p class="muted">Se tiveres uma dor forte ou que não passa, pára e fala com um profissional de saúde.</p>
     <p class="muted">Desenho dos músculos: Humanome, a partir de Z-Anatomy e BodyParts3D, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, alterado.</p>` }; },
 };
-const inPlan = id => workouts().flatMap(w => w.ex).find(e => e.id === id);
+const inPlan = id => workouts().flatMap(w => w.ex).find(e => baseId(e.id) === id);
 const fresh = id => inPlan(id) ? { ...inPlan(id), ss: false } : kind(id) === "cardio" ? { id, n: 1, rest: 60, kg: 0, reps: 20 } : kind(id) === "time" ? { id, n: 3, rest: 60, kg: 0, reps: 30 } : ({ id, n: 3, rest: isBar(id) || stepOf(id) === 5 ? 150 : 90, kg: exercise(id).eq === "corpo" ? 0 : isDb(id) ? 6 : isBar(id) ? 20 : 10, reps: 10 });
 const copy = w => ({ ...w, days: [...w.days], ex: w.ex.map(e => ({ ...e })) });
 const A = {
@@ -287,11 +287,11 @@ const A = {
   swap: d => { const cur = session.ex[d.i], m = Object.entries(exercise(cur.id).m).find(x => x[1] === 1)?.[0]; openSheet({ t: "lib", pick: "swap", i: +d.i, g: m ? MUSCLE[m].g.id : "cardio" }); },
   how: d => { openSheet({ t: "how", id: d.id, nouse: stack.at(-1)?.pick }); loadSteps(d.id); },
   use: d => openSheet({ t: "use", id: d.id }),
-  into: d => { const w = workouts().find(w => w.id === d.id), id = stack.at(-1).id; if (!w.ex.some(e => e.id === id)) { saveWorkout({ ...w, ex: [...w.ex, fresh(id)] }); paint(true); say(t("Juntado a {0}", w.name)); } },
+  into: d => { const w = workouts().find(w => w.id === d.id), id = stack.at(-1).id; if (!w.ex.some(e => baseId(e.id) === baseId(id))) { saveWorkout({ ...w, ex: [...w.ex, fresh(baseId(id))] }); paint(true); say(t("Juntado a {0}", w.name)); } },
   pick: d => {
     const p = stack.at(-1);
     if (p.pick === "swap") { const o = session.ex[p.i], f = fresh(d.id); session.ex[p.i] = mkLive(kind(d.id) === kind(o.id) ? { ...f, n: work(o).length, rest: o.rest, ss: o.ss } : f); live(); return shut(); }
-    const l = p.pick === "draft" ? draft.ex : session.ex, i = l.findIndex(e => e.id === d.id);
+    const l = p.pick === "draft" ? draft.ex : session.ex, i = l.findIndex(e => baseId(e.id) === d.id);
     if (i < 0) l.push(p.pick === "draft" ? fresh(d.id) : mkLive(fresh(d.id)));
     else if (p.pick === "draft" || !l[i].sets.some(s => s.ok)) { if (!l[i].ss && l[i - 1]) l[i - 1].ss = false; l.splice(i, 1); } else return say("Já tem séries feitas.");
     if (p.pick === "live") live(); paint(true);
@@ -342,6 +342,14 @@ const A = {
   warm: d => { const e = session.ex[d.i], kg = work(e)[0].kg, st = stepOf(e.id), r = p => Math.max(floorOf(e.id), Math.round(kg * p / st) * st), l = [[r(.5), 8], [r(.75), 4]].filter(([k], i, a) => k < kg && (!i || k > a[0][0])); e.sets.unshift(...l.map(([kg, reps]) => ({ kg, reps, ok: false, warm: true }))); shut(); live(); },
   shift: d => { session.cur = shift(session.ex, +d.i, +d.d); shut(); live(); $(`[data-x="${session.cur}"]`).scrollIntoView({ block: "start" }); },
   ss: d => { const e = session.ex[d.i]; e.ss = !e.ss; shut(); live(); say(e.ss ? "Alternas os dois e descansas só no fim." : "Supersérie desfeita."); },
+  // Com séries já feitas ficam os números: a pessoa só está a dizer como as fez.
+  side: d => {
+    const e = session.ex[d.i], f = flip(e, done()), keepSets = e.sets.some(s => s.ok);
+    const { sets, tip, ...plan } = f, next = mkLive({ ...plan, n: work(e).length });
+    session.ex[d.i] = keepSets ? { ...next, sets } : next;
+    shut(); live(); say(sided(f.id) ? "Agora é um lado de cada vez." : "Agora são os dois lados.");
+  },
+  dside: d => { draft.ex[d.id] = flip(draft.ex[d.id], done()); paint(true); },
   rmex: d => { const S = session, i = +d.i, e = S.ex[i], link = [e.ss, S.ex[i - 1]?.ss], cur = S.cur; if (!e.ss && S.ex[i - 1]) S.ex[i - 1].ss = false; S.ex.splice(i, 1); S.cur = Math.max(0, Math.min(S.cur, S.ex.length - 1)); shut(); live(); say(t("{0}: saiu do treino.", nameOf(e.id)), () => { if (session === S) { S.ex.splice(i, 0, e); if (S.ex[i - 1]) S.ex[i - 1].ss = link[1]; S.cur = cur; live(); } }); },
   rmset: d => {
     const e = session.ex[d.i], S = session; if (e.sets.length === 1) return A.rmex(d);

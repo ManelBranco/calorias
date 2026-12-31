@@ -1249,4 +1249,9 @@ export const EX = Object.fromEntries(ROWS.map(([id, pt, en, eq, main, help, medi
 }]));
 // Um exercício que já não exista na lista nunca faz perder um treino: fica com o próprio código como nome.
 const MISSING = {};
-export const exercise = id => EX[id] ?? (MISSING[id] ??= { id, pt: null, en: id, name: id, eq: "outro", kind: "kg", media: null, alias: "", steps: [], m: {} });
+// "supino--1" é o supino feito um lado de cada vez: tem recorde, histórico e sugestão só dele.
+const SIDE = "--1", ONE = {};
+export const baseId = id => (id.endsWith(SIDE) ? id.slice(0, -SIDE.length) : id);
+export const otherWay = id => (id.endsWith(SIDE) ? baseId(id) : id + SIDE);
+const oneSide = id => { const e = exercise(baseId(id)); return { ...e, id, name: `${e.name} (um lado)`, en: `${e.en} (one side)` }; };
+export const exercise = id => EX[id] ?? (id.endsWith(SIDE) ? ONE[id] ??= oneSide(id) : MISSING[id] ??= { id, pt: null, en: id, name: id, eq: "outro", kind: "kg", media: null, alias: "", steps: [], m: {} });

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { EX, exercise } from "../js/gym/gymData.js";
 import {
   normalizeWorkout, normalizeLog, normalizeMeasure, normalizePrefs, normalizeSession, workoutToRow, logToRow, measureToRow, prefsToRow,
-  rowToWorkout, rowToLog, plannedWorkouts, gymDaysFrom, mergeGymDays, withWeeks, advise, groupSets, liftLog, recordOf, beaten, looksWrong, records, habits, doneFirst,
+  rowToWorkout, rowToLog, plannedWorkouts, gymDaysFrom, mergeGymDays, withWeeks, advise, groupSets, liftLog, recordOf, beaten, looksWrong, records, habits, doneFirst, sided, canSplit, flip, vol, stepOf,
 } from "../js/gym/gymModel.js";
 import { gymEvents } from "../js/agenda/calendarSources.js";
 import { dayPlan } from "../js/today/todayModel.js";
@@ -90,6 +90,22 @@ test("ginásio: primeiro os exercícios já feitos", () => {
   assert.equal(h.supino.date, "2027-01-04", "só aquecimento não conta");
   const l = ["pux", "romeno", "supino", "elev", "dips"].map(id => ({ id }));
   assert.deepEqual(doneFirst(l, h).map(e => e.id), ["dips", "supino", "romeno", "pux", "elev"]);
+});
+
+test("ginásio: um lado de cada vez", () => {
+  const plan = { id: "press-disc", n: 3, rest: 90, kg: 40, reps: 10 }, old = [log("2027-01-04", [], { list: [{ id: "press-disc", sets: [{ kg: 50, reps: 10 }] }] })];
+  const one = flip(plan, old);
+  assert.deepEqual([one.id, one.kg, sided(one.id), sided(plan.id)], ["press-disc--1", 25, true, false]);
+  assert.equal(flip(one, []).id, "press-disc");
+  assert.equal(flip(one, []).kg, 50);
+  assert.equal(flip({ ...plan, id: "lat-hal", kg: 8 }, []).kg, 8, "cada halter já era de uma mão");
+  assert.equal(advise(one, old, "2027-01-07").dir, "new", "os dois lados não contam para a sugestão de um lado");
+  assert.equal(recordOf(one.id, old), null);
+  const s = [{ kg: 20, reps: 10 }];
+  assert.deepEqual([vol({ id: "press-disc", sets: s }), vol({ id: "press-disc--1", sets: s }), vol({ id: "lat-hal--1", sets: s })], [200, 400, 200]);
+  assert.equal(normalizeLog({ id: "x", date: "2027-01-04", name: "A", list: [{ id: one.id, sets: s }] }).list[0].id, one.id);
+  assert.deepEqual([sided("d0192"), canSplit("d0192"), canSplit("passadeira"), stepOf("prensa"), stepOf("prensa--1")], [true, false, false, 5, 2.5]);
+  assert.ok(habits([log("2027-01-04", [], { list: [{ id: one.id, sets: s }] })])["press-disc"], "na pesquisa conta como já feito");
 });
 
 test("ginásio: recordes", () => {

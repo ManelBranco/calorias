@@ -13,6 +13,7 @@ import { getSession, signOut } from "./auth.js";
 import { init as initAuthUI, showAuthScreen, hideAuthScreen } from "./authUI.js";
 import { ensureDefaultLists, flushPendingSettings, setHasTimetable } from "./agenda/agendaState.js";
 import { init as initSettingsUI } from "./agenda/settingsUI.js";
+import { init as initExportUI } from "./export/exportUI.js";
 import { init as initCalendarUI, showCalendar, renderTimetableNote } from "./agenda/calendarUI.js";
 import { init as initEntryModal } from "./agenda/entryModal.js";
 import { init as initImportModal } from "./agenda/importModal.js";
@@ -214,6 +215,7 @@ function startApp() {
   initDiaryUI();
   initWeightUI();
   initSettingsUI();
+  initExportUI();
   initEntryModal();
   initListsUI();
   initCalendarUI();

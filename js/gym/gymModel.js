@@ -3,7 +3,7 @@
 // Puro (sem DOM nem estado), testável com node --test.
 // Os limites são iguais aos da tabela: uma linha recusada pelo servidor perdia-se.
 
-import { GROUPS, exercise } from "./gymData.js";
+import { GROUPS, exercise, baseId, otherWay } from "./gymData.js";
 import { locale, t } from "../i18n.js";
 import { addDays, parseLocalDate } from "../utils.js";
 
@@ -125,20 +125,25 @@ export const num = n => n.toLocaleString(locale, { maximumFractionDigits: 1 });
 export const plural = (n, a, b) => `${num(n)} ${t(n === 1 ? a : b)}`;
 export const kind = id => exercise(id).kind;
 export const work = e => e.sets.filter(s => !s.warm);
+// Feito um lado de cada vez: porque a pessoa escolheu ou porque o exercício já é assim.
+const BORN_ONE = /\b(one|single)[ -](arm|leg|hand)|unilateral/i;
+const bornOne = id => BORN_ONE.test(exercise(baseId(id)).en);
+export const sided = id => id !== baseId(id) || bornOne(id);
+export const canSplit = id => kind(id) !== "cardio" && !bornOne(id);
 export const COLS = { kg: "Repetições", time: "Segundos", cardio: "Minutos" };
 export const isDb = id => exercise(id).eq === "livre" && /halter|dumbbell/i.test(`${exercise(id).name} ${exercise(id).media || ""}`);
 export const kgCol = id => kind(id) === "cardio" ? "km" : exercise(id).eq === "corpo" ? "kg a mais" : isDb(id) ? "kg cada" : "kg";
-export const stepOf = id => isDb(id) ? 2 : /^(prensa|agacha|morto|romeno|hip)$/.test(id) || /leg press|squat|deadlift|hip thrust/i.test(exercise(id).name) ? 5 : 2.5;
+export const stepOf = id => isDb(id) ? 2 : id === baseId(id) && /^(prensa|agacha|morto|romeno|hip)$/.test(id) || id === baseId(id) && /leg press|squat|deadlift|hip thrust/i.test(exercise(id).name) ? 5 : 2.5;
 // Uma barra olímpica vazia já pesa 20 kg; a EZ costuma pesar cerca de 10.
 export const isEz = id => /\bez[ -]?bar/i.test(exercise(id).name);
-export const isBar = id => exercise(id).eq === "livre" && !isEz(id) && !isDb(id) && (id === "morto" || /\bbarra\b|barbell/i.test(exercise(id).name));
+export const isBar = id => exercise(id).eq === "livre" && !isEz(id) && !isDb(id) && (baseId(id) === "morto" || /\bbarra\b|barbell/i.test(exercise(id).name));
 export const floorOf = id => isBar(id) ? 20 : isEz(id) ? 10 : stepOf(id);
 export const loaded = id => kind(id) === "kg" && ["maq", "cabo", "livre"].includes(exercise(id).eq);
 export const kgn = n => n.toLocaleString(locale, { maximumFractionDigits: 2, useGrouping: false });
 export const amount = (n, id) => ({ kg: plural(n, "repetição", "repetições"), time: `${n} s`, cardio: `${n} min` })[kind(id)];
 export const setText = (s, id) => kind(id) === "cardio" ? `${s.reps} min${s.kg ? `, ${kgn(s.kg)} km` : ""}` : kind(id) === "time" ? `${s.reps} s${s.kg ? ` com ${kgn(s.kg)} kg` : ""}` : s.kg ? `${kgn(s.kg)} kg × ${s.reps}` : amount(s.reps, id);
 export const shortSet = (s, id) => kind(id) === "cardio" ? `${s.reps} min` : kind(id) === "time" ? `${s.reps} s` : s.kg ? `${kgn(s.kg)} × ${s.reps}` : `× ${s.reps}`;
-export const minutes = ex => Math.max(5, Math.round(ex.reduce((s, e) => s + e.n * ({ kg: 40, time: e.reps, cardio: e.reps * 60 }[kind(e.id)] + e.rest), 0) / 300) * 5);
+export const minutes = ex => Math.max(5, Math.round(ex.reduce((s, e) => s + e.n * ({ kg: 40, time: e.reps, cardio: e.reps * 60 }[kind(e.id)] * (sided(e.id) ? 2 : 1) + e.rest), 0) / 300) * 5);
 
 // ---------- Séries ----------
 
@@ -150,7 +155,8 @@ export function groupSets(list) {
   return v;
 }
 
-export const vol = e => (kind(e.id) === "kg" ? work(e).reduce((s, x) => s + x.kg * x.reps, 0) : 0);
+// Um lado de cada vez são duas vezes o peso escrito. Nos halteres cada um já conta só uma vez.
+export const vol = e => (kind(e.id) === "kg" ? work(e).reduce((s, x) => s + x.kg * x.reps, 0) * (sided(e.id) && !isDb(e.id) ? 2 : 1) : 0);
 export const rm = s => (s.reps === 1 ? s.kg : s.kg * (1 + s.reps / 30));
 export function liftLog(id, done) {
   return done.filter(d => d.list.some(e => e.id === id && work(e).length)).map(d => {
@@ -162,7 +168,7 @@ export function liftLog(id, done) {
 // Quando fizeste cada exercício pela última vez e em quantos treinos.
 export function habits(done) {
   const h = {};
-  for (const d of done) for (const id of new Set(d.list.filter(e => work(e).length).map(e => e.id))) {
+  for (const d of done) for (const id of new Set(d.list.filter(e => work(e).length).map(e => baseId(e.id)))) {
     const x = h[id] ??= { date: d.date, n: 0 };
     x.n++; if (d.date > x.date) x.date = d.date;
   }
@@ -208,6 +214,13 @@ function stuck(id, done) {
   const l = [...done].sort(newest).map(d => ({ t: dayOf(d), e: d.list.find(e => e.id === id) })).filter(x => x.e && work(x.e).length), top = x => Math.max(...work(x.e).map(s => s.kg)), run = l.slice(0, l.findIndex(x => top(x) !== top(l[0])) >>> 0);
   const reps = x => work(x.e).filter(s => s.kg === top(x)).reduce((s, x, i, a) => s + x.reps / a.length, 0), old = run.find((x, i) => i > 2 && l[0].t - x.t >= 20.5 * 864e5);
   return !!old && reps(run[0]) <= reps(old) + .01;
+}
+// Passa um exercício do plano para um lado de cada vez, ou volta aos dois.
+// O peso de partida é metade (ou o dobro); nos halteres fica igual, porque cada mão já tinha o seu.
+export function flip(e, done) {
+  const id = otherWay(e.id), kg = recordOf(e.id, done)?.s.kg || e.kg, st = stepOf(id);
+  const start = isDb(id) || !kg || !loaded(id) ? kg : id === baseId(id) ? kg * 2 : Math.max(floorOf(id), Math.floor(kg / 2 / st) * st);
+  return { ...e, id, kg: Math.min(start, MAX.kg) };
 }
 export function advise(e, done, today) {
   const id = e.id, k = kind(id), d = lastOf(id, done), R = e.reps, st = stepOf(id), mk = f => Array.from({ length: e.n }, (_, j) => ({ ...f(j), ok: false }));
