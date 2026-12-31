@@ -194,7 +194,7 @@ function openPhone() {
 }
 
 async function createCode() {
-  if (linked && !window.confirm(t(inApp ? "Só um telemóvel de cada vez manda passos. O que estava ligado, ou o atalho do iPhone, deixa de mandar. Ligar este?" : "O código antigo deixa de funcionar. Criar outro?"))) return;
+  if (linked !== false && !window.confirm(t(inApp ? "Só um telemóvel de cada vez manda passos. O que estava ligado, ou o atalho do iPhone, deixa de mandar. Ligar este?" : "O código antigo deixa de funcionar. Criar outro?"))) return;
   const button = $("#phoneCreate");
   const userId = syncUserId();
   button.disabled = true;
