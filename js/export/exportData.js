@@ -9,6 +9,7 @@ import { defaultAreaName, areaOf } from "../today/areasModel.js";
 import { exercise, GROUPS } from "../gym/gymData.js";
 import { kind, recordOf, sided } from "../gym/gymModel.js";
 import { DAY_SHORT } from "../run/runFormat.js";
+import { exportCharts } from "./exportCharts.js";
 
 const EFFORT = { easy: "Fácil", right: "Bem", hard: "Difícil" };
 const PAIN = { none: "Nenhuma", stitch: "Dor de burro", sore: "Músculos doridos", bit: "Dor num sítio certo, pouco", pain: "Dor num sítio certo, muito" };
@@ -81,7 +82,9 @@ export function exportSheets(state, { today, meals, activities, goals }) {
     [t("Copos de água por dia"), agenda.settings.waterGoal],
     ...all.map(s => [t("Linhas em {0}", s.name), s.rows.length]),
   ]);
-  return [about, ...all];
+  // Os gráficos vêm primeiro: é a folha que se vê ao abrir.
+  const charts = exportCharts(state, today);
+  return [...(charts.length ? [{ name: t("Gráficos"), head: [t("Os teus gráficos. Os números estão na última folha.")], rows: [], charts, chartData: t("Dados dos gráficos") }] : []), about, ...all];
 }
 
 // As aulas vêm com data e hora juntas, na hora de Portugal ou em UTC.

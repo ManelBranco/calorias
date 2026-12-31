@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { writeXlsx } from "../js/export/xlsxWrite.js";
 import { exportSheets } from "../js/export/exportData.js";
+import { exportCharts } from "../js/export/exportCharts.js";
 import { readXlsx } from "../js/agenda/xlsx.js";
 import { buildDemoState, normalizeDemo } from "../js/admin/demoData.js";
 
@@ -47,7 +48,7 @@ test("exportar: todas as secções da demonstração, sem perder linhas", async 
   assert.equal(by("Dinheiro").rows.length, state.money.transactions.length);
   assert.equal(by("Corridas").rows.length, state.run.runs.length);
   const read = await readXlsx(writeXlsx(sheets).buffer);
-  assert.deepEqual(read.map(s => s.name), sheets.map(s => s.name));
+  assert.deepEqual(read.map(s => s.name), [...sheets.map(s => s.name), "Dados dos gráficos"]);
   assert.equal(by("Abastecimentos").rows[0][6], 1.7);
   assert.deepEqual(by("Áreas").rows, [["Corpo", "Não", "Correr 5 km"]]);
 });
@@ -60,4 +61,19 @@ test("exportar: sem dados sai só o perfil, e o link do horário nunca vai", () 
   state.agenda.timetable = { events: [{ title: "Aula", start: "2027-01-05T09:00:00", end: "2027-01-05T10:00:00", location: "Sala 1", url: "https://segredo.example" }] };
   assert.doesNotMatch(JSON.stringify(exportSheets(state, labels)), /segredo/);
   assert.equal(exportSheets(state, labels).at(-1).rows[0][1], "09:00");
+});
+
+test("exportar: gráficos só com dados, com as contas certas", () => {
+  const state = full(), empty = { ...state, items: [], water: [], weightHistory: [], gym: { ...state.gym, logs: [] }, run: { plans: [], runs: [] }, money: { transactions: [], budgets: [], goals: [] }, car: { cars: [], refuels: [], expenses: [] } };
+  assert.deepEqual(exportCharts(empty, "2027-01-07"), []);
+  state.weightHistory = [{ date: "2027-01-03", weight: 71 }, { date: "2027-01-01", weight: 72 }];
+  const charts = exportCharts(state, "2027-01-07"), by = n => charts.find(c => c.title.startsWith(n));
+  assert.deepEqual(by("Peso").points, [[{ date: "2027-01-01" }, 72], [{ date: "2027-01-03" }, 71]]);
+  const day = by("Calorias").points.at(-1);
+  assert.equal(day[0].date, "2027-01-07");
+  assert.equal(day[1], state.items.filter(i => i.date === "2027-01-07").reduce((s, i) => s + i.calories, 0));
+  assert.ok(charts.filter(c => c.title.startsWith("Força")).length >= 2);
+  assert.ok(by("Despesas por mês").points.at(-1)[1] >= 251, "conta também o carro");
+  for (const c of charts) for (const p of c.points) assert.ok(p.length === 2 && (p[1] === null || Number.isFinite(p[1])), c.title);
+  assert.deepEqual(exportCharts({ ...empty, weightHistory: [{ date: "2027-01-01", weight: 70 }] }, "2027-01-07"), [], "um só ponto não faz uma linha");
 });
