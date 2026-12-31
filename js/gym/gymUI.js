@@ -10,7 +10,7 @@ import { EX, exercise, baseId } from "./gymData.js";
 import { CLIPS } from "./gymBody.js";
 import {
   advise, groupSets, load, recordOf, beaten, looksWrong, records, habits, doneFirst, vol, work, kind, num, plural, minutes, amount, setText, shortSet, kgn, kgCol, COLS,
-  stepOf, floorOf, sided, canSplit, flip, isDb, isBar, loaded, newest, weekday,
+  stepOf, startEx, floorOf, sided, canSplit, flip, isDb, isBar, loaded, newest, weekday,
 } from "./gymModel.js";
 import { saveWorkout, removeWorkout, saveLog, removeLog, saveMeasure, setPrefs, keepSession } from "./gymState.js";
 import {
@@ -277,7 +277,7 @@ const PAGES = {
     <p class="muted">Desenho dos músculos: Humanome, a partir de Z-Anatomy e BodyParts3D, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, alterado.</p>` }; },
 };
 const inPlan = id => workouts().flatMap(w => w.ex).find(e => baseId(e.id) === id);
-const fresh = id => inPlan(id) ? { ...inPlan(id), ss: false } : kind(id) === "cardio" ? { id, n: 1, rest: 60, kg: 0, reps: 20 } : kind(id) === "time" ? { id, n: 3, rest: 60, kg: 0, reps: 30 } : ({ id, n: 3, rest: isBar(id) || stepOf(id) === 5 ? 150 : 90, kg: exercise(id).eq === "corpo" ? 0 : isDb(id) ? 6 : isBar(id) ? 20 : 10, reps: 10 });
+const fresh = id => (inPlan(id) ? { ...inPlan(id), ss: false } : startEx(id));
 const copy = w => ({ ...w, days: [...w.days], ex: w.ex.map(e => ({ ...e })) });
 const A = {
   muscle: d => openSheet({ t: "muscle", id: d.id }), mus: d => { stack.at(-1).id = d.id; paint(true); },

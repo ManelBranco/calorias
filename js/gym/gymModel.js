@@ -139,6 +139,9 @@ export const isEz = id => /\bez[ -]?bar/i.test(exercise(id).name);
 export const isBar = id => exercise(id).eq === "livre" && !isEz(id) && !isDb(id) && (baseId(id) === "morto" || /\bbarra\b|barbell/i.test(exercise(id).name));
 export const floorOf = id => isBar(id) ? 20 : isEz(id) ? 10 : stepOf(id);
 export const loaded = id => kind(id) === "kg" && ["maq", "cabo", "livre"].includes(exercise(id).eq);
+// Um exercício acabado de juntar: séries, descanso e um peso leve para a primeira vez.
+export const startEx = id => kind(id) === "cardio" ? { id, n: 1, rest: 60, kg: 0, reps: 20 } : kind(id) === "time" ? { id, n: 3, rest: 60, kg: 0, reps: 30 }
+  : { id, n: 3, rest: isBar(id) || stepOf(id) === 5 ? 150 : 90, kg: exercise(id).eq === "corpo" ? 0 : isDb(id) ? 6 : isBar(id) ? 20 : 10, reps: 10 };
 export const kgn = n => n.toLocaleString(locale, { maximumFractionDigits: 2, useGrouping: false });
 export const amount = (n, id) => ({ kg: plural(n, "repetição", "repetições"), time: `${n} s`, cardio: `${n} min` })[kind(id)];
 export const setText = (s, id) => kind(id) === "cardio" ? `${s.reps} min${s.kg ? `, ${kgn(s.kg)} km` : ""}` : kind(id) === "time" ? `${s.reps} s${s.kg ? ` com ${kgn(s.kg)} kg` : ""}` : s.kg ? `${kgn(s.kg)} kg × ${s.reps}` : amount(s.reps, id);

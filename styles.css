@@ -2557,7 +2557,7 @@ body::before {
 /* ==== Boas-vindas ==== */
 body.welcome-open { overflow: hidden; }
 .welcome { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px); overflow-y: auto; background: radial-gradient(90% 60% at 85% 0%, rgb(43 102 220 / 0.35), transparent 70%), var(--background); }
-.welcome[hidden] { display: none; }
+.welcome[hidden] { display: none; } .welcome { overflow-x: hidden; }
 .welcome-card { display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 12px; width: min(100%, 460px); min-height: min(640px, 100%); }
 .welcome-top { display: flex; align-items: center; gap: 12px; }
 .welcome-top .glass-button { width: 44px; height: 44px; }
@@ -2578,8 +2578,8 @@ body.welcome-open { overflow: hidden; }
 .welcome-choice strong, .welcome-choice small { display: block; }
 .welcome-choice strong { font-weight: 600; }
 .welcome-choice small { margin-top: 2px; color: var(--muted); font-size: 0.88rem; }
-.welcome-choice[aria-pressed="true"] { border-color: var(--link); background: color-mix(in srgb, var(--primary) 16%, var(--card)); box-shadow: 0 0 0 1.5px var(--link), var(--card-shadow); }
-[data-theme="dark"] .welcome-choice[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 45%, var(--card)); }
+.welcome-choice[aria-pressed="true"] { border-color: var(--link); background: color-mix(in srgb, var(--primary) 16%, var(--surface)); box-shadow: 0 0 0 1.5px var(--link), var(--card-shadow); }
+[data-theme="dark"] .welcome-choice[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 45%, var(--surface)); }
 .welcome-bars { display: flex; flex: none; align-items: flex-end; gap: 3px; height: 26px; }
 .welcome-bars i { width: 5px; border-radius: 3px; background: var(--year-0); }
 .welcome-bars i:nth-child(1) { height: 30%; } .welcome-bars i:nth-child(2) { height: 45%; } .welcome-bars i:nth-child(3) { height: 62%; } .welcome-bars i:nth-child(4) { height: 80%; } .welcome-bars i:nth-child(5) { height: 100%; }
@@ -2600,6 +2600,26 @@ body.welcome-open { overflow: hidden; }
 .welcome-kcal { margin: 8px 0 0; padding: 16px; border-radius: 18px; background: linear-gradient(165deg, #1549bd, #0b2f7c); color: #fff; text-align: center; }
 .welcome-kcal strong { font-size: 2.4rem; font-weight: 700; letter-spacing: -0.04em; }
 .welcome-kcal span { color: #cfe0ff; font-weight: 500; }
+.welcome-choice:disabled { opacity: 0.55; cursor: default; }
+.welcome-form { display: grid; gap: 18px; min-width: 0; }
+.welcome-form label { display: grid; gap: 6px; min-width: 0; color: var(--text); font-weight: 500; }
+.welcome-form input { width: 100%; min-width: 0; }
+.welcome-form [hidden] { display: none; }
+.welcome-form .habit-ideas { padding: 0; }
+.welcome-form .habit-ideas [aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
+.welcome-form .settings-note { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
+.welcome-form > .settings-note { margin: -10px 0 0; }
+.welcome-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.run-field > * + .welcome-pair { margin-top: 12px; }
+.welcome-area { display: grid; gap: 8px; }
+.welcome-area .welcome-choice { min-height: 52px; }
+.run-result .welcome-workout strong { display: block; font-size: 1.05rem; letter-spacing: 0; }
+.run-result .welcome-workout + .welcome-workout { margin-top: 10px; }
+.welcome-summary { display: grid; margin: 0; padding: 4px 16px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); }
+.welcome-summary div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.welcome-summary div + div { border-top: 1px solid var(--border); }
+.welcome-summary dt { flex: none; color: var(--muted); }
+.welcome-summary dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: 600; text-align: right; }
 .welcome-foot { display: grid; gap: 4px; }
 .welcome-foot .primary-button { width: 100%; min-height: 54px; font-size: 1.05rem; }
 .welcome-foot .text-button { min-height: 44px; justify-self: center; }
