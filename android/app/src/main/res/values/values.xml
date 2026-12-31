@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Prumo</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://manelbranco.github.io\"}}]</string>
+    <color name="prumo">#1043AF</color>
+    <color name="fundo">#F4F7FB</color>
+    <style name="Prumo" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:colorAccent">@color/prumo</item>
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:statusBarColor">@color/fundo</item>
+        <item name="android:navigationBarColor">@color/fundo</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <string name="ligar_titulo">Ligar os passos</string>
+    <string name="ligar_texto">O Prumo lê só o número de passos por dia, no Health Connect, e guarda-o na tua conta. Não lê mais nada da tua saúde.</string>
+    <string name="ligar_botao">Permitir e ligar</string>
+    <string name="abrir_prumo">Abrir o Prumo</string>
+    <string name="abrir_definicoes">Abrir o Health Connect</string>
+    <string name="instalar">Instalar o Health Connect</string>
+    <string name="sem_codigo">Para ligar, abre o Prumo, vai a Corrida e carrega em Receber do telemóvel.</string>
+    <string name="sem_suporte">Este telemóvel não tem Health Connect. Podes escrever os passos à mão no Prumo.</string>
+    <string name="falta_hc">Falta instalar ou atualizar o Health Connect, da Google. É grátis.</string>
+    <string name="recusado">Sem autorização não consigo ler os passos. Podes dá-la no Health Connect.</string>
+    <string name="a_enviar">A ler os teus passos…</string>
+    <string name="ligado">Está ligado. Os passos vão sozinhos, mais ou menos de hora a hora.</string>
+    <string name="ligado_ao_abrir">Está ligado. Neste telemóvel, os passos vão sempre que abres o Prumo.</string>
+    <string name="sem_passos">Está ligado, mas ainda não há passos no Health Connect. Vê se a tua app de passos (Samsung Health, Google Fit ou outra) está ligada lá.</string>
+    <string name="sem_rede">Está ligado, mas não consegui enviar agora. Tento outra vez daqui a pouco.</string>
+    <string name="codigo_errado">Esta ligação já não serve. Volta ao Prumo e liga outra vez.</string>
+</resources>

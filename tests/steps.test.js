@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MAX_STEPS, GOAL, normalizeStepDay, normalizeStepGoal, validateSteps, parseSteps, stepsOn, stepWeek, lateStepsCount, mergeRecent, stepsToRow, rowToSteps } from "../js/run/stepsModel.js";
+import { MAX_STEPS, GOAL, appLink, normalizeStepDay, normalizeStepGoal, validateSteps, parseSteps, stepsOn, stepWeek, lateStepsCount, mergeRecent, stepsToRow, rowToSteps } from "../js/run/stepsModel.js";
 import { dayGoals } from "../js/today/streakModel.js";
 import { activityByDay } from "../js/today/todayModel.js";
 
@@ -67,4 +67,11 @@ test("passos: ida e volta à base de dados, com os mesmos limites da tabela", ()
   const sql = readFileSync(new URL("../supabase/migrations/20270102100000_steps.sql", import.meta.url), "utf8");
   assert.ok(sql.includes(`check (steps between 0 and ${MAX_STEPS})`));
   assert.ok(sql.includes(`check (step_goal between ${GOAL.min} and ${GOAL.max})`));
+});
+
+test("passos: a ligação só abre a app do Prumo e a app aceita-a", () => {
+  assert.equal(appLink("ab12"), "intent://ligar?code=ab12#Intent;scheme=prumo;package=pt.prumo.app;end");
+  const manifest = readFileSync(new URL("../android/app/src/main/AndroidManifest.xml", import.meta.url), "utf8");
+  assert.match(manifest, /android:scheme="prumo" android:host="ligar"/);
+  assert.match(readFileSync(new URL("../android/app/build.gradle.kts", import.meta.url), "utf8"), /applicationId = "pt\.prumo\.app"/);
 });

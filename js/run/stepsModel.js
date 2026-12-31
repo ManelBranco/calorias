@@ -60,3 +60,7 @@ export function mergeRecent(local, remote, from, pending) {
 
 export const stepsToRow = (day, userId) => ({ user_id: userId, log_date: day.date, steps: day.steps });
 export const rowToSteps = row => normalizeStepDay({ date: row.log_date, steps: row.steps });
+
+// Abre a app Prumo para Android com o código. Com o nome do pacote, nenhuma outra app o apanha.
+export const appLink = code =>
+  `intent://ligar?code=${encodeURIComponent(code)}#Intent;scheme=prumo;package=pt.prumo.app;end`;

@@ -9,7 +9,7 @@ import { el } from "../money/moneyFormat.js";
 import { numberFormatter, showToast, todayLocal } from "../utils.js";
 import { t, locale } from "../i18n.js";
 import { createStepCode, deleteStepCode, stepCodeStatus, STEPS_ADDRESS } from "../supabase/dataService.js";
-import { MAX_STEPS, GOAL, normalizeStepGoal, parseSteps, stepsOn, stepWeek } from "./stepsModel.js";
+import { MAX_STEPS, GOAL, appLink, normalizeStepGoal, parseSteps, stepsOn, stepWeek } from "./stepsModel.js";
 import { setSteps, refreshSteps } from "./stepsState.js";
 import { DAY_LONG, DAY_SHORT, dayIndex, shortDate } from "./runFormat.js";
 
@@ -137,6 +137,16 @@ let codeOwner = null;
 let linked = null; // null = não se sabe; false = desligado; { lastAt } = ligado
 let phone = /android/i.test(navigator.userAgent) ? "android" : "iphone";
 
+// A app Android abre o Prumo com ?app=android. Vale só para esta janela: no browser fica tudo como estava.
+const APP_KEY = "prumo-app-android";
+function detectApp() {
+  try {
+    if (new URLSearchParams(location.search).get("app") === "android") sessionStorage.setItem(APP_KEY, "1");
+    return sessionStorage.getItem(APP_KEY) === "1";
+  } catch { return false; }
+}
+const inApp = detectApp();
+
 const when = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 function renderPhone() {
@@ -148,16 +158,21 @@ function renderPhone() {
   text("#phoneStatus", linked === null ? "" : !linked ? "Ainda não está ligado."
     : linked.lastAt ? t("Ligado. Últimos passos recebidos a {0}.", when.format(new Date(linked.lastAt)))
     : "Código criado. Ainda não chegaram passos.");
-  text("#phoneCreate", linked ? "Criar outro código" : "Criar o meu código");
+  text("#phoneCreate", inApp ? (linked ? "Ligar outra vez" : "Ligar os passos") : linked ? "Criar outro código" : "Criar o meu código");
   $("#phoneCreate").className = code ? "secondary-button" : "primary-button";
+  // Dentro da app não há nada para copiar: o código segue por esta ligação.
+  $("#phoneAppIntro").hidden = !inApp;
+  $("#phoneAppOpen").hidden = !(inApp && code);
+  if (inApp && code) $("#phoneAppOpen").href = appLink(code);
+  $("#phoneKind").hidden = inApp;
   $("#phoneOff").hidden = !linked;
-  $("#phoneCodeBox").hidden = !code;
-  $("#phoneNoCode").hidden = !!code || !linked;
+  $("#phoneCodeBox").hidden = !code || inApp;
+  $("#phoneNoCode").hidden = !!code || !linked || inApp;
   text("#phoneCode", code);
   text("#phoneAddress", STEPS_ADDRESS);
   document.querySelectorAll("#phoneKind button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === phone)));
-  $("#phoneIphone").hidden = phone !== "iphone";
-  $("#phoneAndroid").hidden = phone !== "android";
+  $("#phoneIphone").hidden = inApp || phone !== "iphone";
+  $("#phoneAndroid").hidden = inApp || phone !== "android";
 }
 
 async function loadPhone() {
@@ -179,7 +194,7 @@ function openPhone() {
 }
 
 async function createCode() {
-  if (linked && !window.confirm(t("O código antigo deixa de funcionar. Criar outro?"))) return;
+  if (linked && !window.confirm(t(inApp ? "Só um telemóvel de cada vez manda passos. O que estava ligado, ou o atalho do iPhone, deixa de mandar. Ligar este?" : "O código antigo deixa de funcionar. Criar outro?"))) return;
   const button = $("#phoneCreate");
   const userId = syncUserId();
   button.disabled = true;
@@ -191,6 +206,8 @@ async function createCode() {
   codeOwner = userId;
   linked = { lastAt: null };
   renderPhone();
+  // Se o browser não deixar abrir sozinho, fica o botão.
+  if (inApp) { $("#phoneAppOpen").focus(); location.href = appLink(code); }
 }
 
 async function removeCode() {

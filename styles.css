@@ -3046,6 +3046,7 @@ button.year-row:disabled { opacity: 1; cursor: default; }
 .steps-phone { display: grid; gap: 14px; min-width: 0; }
 .steps-copy { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; }
 .steps-copy > div { min-width: 0; }
+.steps-app-open { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .steps-copy code { display: block; overflow-wrap: anywhere; color: var(--muted); font-family: inherit; font-size: 0.82rem; user-select: all; }
 .steps-copy button { flex: none; }
 .steps-list { display: grid; gap: 10px; margin: 0 0 12px; padding-left: 22px; color: var(--text); line-height: 1.5; }

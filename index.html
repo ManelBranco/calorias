@@ -1512,12 +1512,14 @@
           <p class="run-note" id="phoneOut">Precisas de ter conta e sessão iniciada. Sem conta, escreve os passos à mão.</p>
           <div class="steps-phone" id="phoneIn">
             <p class="run-note steps-status" id="phoneStatus" role="status"></p>
+            <p class="run-note" id="phoneAppIntro" hidden>Carrega em ligar e autoriza a leitura dos passos. Depois vão sozinhos.</p>
             <p class="run-note" id="phoneNoCode" hidden>O código só aparece quando é criado. Se já não o tens, cria outro.</p>
             <div class="steps-phone" id="phoneCodeBox" hidden>
               <div class="steps-copy"><div><strong>Endereço</strong><code id="phoneAddress" translate="no"></code></div><button class="secondary-button" id="phoneAddressCopy" type="button" aria-label="Copiar o endereço">Copiar</button></div>
               <div class="steps-copy"><div><strong>O teu código</strong><code id="phoneCode" translate="no"></code></div><button class="secondary-button" id="phoneCodeCopy" type="button" aria-label="Copiar o código">Copiar</button></div>
               <p class="run-note">Não mostres o código a ninguém. Só serve para escrever passos na tua conta.</p>
             </div>
+            <a class="primary-button steps-app-open" id="phoneAppOpen" hidden>Continuar na app</a>
             <div class="run-actions is-even">
               <button class="primary-button" id="phoneCreate" type="button">Criar o meu código</button>
               <button class="text-button" id="phoneOff" type="button" hidden>Desligar</button>

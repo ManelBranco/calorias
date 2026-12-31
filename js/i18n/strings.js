@@ -1832,4 +1832,9 @@ export default [
 ["Objetivo de passos por dia","Daily step goal","Objetivo de pasos por día","t"],
 ["Quantos passos queres dar por dia?","How many steps do you want to take each day?","¿Cuántos pasos quieres dar al día?"],
 ["Um objetivo para cada dia","One goal for each day","Un objetivo para cada día"],
+["Ligar os passos","Connect steps","Conectar los pasos"],
+["Ligar outra vez","Connect again","Conectar otra vez"],
+["Continuar na app","Continue in the app","Continuar en la app"],
+["Carrega em ligar e autoriza a leitura dos passos. Depois vão sozinhos.","Tap connect and allow reading your steps. After that they arrive by themselves.","Pulsa conectar y permite leer los pasos. Después llegan solos."],
+["Só um telemóvel de cada vez manda passos. O que estava ligado, ou o atalho do iPhone, deixa de mandar. Ligar este?","Only one phone at a time sends steps. The one that was connected, or the iPhone shortcut, will stop. Connect this one?","Solo un móvil a la vez envía pasos. El que estaba conectado, o el atajo del iPhone, dejará de enviar. ¿Conectar este?","t"],
 ];
