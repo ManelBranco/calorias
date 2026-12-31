@@ -27,6 +27,7 @@ test("exportar: o ficheiro lê-se de volta com texto, números e datas", async (
 
 const full = () => {
   const s = buildDemoState(normalizeDemo({}), "2027-01-07");
+  s.agenda.settings.areas = [{ id: "body", name: null, paused: false, goals: ["Correr 5 km"] }];
   return { ...s, car: { cars: [{ id: "c", make: "Marca", model: "Modelo", year: 2010, fuel: "gasolina", color: null, plate: "AA-00-AA", initialKm: 1000 }],
     refuels: [{ id: "r", carId: "c", date: "2027-01-02", time: "10:00", odometer: 1500, liters: 30, total: 51, fullTank: true, station: "Posto" }],
     expenses: [{ id: "e", carId: "c", date: "2027-01-03", category: "seguro", amount: 200, odometer: null, notes: null }] },
@@ -48,12 +49,13 @@ test("exportar: todas as secções da demonstração, sem perder linhas", async 
   const read = await readXlsx(writeXlsx(sheets).buffer);
   assert.deepEqual(read.map(s => s.name), sheets.map(s => s.name));
   assert.equal(by("Abastecimentos").rows[0][6], 1.7);
+  assert.deepEqual(by("Áreas").rows, [["Corpo", "Não", "Correr 5 km"]]);
 });
 
 test("exportar: sem dados sai só o perfil, e o link do horário nunca vai", () => {
   const state = buildDemoState(normalizeDemo({}), "2027-01-07");
   Object.assign(state, { items: [], water: [], habits: [], habitChecks: [], streakDays: [], weightHistory: [], run: { plans: [], runs: [] }, car: { cars: [], refuels: [], expenses: [] }, money: { transactions: [], budgets: [], goals: [] }, gym: { ...state.gym, workouts: [], logs: [], measures: [] } });
-  state.agenda = { ...state.agenda, entries: [], lists: [], listItems: [] };
+  state.agenda = { ...state.agenda, entries: [], lists: [], listItems: [], settings: { ...state.agenda.settings, areas: [] } };
   assert.deepEqual(exportSheets(state, labels).map(s => s.name), ["Perfil"]);
   state.agenda.timetable = { events: [{ title: "Aula", start: "2027-01-05T09:00:00", end: "2027-01-05T10:00:00", location: "Sala 1", url: "https://segredo.example" }] };
   assert.doesNotMatch(JSON.stringify(exportSheets(state, labels)), /segredo/);

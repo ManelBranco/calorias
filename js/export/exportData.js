@@ -41,6 +41,7 @@ export function exportSheets(state, { today, meals, activities, goals }) {
     sheet("Peso", ["Data", "Peso (kg)"], recent(state.weightHistory).map(w => [day(w.date), w.weight])),
     sheet("Agenda", ["Data", "Início", "Fim", "Tipo", "Título", "Feito", "Área", "Notas"],
       recent(agenda.entries).map(e => [day(e.date), e.startTime, e.endTime, t(e.kind === "event" ? "Evento" : "Tarefa"), e.title, e.kind === "event" ? null : yes(e.done), area(e.area, e.title), e.notes])),
+    sheet("Áreas", ["Área", "Em pausa", "Objetivo"], (agenda.settings.areas ?? []).flatMap(a => a.goals.map(g => [a.name ?? t(defaultAreaName(a.id)), yes(a.paused), g]))),
     sheet("Listas", ["Lista", "Tarefa", "Feito", "Data limite", "Hora"],
       agenda.lists.flatMap(l => agenda.listItems.filter(i => i.listId === l.id).sort((a, b) => a.position - b.position).map(i => [listName(l.id), i.text, yes(i.done), day(i.dueDate), i.dueTime]))),
     sheet("Hábitos", ["Hábito", "Dias", "Início", "Fim", "De", "Até", "Área"],

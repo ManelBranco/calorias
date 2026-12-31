@@ -1659,4 +1659,5 @@ export default [
 ["Ficheiro guardado nas transferências","File saved to your downloads","Archivo guardado en las descargas"],
 ["Não deu para exportar agora","Couldn't export right now","No se ha podido exportar ahora"],
 ["Guarda tudo num ficheiro Excel, com uma folha para cada assunto: diário, água, peso, agenda, listas, hábitos, corrida, ginásio, carro e dinheiro. O ficheiro é feito neste aparelho e tem dados pessoais, por isso vê bem com quem o partilhas.","Save everything in one Excel file, with a sheet for each topic: diary, water, weight, calendar, lists, habits, running, gym, car and money. The file is made on this device and has personal data, so be careful who you share it with.","Guarda todo en un archivo Excel, con una hoja para cada tema: diario, agua, peso, agenda, listas, hábitos, carrera, gimnasio, coche y dinero. El archivo se hace en este dispositivo y tiene datos personales, así que mira bien con quién lo compartes."],
+["Áreas","Areas","Áreas","t"],
 ];
